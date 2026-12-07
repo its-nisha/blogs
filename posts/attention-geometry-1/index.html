@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en-GB" xml:lang="en-GB"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Nisha Dileep">
+<meta name="dcterms.date" content="2026-12-03">
+
+<title>Self-Attention Explained Geometrically - Part 1: Queries, Keys, and Values – Nisha’s Blog</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-4966de2a4ef450d1c72097f51f12fce9.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-fb88f72db697249534d3c46c82c39438.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-4966de2a4ef450d1c72097f51f12fce9.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+
+  <script>window.backupDefine = window.define; window.define = undefined;</script><script src="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.css">
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<meta property="og:title" content="Self-Attention Explained Geometrically - Part 1: Queries, Keys, and Values – Nisha’s Blog">
+<meta property="og:description" content="Picture-first explainers on how LLMs work and how to evaluate them, by Nisha Dileep.">
+<meta property="og:image" content="https://its-nisha.github.io/blogs/posts/attention-geometry-1/thumbnail.png">
+<meta property="og:site_name" content="Nisha’s Blog">
+<meta property="og:image:height" content="630">
+<meta property="og:image:width" content="1200">
+<meta name="twitter:title" content="Self-Attention Explained Geometrically - Part 1: Queries, Keys, and Values – Nisha’s Blog">
+<meta name="twitter:description" content="Picture-first explainers on how LLMs work and how to evaluate them, by Nisha Dileep.">
+<meta name="twitter:image" content="https://its-nisha.github.io/blogs/posts/attention-geometry-1/thumbnail.png">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+
+<body class="floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const queryPrefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const darkModeDefault = queryPrefersDark.matches;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    queryPrefersDark.addEventListener("change", e => {
+      if(window.localStorage.getItem("quarto-color-scheme") !== null)
+        return;
+      const alternate = e.matches
+      toggleColorMode(alternate);
+      refreshSafariScrollbar();
+      localAlternateSentinel = e.matches ? 'alternate' : 'default'; // this is used alongside local storage!
+      toggleGiscusIfUsed(alternate, darkModeDefault);
+    });
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">Nisha’s Blog</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../research.html"> 
+<span class="menu-text">Research</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../about.html"> 
+<span class="menu-text">About</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+    <a href="https://github.com/its-nisha/blogs" title="" class="quarto-navigation-tool px-1" aria-label=""><i class="bi bi-github"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default toc-left page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">Self-Attention Explained Geometrically - Part 1: Queries, Keys, and Values</h1>
+                                <div class="quarto-categories">
+                <div class="quarto-category">transformer-geometry</div>
+                <div class="quarto-category">attention</div>
+                <div class="quarto-category">beginner</div>
+              </div>
+                  </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      <div>
+      <div class="quarto-title-meta-heading">Author</div>
+      <div class="quarto-title-meta-contents">
+               <p>Nisha Dileep </p>
+            </div>
+    </div>
+      
+      <div>
+      <div class="quarto-title-meta-heading">Published</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">3 December 2026</p>
+      </div>
+    </div>
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
+    <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#sec-problem" id="toc-sec-problem" class="nav-link active" data-scroll-target="#sec-problem"><span class="header-section-number">1</span> The Problem: A Word’s Meaning Depends on its Neighbours</a></li>
+  <li><a href="#sec-big-picture" id="toc-sec-big-picture" class="nav-link" data-scroll-target="#sec-big-picture"><span class="header-section-number">2</span> The big picture</a></li>
+  <li><a href="#sec-tools" id="toc-sec-tools" class="nav-link" data-scroll-target="#sec-tools"><span class="header-section-number">3</span> Two geometric tools: arrows and matrices</a>
+  <ul class="collapse">
+  <li><a href="#the-dot-product-measures-alignment" id="toc-the-dot-product-measures-alignment" class="nav-link" data-scroll-target="#the-dot-product-measures-alignment"><span class="header-section-number">3.1</span> The dot product measures alignment</a></li>
+  <li><a href="#a-matrix-is-a-machine-that-moves-vectors" id="toc-a-matrix-is-a-machine-that-moves-vectors" class="nav-link" data-scroll-target="#a-matrix-is-a-machine-that-moves-vectors"><span class="header-section-number">3.2</span> A matrix is a machine that moves vectors</a></li>
+  </ul></li>
+  <li><a href="#sec-qk" id="toc-sec-qk" class="nav-link" data-scroll-target="#sec-qk"><span class="header-section-number">4</span> Step 1: Score relevance with queries and keys</a>
+  <ul class="collapse">
+  <li><a href="#why-two-matrices-and-why-the-relationship-is-lopsided" id="toc-why-two-matrices-and-why-the-relationship-is-lopsided" class="nav-link" data-scroll-target="#why-two-matrices-and-why-the-relationship-is-lopsided"><span class="header-section-number">4.1</span> Why two matrices, and why the relationship is lopsided</a></li>
+  <li><a href="#from-scores-to-weights-scaling-softmax-and-masking" id="toc-from-scores-to-weights-scaling-softmax-and-masking" class="nav-link" data-scroll-target="#from-scores-to-weights-scaling-softmax-and-masking"><span class="header-section-number">4.2</span> From scores to weights: scaling, softmax, and masking</a></li>
+  </ul></li>
+  <li><a href="#sec-values" id="toc-sec-values" class="nav-link" data-scroll-target="#sec-values"><span class="header-section-number">5</span> Step 2: Mix information with values</a></li>
+  <li><a href="#sec-example" id="toc-sec-example" class="nav-link" data-scroll-target="#sec-example"><span class="header-section-number">6</span> A worked example: “Cat sat on”</a></li>
+  <li><a href="#sec-summary" id="toc-sec-summary" class="nav-link" data-scroll-target="#sec-summary"><span class="header-section-number">7</span> Summary of Part 1</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+</nav>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
+
+
+
+
+
+
+<p>Transformers are the architecture behind today’s large language models <span class="citation" data-cites="vaswani2017">(<a href="#ref-vaswani2017" role="doc-biblioref">Vaswani et al. 2017</a>)</span>. Their central mechanism is <em>self-attention</em>. It is usually introduced as a pile of equations. This two-part series asks a different question: <strong>what is actually happening to the vectors?</strong> By the end, you should be able to picture attention as arrows being compared, averaged, and added together.</p>
+<ul>
+<li><strong>Part 1 (this article)</strong> builds a <em>single</em> attention head from scratch. It covers queries, keys, values, and a worked example you can check by hand.</li>
+<li><strong><a href="../../posts/attention-geometry-2/index.html">Part 2</a></strong> covers multiple heads, the output matrix, the residual stream, and how the model finally picks a word.</li>
+</ul>
+<p><em>Reading guide:</em> new terms appear in <strong>bold</strong>. Examples from language appear in <span class="ex">coloured italics</span>.</p>
+<section id="sec-problem" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="sec-problem"><span class="header-section-number">1</span> The Problem: A Word’s Meaning Depends on its Neighbours</h2>
+<p>A language model reads text as <strong>tokens</strong>. A token is a small chunk of text. It is often a whole word, and sometimes only a piece of one. The model keeps a table with one vector for every token in its vocabulary. Real vocabularies hold tens of thousands of tokens.</p>
+<p>That vector is the token’s <strong>embedding</strong>. A vector is a list of numbers, for example 512 of them. You can picture it as an arrow, or as a point, in a space with 512 <em>dimensions</em>. We call the length of the list <span class="math inline">d_{\text{model}}</span>.</p>
+<p>There is a catch. An embedding is looked up from a table. The same token always starts with the same vector, whatever surrounds it. The word <span class="ex">“bank”</span> begins with one vector. That is true whether the sentence is about a <span class="ex">river bank</span> or a <span class="ex">bank account</span>.</p>
+<p>Context also decides what words refer to. Take <span class="ex">“The cat chased the mouse because it”</span>. Does <span class="ex">“it”</span> mean the cat or the mouse? The model must decide before it predicts the next word. Earlier sentences can tip the balance.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Key idea
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Each token must <strong>update its own vector using information from the other tokens</strong>. That is the job of attention. Everything below is machinery for three things:</p>
+<ol type="1">
+<li>Decide which other tokens are relevant.</li>
+<li>Gather information from them.</li>
+<li>Fold that information back into the token’s vector.</li>
+</ol>
+</div>
+</div>
+<p>Attention by itself has no sense of word order. Position information is added separately. We return to it in <a href="../../posts/attention-geometry-2/index.html#sec-caveats">Part 2</a>.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Optional: why was attention invented?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li>Early word embeddings gave every word one fixed vector.</li>
+<li>Recurrent networks read a sentence word by word. They squeezed it into one summary vector. Long sentences did not fit well.</li>
+<li>Attention (2014) fixed this for translation <span class="citation" data-cites="bahdanau2015">(<a href="#ref-bahdanau2015" role="doc-biblioref">Bahdanau et al. 2015</a>)</span>. When the model wrote a word, it could look back at every input word. For example, it would focus on “cats” while writing the French “chats”.</li>
+<li>The Transformer (2017) kept attention and dropped the recurrence. Training could then run in parallel <span class="citation" data-cites="vaswani2017">(<a href="#ref-vaswani2017" role="doc-biblioref">Vaswani et al. 2017</a>)</span>.</li>
+</ul>
+<p>For a fuller history, see <span class="citation" data-cites="alammar2024hands">Alammar and Grootendorst (<a href="#ref-alammar2024hands" role="doc-biblioref">2024, 10–17</a>)</span>.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="sec-big-picture" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="sec-big-picture"><span class="header-section-number">2</span> The big picture</h2>
+<p>A transformer is a stack of identical <strong>layers</strong>. Each layer has two steps.</p>
+<ul>
+<li>In the <em>attention</em> step, tokens exchange information.</li>
+<li>In the <em>MLP</em> step, a small neural network processes each token’s vector on its own.</li>
+</ul>
+<p>Attention moves information between tokens. The MLP likely stores much of what the model has learned, such as facts <span class="citation" data-cites="alammar2024hands">(<a href="#ref-alammar2024hands" role="doc-biblioref">Alammar and Grootendorst 2024, 86–88</a>)</span>. Both steps <strong>add</strong> their results to the token’s vector. They do not replace it.</p>
+<p>The model writes one token at a time. After the last layer, the vector of the <em>last</em> token goes to the <strong>language-modelling head</strong> (LM head). This simple layer scores every token in the vocabulary. A decoding step picks one token. That token is added to the text, and the loop repeats. <a href="#fig-pipeline" class="quarto-xref">Figure&nbsp;1</a> shows the flow.</p>
+<p>This series focuses on the attention box. Part 2 returns to the LM head.</p>
+<div id="cell-fig-pipeline" class="cell" data-fig-height="4.2" data-fig-width="9.6" data-execution_count="2">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">9.6</span>, <span class="fl">4.2</span>))</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="dv">0</span>, <span class="dv">120</span>)<span class="op">;</span> ax.set_ylim(<span class="op">-</span><span class="dv">1</span>, <span class="dv">50</span>)<span class="op">;</span> ax.axis(<span class="st">"off"</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> box(x, y, w, h, text, fc, ec, fs<span class="op">=</span><span class="fl">9.5</span>, bold<span class="op">=</span><span class="va">False</span>):</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle<span class="op">=</span><span class="st">"round,pad=0.4,rounding_size=1.5"</span>,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>                                fc<span class="op">=</span>fc, ec<span class="op">=</span>ec, lw<span class="op">=</span><span class="fl">1.5</span>))</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    ax.text(x <span class="op">+</span> w<span class="op">/</span><span class="dv">2</span>, y <span class="op">+</span> h<span class="op">/</span><span class="dv">2</span>, text, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span>fs,</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>            fontweight<span class="op">=</span><span class="st">"bold"</span> <span class="cf">if</span> bold <span class="cf">else</span> <span class="st">"normal"</span>, linespacing<span class="op">=</span><span class="fl">1.3</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> arrow(x1, y1, x2, y2, c<span class="op">=</span>GREY):</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    ax.add_patch(FancyArrowPatch((x1, y1), (x2, y2), arrowstyle<span class="op">=</span><span class="st">"-|&gt;"</span>,</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>                                 mutation_scale<span class="op">=</span><span class="dv">14</span>, lw<span class="op">=</span><span class="fl">1.5</span>, color<span class="op">=</span>c, shrinkA<span class="op">=</span><span class="dv">0</span>, shrinkB<span class="op">=</span><span class="dv">0</span>))</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="co"># input side</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>box(<span class="dv">1</span>, <span class="dv">34</span>, <span class="dv">13</span>, <span class="dv">10</span>, <span class="st">'Text</span><span class="ch">\n</span><span class="st">"Cat sat on"'</span>, <span class="st">"#F3F4F6"</span>, GREY)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>box(<span class="dv">18</span>, <span class="dv">34</span>, <span class="dv">13</span>, <span class="dv">10</span>, <span class="st">"Tokens</span><span class="ch">\n</span><span class="st">Cat | sat | on"</span>, <span class="st">"#F3F4F6"</span>, GREY)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>box(<span class="dv">35</span>, <span class="dv">34</span>, <span class="dv">16</span>, <span class="dv">10</span>, <span class="st">"Embedding</span><span class="ch">\n</span><span class="st">vectors"</span>, <span class="st">"#E8F0FA"</span>, BLUE)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>arrow(<span class="fl">14.6</span>, <span class="dv">39</span>, <span class="fl">17.4</span>, <span class="dv">39</span>)<span class="op">;</span> arrow(<span class="fl">31.6</span>, <span class="dv">39</span>, <span class="fl">34.4</span>, <span class="dv">39</span>)<span class="op">;</span> arrow(<span class="fl">51.6</span>, <span class="dv">39</span>, <span class="fl">55.4</span>, <span class="dv">39</span>)</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="co"># one layer</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>ax.add_patch(FancyBboxPatch((<span class="dv">56</span>, <span class="dv">8</span>), <span class="dv">34</span>, <span class="dv">38</span>, boxstyle<span class="op">=</span><span class="st">"round,pad=0.4,rounding_size=2"</span>,</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>                            fc<span class="op">=</span><span class="st">"#FAFAFA"</span>, ec<span class="op">=</span>GREY, lw<span class="op">=</span><span class="fl">1.5</span>, ls<span class="op">=</span><span class="st">"--"</span>))</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="dv">73</span>, <span class="fl">43.2</span>, <span class="st">"One layer (repeated many times)"</span>, ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>GREY, style<span class="op">=</span><span class="st">"italic"</span>)</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>box(<span class="dv">59</span>, <span class="dv">27</span>, <span class="dv">28</span>, <span class="dv">10</span>, <span class="st">"Attention</span><span class="ch">\n</span><span class="st">(tokens exchange</span><span class="ch">\n</span><span class="st">information)"</span>, <span class="st">"#FDF1E3"</span>, ORANGE, bold<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>box(<span class="dv">59</span>, <span class="dv">12</span>, <span class="dv">28</span>, <span class="dv">10</span>, <span class="st">"MLP</span><span class="ch">\n</span><span class="st">(each token on its own;</span><span class="ch">\n</span><span class="st">likely stores facts)"</span>, <span class="st">"#E9F6F0"</span>, GREEN, fs<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>arrow(<span class="dv">73</span>, <span class="dv">27</span>, <span class="dv">73</span>, <span class="fl">22.6</span>)</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="dv">73</span>, <span class="fl">9.8</span>, <span class="st">"Each step ADDS to the vector"</span>, ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, color<span class="op">=</span>RED, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">43.5</span>, <span class="dv">20</span>, <span class="st">"This series</span><span class="ch">\n</span><span class="st">focuses on the</span><span class="ch">\n</span><span class="st">attention box  →"</span>, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>,</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>ORANGE, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="co"># output side</span></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>arrow(<span class="fl">90.6</span>, <span class="dv">39</span>, <span class="fl">95.4</span>, <span class="dv">39</span>)</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>box(<span class="dv">96</span>, <span class="dv">34</span>, <span class="dv">22</span>, <span class="dv">10</span>, <span class="st">"LM head</span><span class="ch">\n</span><span class="st">(one simple layer)"</span>, <span class="st">"#F3EEF9"</span>, PURPLE)</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>box(<span class="dv">96</span>, <span class="dv">19</span>, <span class="dv">22</span>, <span class="dv">10</span>, <span class="st">"A probability for</span><span class="ch">\n</span><span class="st">every token"</span>, <span class="st">"#F3EEF9"</span>, PURPLE, fs<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>box(<span class="dv">96</span>, <span class="dv">4</span>, <span class="dv">22</span>, <span class="dv">10</span>, <span class="st">"Pick one token</span><span class="ch">\n</span><span class="st">(decoding)"</span>, <span class="st">"#F3EEF9"</span>, PURPLE)</span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>arrow(<span class="dv">107</span>, <span class="fl">33.6</span>, <span class="dv">107</span>, <span class="fl">29.6</span>)<span class="op">;</span> arrow(<span class="dv">107</span>, <span class="fl">18.6</span>, <span class="dv">107</span>, <span class="fl">14.6</span>)</span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a><span class="co"># the loop</span></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>ax.plot([<span class="dv">107</span>, <span class="dv">107</span>, <span class="fl">7.5</span>], [<span class="fl">3.6</span>, <span class="fl">0.6</span>, <span class="fl">0.6</span>], color<span class="op">=</span>GREY, lw<span class="op">=</span><span class="fl">1.5</span>)</span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>arrow(<span class="fl">7.5</span>, <span class="fl">0.6</span>, <span class="fl">7.5</span>, <span class="fl">33.4</span>)</span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="dv">52</span>, <span class="fl">3.0</span>, <span class="st">"add the new token to the text, then repeat"</span>, ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>,</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>GREY, style<span class="op">=</span><span class="st">"italic"</span>)</span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div id="fig-pipeline" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Flow diagram: text becomes tokens, then embedding vectors, then passes through repeated layers, each containing an attention step followed by an MLP step. The output goes to an LM head, then to probabilities for every token, then to a step that picks one token. A loop arrow returns the picked token to the start.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-pipeline-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-pipeline-output-1.svg" class="img-fluid figure-img" alt="Flow diagram: text becomes tokens, then embedding vectors, then passes through repeated layers, each containing an attention step followed by an MLP step. The output goes to an LM head, then to probabilities for every token, then to a step that picks one token. A loop arrow returns the picked token to the start.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pipeline-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Data flow through a transformer. Each layer adds its results to each token’s vector. The last token’s vector is turned into a next-token choice, and the loop repeats.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The symbols we will use are in <a href="#tbl-symbols" class="quarto-xref">Table&nbsp;1</a>.</p>
+<div id="tbl-symbols" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-symbols-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: Symbols used in Part 1. Part 2 adds <span class="math inline">h</span> (number of heads) and <span class="math inline">W_O</span>.
+</figcaption>
+<div aria-describedby="tbl-symbols-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 9%">
+<col style="width: 90%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Symbol</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">n</span></td>
+<td style="text-align: left;">number of tokens in the sequence (3 in our example)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">d_{\text{model}}</span></td>
+<td style="text-align: left;">length of each token’s main vector (for example 512)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">d_k,\ d_v</span></td>
+<td style="text-align: left;">length of the query/key vectors and of the value vectors inside one attention head</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><span class="math inline">x_i</span></td>
+<td style="text-align: left;">the vector for token <span class="math inline">i</span>, written as a row of numbers</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><span class="math inline">W_Q,\ W_K,\ W_V</span></td>
+<td style="text-align: left;">learned matrices (tables of numbers adjusted during training)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>A note on notation
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>We write vectors as <strong>rows</strong> and multiply matrices on the <strong>right</strong> (<span class="math inline">x\,W</span>). Many textbooks use columns instead (<span class="math inline">W x</span>). The two are equivalent up to transposes. Nothing below changes except where the matrices sit.</p>
+</div>
+</div>
+</section>
+<section id="sec-tools" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="sec-tools"><span class="header-section-number">3</span> Two geometric tools: arrows and matrices</h2>
+<section id="the-dot-product-measures-alignment" class="level3" data-number="3.1">
+<h3 data-number="3.1" class="anchored" data-anchor-id="the-dot-product-measures-alignment"><span class="header-section-number">3.1</span> The dot product measures alignment</h3>
+<p>For two arrows <span class="math inline">a</span> and <span class="math inline">b</span>, the <strong>dot product</strong> is a single number:</p>
+<p><span id="eq-dot"><span class="math display">
+a \cdot b \;=\; \lVert a \rVert\,\lVert b \rVert \cos\theta
+\tag{1}</span></span></p>
+<p>Here <span class="math inline">\lVert a \rVert</span> is the length of <span class="math inline">a</span>. The angle between the arrows is <span class="math inline">\theta</span>. The result depends on that angle:</p>
+<ul>
+<li>Arrows pointing the same way give a large positive number.</li>
+<li>Perpendicular arrows give zero.</li>
+<li>Opposite arrows give a negative number.</li>
+</ul>
+<p>Longer arrows also give bigger numbers. So <a href="#eq-dot" class="quarto-xref">Equation&nbsp;1</a> answers a simple question: <em>how much do these two arrows point the same way, boosted by their lengths?</em></p>
+</section>
+<section id="a-matrix-is-a-machine-that-moves-vectors" class="level3" data-number="3.2">
+<h3 data-number="3.2" class="anchored" data-anchor-id="a-matrix-is-a-machine-that-moves-vectors"><span class="header-section-number">3.2</span> A matrix is a machine that moves vectors</h3>
+<p>Multiplying a vector by a matrix is called a <strong>linear transformation</strong>. Depending on the matrix, it can rotate, stretch, or squash the vector.</p>
+<p>Suppose a matrix has size <span class="math inline">d_{\text{model}} \times d_k</span>, with <span class="math inline">d_k</span> smaller than <span class="math inline">d_{\text{model}}</span>. It maps a long vector to a shorter one. This is a <strong>projection</strong>. Like a shadow, it keeps some information about the original and drops the rest.</p>
+<p>The matrices in a transformer are <strong>learned</strong>. Training gradually adjusts their entries until the projections become useful.</p>
+</section>
+</section>
+<section id="sec-qk" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="sec-qk"><span class="header-section-number">4</span> Step 1: Score relevance with queries and keys</h2>
+<p>Attention works in two steps.</p>
+<ol type="1">
+<li><strong>Score.</strong> For the current token, score how relevant each earlier token is.</li>
+<li><strong>Mix.</strong> Use those scores to blend information from the earlier tokens.</li>
+</ol>
+<p>This section covers step 1. <a href="#sec-values" class="quarto-xref">Section&nbsp;5</a> covers step 2.</p>
+<p>Each token vector <span class="math inline">x_i</span> is projected in two different ways by two learned matrices:</p>
+<p><span id="eq-qk"><span class="math display">
+q_i = x_i W_Q, \qquad k_j = x_j W_K
+\tag{2}</span></span></p>
+<p>The <strong>query</strong> <span class="math inline">q_i</span> is a helpful stand-in for <em>what token <span class="math inline">i</span> is looking for</em>. The <strong>key</strong> <span class="math inline">k_j</span> stands in for <em>what token <span class="math inline">j</span> offers</em>. The <strong>score</strong> of token <span class="math inline">j</span> for token <span class="math inline">i</span> is their dot product:</p>
+<p><span id="eq-score"><span class="math display">
+s_{ij} = q_i \cdot k_j = q_i\,k_j^{\top}
+\tag{3}</span></span></p>
+<p>Go back to <span class="ex">“The cat chased the mouse because it”</span>. The query for <span class="ex">“it”</span> is scored against the key of every earlier token. The keys for <span class="ex">“cat”</span> and <span class="ex">“mouse”</span> are the two strong candidates. The scores decide which one wins.</p>
+<p>Stack all tokens as the rows of a matrix <span class="math inline">X</span>. Then <span class="math inline">Q = XW_Q</span> and <span class="math inline">K = XW_K</span>. The full <span class="math inline">n \times n</span> table of scores is <span class="math inline">S = QK^{\top}</span>. Row <span class="math inline">i</span> says how interested token <span class="math inline">i</span> is in each token <span class="math inline">j</span>.</p>
+<p>To keep the arithmetic readable, our toy example uses a different sentence: <span class="ex">“Cat sat on”</span>. It has three tokens. We pretend the vectors have <em>already</em> been projected down to two dimensions (<span class="math inline">d_k = d_v = 2</span>). The numbers are invented for illustration. They are not taken from a trained model.</p>
+<p>Here they are as code. We reuse them for the figures and the worked example in <a href="#sec-example" class="quarto-xref">Section&nbsp;6</a>.</p>
+<div id="toy-data" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>tokens <span class="op">=</span> [<span class="st">"Cat"</span>, <span class="st">"sat"</span>, <span class="st">"on"</span>]</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>K  <span class="op">=</span> np.array([[<span class="op">-</span><span class="fl">1.0</span>, <span class="fl">0.3</span>], [<span class="fl">1.5</span>, <span class="fl">0.6</span>], [<span class="fl">0.1</span>, <span class="fl">0.6</span>]])   <span class="co"># one key per token    (d_k = 2)</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>V  <span class="op">=</span> np.array([[ <span class="fl">1.0</span>, <span class="fl">0.0</span>], [<span class="fl">0.0</span>, <span class="fl">2.0</span>], [<span class="fl">2.0</span>, <span class="fl">1.0</span>]])   <span class="co"># one value per token  (d_v = 2)</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>q3 <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="fl">1.0</span>])                              <span class="co"># query of token 3 ("on")</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>q2 <span class="op">=</span> np.array([<span class="fl">0.5</span>, <span class="fl">1.0</span>])                              <span class="co"># query of token 2 ("sat")</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>q1 <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="fl">0.0</span>])                              <span class="co"># query of token 1 ("Cat"): any value works,</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>                                                       <span class="co"># because token 1 can only see itself</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> softmax(z):</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    e <span class="op">=</span> np.exp(z <span class="op">-</span> z.<span class="bu">max</span>())      <span class="co"># subtracting the max avoids overflow; the result is unchanged</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> e <span class="op">/</span> e.<span class="bu">sum</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="cell-fig-qk" class="cell" data-fig-height="5" data-fig-width="6.4" data-execution_count="4">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>scores <span class="op">=</span> K <span class="op">@</span> q3                                   <span class="co"># q3 · k_j for each token j</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">6.4</span>, <span class="fl">5.0</span>))</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="op">-</span><span class="fl">1.5</span>, <span class="fl">2.1</span>)<span class="op">;</span> ax.set_ylim(<span class="op">-</span><span class="fl">0.3</span>, <span class="fl">1.6</span>)<span class="op">;</span> ax.set_aspect(<span class="st">"equal"</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>ax.axhline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"#D1D5DB"</span>, lw<span class="op">=</span><span class="dv">1</span>)<span class="op">;</span> ax.axvline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"#D1D5DB"</span>, lw<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> draw(v, color, lw<span class="op">=</span><span class="fl">2.6</span>):</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    ax.add_patch(FancyArrowPatch((<span class="dv">0</span>, <span class="dv">0</span>), <span class="bu">tuple</span>(v), arrowstyle<span class="op">=</span><span class="st">"-|&gt;"</span>, mutation_scale<span class="op">=</span><span class="dv">18</span>,</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>                                 lw<span class="op">=</span>lw, color<span class="op">=</span>color, shrinkA<span class="op">=</span><span class="dv">0</span>, shrinkB<span class="op">=</span><span class="dv">0</span>))</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>draw(q3, BLUE, <span class="fl">3.2</span>)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">1.04</span>, <span class="fl">1.07</span>, <span class="vs">r'query </span><span class="dv">$</span><span class="vs">q_3</span><span class="dv">$</span><span class="vs"> </span><span class="kw">(</span><span class="vs">from "on"</span><span class="kw">)</span><span class="vs">'</span>, color<span class="op">=</span>BLUE, fontsize<span class="op">=</span><span class="dv">11</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>colors <span class="op">=</span> [RED, GREEN, PURPLE]</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>label_pos <span class="op">=</span> [(<span class="op">-</span><span class="fl">1.45</span>, <span class="fl">0.42</span>), (<span class="fl">1.2</span>, <span class="fl">0.18</span>), (<span class="op">-</span><span class="fl">0.35</span>, <span class="fl">0.88</span>)]</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, (name, color, pos) <span class="kw">in</span> <span class="bu">enumerate</span>(<span class="bu">zip</span>(tokens, colors, label_pos), start<span class="op">=</span><span class="dv">1</span>):</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    draw(K[i<span class="op">-</span><span class="dv">1</span>], color)</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    ax.text(<span class="op">*</span>pos, <span class="ss">f'key $k_</span><span class="sc">{</span>i<span class="sc">}</span><span class="ss">$ ("</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">")</span><span class="ch">\n</span><span class="ss">score = </span><span class="sc">{</span>scores[i<span class="op">-</span><span class="dv">1</span>]<span class="sc">:+.2f}</span><span class="ss">'</span>,</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>            color<span class="op">=</span>color, fontsize<span class="op">=</span><span class="dv">10</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>, va<span class="op">=</span><span class="st">"center"</span>)</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>ax.add_patch(Arc((<span class="dv">0</span>, <span class="dv">0</span>), <span class="fl">0.7</span>, <span class="fl">0.7</span>, theta1<span class="op">=</span><span class="fl">21.8</span>, theta2<span class="op">=</span><span class="dv">45</span>, color<span class="op">=</span>GREY, lw<span class="op">=</span><span class="fl">1.3</span>))</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">0.62</span>, <span class="fl">0.52</span>, <span class="st">"small angle"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, color<span class="op">=</span>GREY, ha<span class="op">=</span><span class="st">"left"</span>, va<span class="op">=</span><span class="st">"center"</span>)</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Dot product = how well each key lines up with the query"</span>, fontsize<span class="op">=</span><span class="fl">11.5</span>, pad<span class="op">=</span><span class="dv">10</span>)</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>hide_frame(ax)</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div id="fig-qk" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two-dimensional plot with a blue query arrow pointing up and right and three key arrows. The key for &quot;sat&quot; points almost the same way and is long, so it has the highest score (2.10). The key for &quot;Cat&quot; points the opposite way and has a negative score (-0.70).">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-qk-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-qk-output-1.svg" class="img-fluid figure-img" alt="Two-dimensional plot with a blue query arrow pointing up and right and three key arrows. The key for &quot;sat&quot; points almost the same way and is long, so it has the highest score (2.10). The key for &quot;Cat&quot; points the opposite way and has a negative score (-0.70).">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-qk-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: A toy query for “on” compared with the keys of “Cat”, “sat”, and “on”. A smaller angle and a larger length give a higher score.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>In <a href="#fig-qk" class="quarto-xref">Figure&nbsp;2</a>, the query for <span class="ex">“on”</span> points up and to the right. The key for <span class="ex">“sat”</span> points nearly the same way and is long. So its score is the highest (2.10). The key for <span class="ex">“Cat”</span> points the opposite way. So its score is negative (−0.70).</p>
+<section id="why-two-matrices-and-why-the-relationship-is-lopsided" class="level3" data-number="4.1">
+<h3 data-number="4.1" class="anchored" data-anchor-id="why-two-matrices-and-why-the-relationship-is-lopsided"><span class="header-section-number">4.1</span> Why two matrices, and why the relationship is lopsided</h3>
+<p><span class="math inline">W_Q</span> and <span class="math inline">W_K</span> are different matrices. So the model can learn <em>which aspects</em> of the tokens to compare. It also means attention is <strong>asymmetric</strong>. In general, <span class="math inline">q_i \cdot k_j</span> is not equal to <span class="math inline">q_j \cdot k_i</span>. A verb may attend strongly to its subject. The subject need not attend to the verb.</p>
+<p>Only the product <span class="math inline">W_Q W_K^{\top}</span> matters for the scores. You can think of the pair as one learned “lens” for comparing tokens.</p>
+</section>
+<section id="from-scores-to-weights-scaling-softmax-and-masking" class="level3" data-number="4.2">
+<h3 data-number="4.2" class="anchored" data-anchor-id="from-scores-to-weights-scaling-softmax-and-masking"><span class="header-section-number">4.2</span> From scores to weights: scaling, softmax, and masking</h3>
+<p><strong>Scale.</strong> In high dimensions, dot products tend to get bigger. There are simply more numbers to add up. For vectors with random entries of size about 1, the typical size of <span class="math inline">q \cdot k</span> (its standard deviation) grows like <span class="math inline">\sqrt{d_k}</span>. A quick experiment shows it:</p>
+<div id="scale-demo" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="st">'d_k'</span><span class="sc">:&gt;5}</span><span class="ss"> </span><span class="sc">{</span><span class="st">'spread of q·k'</span><span class="sc">:&gt;15}</span><span class="ss"> </span><span class="sc">{</span><span class="st">'after ÷ √d_k'</span><span class="sc">:&gt;14}</span><span class="ss">"</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> d <span class="kw">in</span> [<span class="dv">4</span>, <span class="dv">16</span>, <span class="dv">64</span>, <span class="dv">256</span>]:</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    q <span class="op">=</span> rng.standard_normal((<span class="dv">20_000</span>, d))</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    k <span class="op">=</span> rng.standard_normal((<span class="dv">20_000</span>, d))</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    s <span class="op">=</span> (q <span class="op">*</span> k).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)                       <span class="co"># 20,000 random dot products</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>d<span class="sc">:&gt;5}</span><span class="ss"> </span><span class="sc">{</span>s<span class="sc">.</span>std()<span class="sc">:&gt;15.2f}</span><span class="ss"> </span><span class="sc">{</span>(s <span class="op">/</span> np.sqrt(d))<span class="sc">.</span>std()<span class="sc">:&gt;14.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  d_k   spread of q·k   after ÷ √d_k
+    4            2.00           1.00
+   16            4.01           1.00
+   64            7.96           1.00
+  256           16.06           1.00</code></pre>
+</div>
+</div>
+<p>In a real model, <span class="math inline">d_k</span> is fixed. We vary it here only to show why the scaling factor is <span class="math inline">\sqrt{d_k}</span>.</p>
+<p>The middle column grows like <span class="math inline">\sqrt{d_k}</span> (about 2, 4, 8, 16). Dividing by <span class="math inline">\sqrt{d_k}</span> keeps the spread near 1. Very large scores would make the next step too extreme. So we divide every score by <span class="math inline">\sqrt{d_k}</span>.</p>
+<p><strong>Softmax.</strong> This turns a row of scores into <strong>weights</strong>. The weights are positive and add up to 1. A bigger score gets a bigger share:</p>
+<p><span id="eq-softmax"><span class="math display">
+w_{ij} \;=\; \frac{\exp\!\big(s_{ij}/\sqrt{d_k}\big)}{\sum_{l}\exp\!\big(s_{il}/\sqrt{d_k}\big)}
+\tag{4}</span></span></p>
+<p><strong>Mask.</strong> Text generators may look only at the current token and <em>earlier</em> ones. Otherwise a token could peek at the answer. So the sum in <a href="#eq-softmax" class="quarto-xref">Equation&nbsp;4</a> runs only over positions <span class="math inline">l \le i</span>. Equivalently, we set the scores of future positions to <span class="math inline">-\infty</span> before the softmax. Their weights then become exactly 0. <a href="#fig-weights" class="quarto-xref">Figure&nbsp;4</a> shows the result.</p>
+<p>Not every model uses this mask. BERT-style models let every token see both sides <span class="citation" data-cites="alammar2024hands">(<a href="#ref-alammar2024hands" role="doc-biblioref">Alammar and Grootendorst 2024, 97</a>)</span>.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>A caution about the metaphor
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The “looking for / offering” picture is a teaching metaphor. Real networks spread features across many overlapping directions. So no single query or key coordinate has a tidy label like “find my subject”. We come back to this in <a href="../../posts/attention-geometry-2/index.html#sec-caveats">Part 2</a>.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="sec-values" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="sec-values"><span class="header-section-number">5</span> Step 2: Mix information with values</h2>
+<p>Weights say <em>whom</em> to listen to. The <strong>value</strong> vectors say <em>what to take</em> from them. A third learned matrix makes them:</p>
+<p><span id="eq-v"><span class="math display">
+v_j = x_j W_V
+\tag{5}</span></span></p>
+<p>The attention output for token <span class="math inline">i</span> is the weighted sum of all the value vectors:</p>
+<p><span id="eq-out"><span class="math display">
+o_i \;=\; \sum_{j} w_{ij}\, v_j
+\tag{6}</span></span></p>
+<p>Here is the geometric payoff. The weights are positive and sum to 1. So <span class="math inline">o_i</span> is a <strong>weighted average</strong>. A weighted average of points always lies <em>inside the shape formed by those points</em>. Mathematicians call that shape the convex hull.</p>
+<p>The softmax weights slide the output around inside that shape. Put nearly all the weight on one token, and the output lands close to that token’s value.</p>
+<div id="cell-fig-hull" class="cell" data-fig-height="4.6" data-fig-width="6.2" data-execution_count="6">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>w <span class="op">=</span> softmax((K <span class="op">@</span> q3) <span class="op">/</span> np.sqrt(K.shape[<span class="dv">1</span>]))       <span class="co"># weights for token 3</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>out <span class="op">=</span> w <span class="op">@</span> V                                       <span class="co"># the weighted average</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>centroid <span class="op">=</span> V.mean(axis<span class="op">=</span><span class="dv">0</span>)                         <span class="co"># output if all weights were 1/3</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">6.2</span>, <span class="fl">4.6</span>))</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>ax.set_aspect(<span class="st">"equal"</span>)<span class="op">;</span> ax.set_xlim(<span class="op">-</span><span class="fl">0.6</span>, <span class="fl">2.7</span>)<span class="op">;</span> ax.set_ylim(<span class="op">-</span><span class="fl">0.4</span>, <span class="fl">2.7</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>ax.add_patch(Polygon(V, closed<span class="op">=</span><span class="va">True</span>, fc<span class="op">=</span><span class="st">"#E8F0FA"</span>, ec<span class="op">=</span>BLUE, lw<span class="op">=</span><span class="fl">1.6</span>, ls<span class="op">=</span><span class="st">"--"</span>))</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">1.14</span>, <span class="fl">0.62</span>, <span class="st">"every output</span><span class="ch">\n</span><span class="st">lies inside</span><span class="ch">\n</span><span class="st">this triangle"</span>, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>,</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="fl">8.5</span>, color<span class="op">=</span>BLUE, style<span class="op">=</span><span class="st">"italic"</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, (name, color, pos) <span class="kw">in</span> <span class="bu">enumerate</span>(<span class="bu">zip</span>(tokens, [RED, GREEN, PURPLE],</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>                                           [(<span class="fl">1.1</span>, <span class="op">-</span><span class="fl">0.22</span>), (<span class="op">-</span><span class="fl">0.65</span>, <span class="fl">2.12</span>), (<span class="fl">2.08</span>, <span class="fl">0.98</span>)]), start<span class="op">=</span><span class="dv">1</span>):</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    ax.plot(<span class="op">*</span>V[i<span class="op">-</span><span class="dv">1</span>], <span class="st">"o"</span>, ms<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>color)</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    ax.text(<span class="op">*</span>pos, <span class="ss">f'$v_</span><span class="sc">{</span>i<span class="sc">}</span><span class="ss">$ ("</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">")'</span>, color<span class="op">=</span>color, fontsize<span class="op">=</span><span class="fl">10.5</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>ax.plot(<span class="op">*</span>centroid, <span class="st">"o"</span>, ms<span class="op">=</span><span class="dv">7</span>, mfc<span class="op">=</span><span class="st">"white"</span>, mec<span class="op">=</span>GREY, mew<span class="op">=</span><span class="fl">1.5</span>)</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>ax.text(centroid[<span class="dv">0</span>] <span class="op">+</span> <span class="fl">0.1</span>, centroid[<span class="dv">1</span>] <span class="op">-</span> <span class="fl">0.03</span>, <span class="st">"equal weights"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, color<span class="op">=</span>GREY, va<span class="op">=</span><span class="st">"center"</span>)</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>ax.plot(<span class="op">*</span>out, <span class="st">"*"</span>, ms<span class="op">=</span><span class="dv">19</span>, color<span class="op">=</span>ORANGE, mec<span class="op">=</span><span class="st">"#8A4B0F"</span>)</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>ax.annotate(<span class="ss">f'output for "on"</span><span class="ch">\n</span><span class="ss">weights </span><span class="sc">{</span>w[<span class="dv">0</span>]<span class="sc">:.2f}</span><span class="ss"> / </span><span class="sc">{</span>w[<span class="dv">1</span>]<span class="sc">:.2f}</span><span class="ss"> / </span><span class="sc">{</span>w[<span class="dv">2</span>]<span class="sc">:.2f}</span><span class="ss">'</span>,</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>            xy<span class="op">=</span>(out[<span class="dv">0</span>] <span class="op">+</span> <span class="fl">0.06</span>, out[<span class="dv">1</span>] <span class="op">+</span> <span class="fl">0.08</span>), xytext<span class="op">=</span>(<span class="fl">0.85</span>, <span class="fl">2.35</span>), fontsize<span class="op">=</span><span class="fl">9.5</span>,</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>            color<span class="op">=</span>ORANGE, fontweight<span class="op">=</span><span class="st">"bold"</span>, arrowprops<span class="op">=</span><span class="bu">dict</span>(arrowstyle<span class="op">=</span><span class="st">"-"</span>, color<span class="op">=</span>ORANGE, lw<span class="op">=</span><span class="fl">1.2</span>))</span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Attention output = weighted average of value vectors"</span>, fontsize<span class="op">=</span><span class="fl">11.5</span>, pad<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>hide_frame(ax)</span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div id="fig-hull" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A triangle whose corners are the value vectors of Cat, sat, and on. A star marks the attention output for &quot;on&quot;, inside the triangle and close to the corner for &quot;sat&quot;. A hollow dot marks where the output would be if all weights were equal.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-hull-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-hull-output-1.svg" class="img-fluid figure-img" alt="A triangle whose corners are the value vectors of Cat, sat, and on. A star marks the attention output for &quot;on&quot;, inside the triangle and close to the corner for &quot;sat&quot;. A hollow dot marks where the output would be if all weights were equal.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-hull-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: The output for “on” is a point inside the triangle of value vectors, pulled toward “sat” because its weight is largest.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>For all tokens at once, attention is one line of matrix algebra. The matrix <span class="math inline">M</span> is the mask: 0 for allowed positions and <span class="math inline">-\infty</span> for forbidden ones.</p>
+<p><span id="eq-attention"><span class="math display">
+\mathrm{Attention}(Q, K, V) \;=\; \mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}} + M\right) V
+\tag{7}</span></span></p>
+<p>Two clarifications:</p>
+<ul>
+<li>Attention does not copy whole embeddings. <span class="math inline">W_V</span> chooses which directions of each token’s vector are passed along. The weights decide how much of each token to take.</li>
+<li>One attention step does not “understand” a sentence. Grammar and meaning build up gradually across many heads, MLP steps, and layers.</li>
+</ul>
+</section>
+<section id="sec-example" class="level2" data-number="6">
+<h2 data-number="6" class="anchored" data-anchor-id="sec-example"><span class="header-section-number">6</span> A worked example: “Cat sat on”</h2>
+<p>We use the toy vectors from <a href="#sec-qk" class="quarto-xref">Section&nbsp;4</a>. Here is single-head attention in a few lines of code. Slicing with <code>[:n]</code> is the causal mask. Token <span class="math inline">n</span> sees only tokens <span class="math inline">1</span> to <span class="math inline">n</span>.</p>
+<div id="worked-example" class="cell" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> attend(q, K, V):</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    s <span class="op">=</span> K <span class="op">@</span> q                                   <span class="co"># 1. score:  q · k_j</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    z <span class="op">=</span> s <span class="op">/</span> np.sqrt(K.shape[<span class="dv">1</span>])                 <span class="co"># 2. scale:  divide by sqrt(d_k)</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    w <span class="op">=</span> softmax(z)                              <span class="co"># 3. softmax into weights</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> s, z, w, w <span class="op">@</span> V                       <span class="co"># 4. weighted average of the values</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, q, n <span class="kw">in</span> [(<span class="st">'"on"  (token 3)'</span>, q3, <span class="dv">3</span>), (<span class="st">'"sat" (token 2)'</span>, q2, <span class="dv">2</span>)]:</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    s, z, w, o <span class="op">=</span> attend(q, K[:n], V[:n])        <span class="co"># [:n] = causal mask</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(name)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"  scores :"</span>, s.<span class="bu">round</span>(<span class="dv">2</span>))</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"  scaled :"</span>, z.<span class="bu">round</span>(<span class="dv">2</span>))</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"  weights:"</span>, w.<span class="bu">round</span>(<span class="dv">2</span>), <span class="st">"(sum ="</span>, w.<span class="bu">sum</span>().<span class="bu">round</span>(<span class="dv">2</span>), <span class="st">")"</span>)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"  output :"</span>, o.<span class="bu">round</span>(<span class="dv">2</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>"on"  (token 3)
+  scores : [-0.7  2.1  0.7]
+  scaled : [-0.49  1.48  0.49]
+  weights: [0.09 0.66 0.25] (sum = 1.0 )
+  output : [0.58 1.57]
+"sat" (token 2)
+  scores : [-0.2   1.35]
+  scaled : [-0.14  0.95]
+  weights: [0.25 0.75] (sum = 1.0 )
+  output : [0.25 1.5 ]</code></pre>
+</div>
+</div>
+<p>The inputs are in <a href="#tbl-toy" class="quarto-xref">Table&nbsp;2</a>.</p>
+<div id="tbl-toy" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-toy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;2: Toy keys and values. The queries are <span class="math inline">q_3 = (1, 1)</span> for “on” and <span class="math inline">q_2 = (0.5, 1.0)</span> for “sat”.
+</figcaption>
+<div aria-describedby="tbl-toy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Token</th>
+<th style="text-align: left;">Key <span class="math inline">k</span></th>
+<th style="text-align: left;">Value <span class="math inline">v</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">1 “Cat”</td>
+<td style="text-align: left;"><span class="math inline">(-1.0,\ 0.3)</span></td>
+<td style="text-align: left;"><span class="math inline">(1,\ 0)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">2 “sat”</td>
+<td style="text-align: left;"><span class="math inline">(1.5,\ 0.6)</span></td>
+<td style="text-align: left;"><span class="math inline">(0,\ 2)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">3 “on”</td>
+<td style="text-align: left;"><span class="math inline">(0.1,\ 0.6)</span></td>
+<td style="text-align: left;"><span class="math inline">(2,\ 1)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><strong>Token 3 (“on”):</strong></p>
+<ol type="1">
+<li><strong>Score</strong> with dot products: <span class="math inline">q_3\!\cdot\!k_1 = -0.70</span>, <span class="math inline">q_3\!\cdot\!k_2 = 2.10</span>, <span class="math inline">q_3\!\cdot\!k_3 = 0.70</span>.</li>
+<li><strong>Scale</strong> by <span class="math inline">1/\sqrt{2}</span> (because <span class="math inline">d_k = 2</span>): <span class="math inline">-0.49,\ 1.48,\ 0.49</span>.</li>
+<li><strong>Softmax</strong> into weights: <span class="math inline">0.09,\ 0.66,\ 0.25</span>. They sum to 1. <span class="ex">“sat”</span> gets most of the attention.</li>
+<li><strong>Mix the values:</strong> <span class="math inline">0.09\,(1,0) + 0.66\,(0,2) + 0.25\,(2,1) \approx (0.58,\ 1.57)</span>. This is the star in <a href="#fig-hull" class="quarto-xref">Figure&nbsp;3</a>.</li>
+</ol>
+<p><strong>Masking in action, token 2 (“sat”):</strong> Token 2 may not see token 3. So only two scores exist: <span class="math inline">-0.20</span> (<span class="ex">“Cat”</span>) and <span class="math inline">1.35</span> (<span class="ex">“sat”</span>). After scaling, the softmax weights are <span class="math inline">0.25</span> and <span class="math inline">0.75</span>. The output is <span class="math inline">0.25\,(1,0) + 0.75\,(0,2) = (0.25,\ 1.50)</span>. The token <span class="ex">“on”</span> plays no part, because its weight is exactly zero.</p>
+<p><strong>All three tokens together.</strong> <a href="#fig-weights" class="quarto-xref">Figure&nbsp;4</a> puts every row side by side. Token 1 can see only itself, so its single weight is 1. Each row sums to 1. The masked cells stay empty.</p>
+<div id="cell-fig-weights" class="cell" data-fig-height="4.2" data-fig-width="5.4" data-execution_count="9">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>W <span class="op">=</span> np.zeros((<span class="dv">3</span>, <span class="dv">3</span>))</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, q <span class="kw">in</span> <span class="bu">enumerate</span>([q1, q2, q3], start<span class="op">=</span><span class="dv">1</span>):</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    W[i<span class="op">-</span><span class="dv">1</span>, :i] <span class="op">=</span> attend(q, K[:i], V[:i])[<span class="dv">2</span>]       <span class="co"># weights over the visible tokens only</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">5.4</span>, <span class="fl">4.2</span>))</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="op">-</span><span class="fl">0.5</span>, <span class="fl">2.5</span>)<span class="op">;</span> ax.set_ylim(<span class="fl">2.5</span>, <span class="op">-</span><span class="fl">0.5</span>)<span class="op">;</span> ax.set_aspect(<span class="st">"equal"</span>)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>cmap <span class="op">=</span> plt.get_cmap(<span class="st">"Oranges"</span>)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">3</span>):</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">3</span>):</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> j <span class="op">&lt;=</span> i:                                <span class="co"># allowed cell: colour by weight</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>            ax.add_patch(Rectangle((j <span class="op">-</span> <span class="fl">0.5</span>, i <span class="op">-</span> <span class="fl">0.5</span>), <span class="dv">1</span>, <span class="dv">1</span>, fc<span class="op">=</span>cmap(<span class="fl">0.12</span> <span class="op">+</span> <span class="fl">0.88</span> <span class="op">*</span> W[i, j]),</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>                                   ec<span class="op">=</span><span class="st">"white"</span>, lw<span class="op">=</span><span class="fl">2.5</span>))</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>            ax.text(j, i, <span class="ss">f"</span><span class="sc">{</span>W[i, j]<span class="sc">:.2f}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">13</span>,</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>                    fontweight<span class="op">=</span><span class="st">"bold"</span>, color<span class="op">=</span><span class="st">"white"</span> <span class="cf">if</span> W[i, j] <span class="op">&gt;</span> <span class="fl">0.7</span> <span class="cf">else</span> <span class="st">"#1F2937"</span>)</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span>:                                     <span class="co"># masked cell</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>            ax.add_patch(Rectangle((j <span class="op">-</span> <span class="fl">0.5</span>, i <span class="op">-</span> <span class="fl">0.5</span>), <span class="dv">1</span>, <span class="dv">1</span>, fc<span class="op">=</span><span class="st">"#F3F4F6"</span>, ec<span class="op">=</span><span class="st">"white"</span>, lw<span class="op">=</span><span class="fl">2.5</span>))</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>            ax.text(j, i, <span class="st">"masked"</span>, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>GREY, style<span class="op">=</span><span class="st">"italic"</span>)</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(<span class="bu">range</span>(<span class="dv">3</span>))<span class="op">;</span> ax.set_xticklabels(tokens, fontsize<span class="op">=</span><span class="dv">11</span>)</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>ax.set_yticks(<span class="bu">range</span>(<span class="dv">3</span>))<span class="op">;</span> ax.set_yticklabels(tokens, fontsize<span class="op">=</span><span class="dv">11</span>)</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>ax.xaxis.tick_top()<span class="op">;</span> ax.xaxis.set_label_position(<span class="st">"top"</span>)</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"token being looked at"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, color<span class="op">=</span>GREY)</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"token being processed"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, color<span class="op">=</span>GREY)</span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>ax.tick_params(length<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">3</span>):</span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>    ax.text(<span class="fl">2.62</span>, i, <span class="st">"sum = 1"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>GREY)</span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> spine <span class="kw">in</span> ax.spines.values():</span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>    spine.set_visible(<span class="va">False</span>)</span>
+<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div id="fig-weights" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A three by three grid. Row one, Cat, has weight 1.00 on Cat. Row two, sat, has weights 0.25 on Cat and 0.75 on sat. Row three, on, has weights 0.09 on Cat, 0.66 on sat, and 0.25 on on. The cells above the diagonal are grey and marked masked.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-weights-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-weights-output-1.svg" class="img-fluid figure-img" alt="A three by three grid. Row one, Cat, has weight 1.00 on Cat. Row two, sat, has weights 0.25 on Cat and 0.75 on sat. Row three, on, has weights 0.09 on Cat, 0.66 on sat, and 0.25 on on. The cells above the diagonal are grey and marked masked.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-weights-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Attention weights for “Cat sat on”. Each row is a token being processed. Each column is a token it looks at. Cells above the diagonal are masked.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>In a real model, the same computation runs for every token at once as matrix multiplications. That is <a href="#eq-attention" class="quarto-xref">Equation&nbsp;7</a>.</p>
+</section>
+<section id="sec-summary" class="level2" data-number="7">
+<h2 data-number="7" class="anchored" data-anchor-id="sec-summary"><span class="header-section-number">7</span> Summary of Part 1</h2>
+<ol type="1">
+<li>An embedding knows nothing about context. <strong>Attention lets each token update its vector using the other tokens.</strong></li>
+<li><strong>Step 1, score:</strong> queries and keys are two learned projections. Their dot product scores how relevant token <span class="math inline">j</span> is to token <span class="math inline">i</span>. Scaling, masking, and softmax turn the scores into weights.</li>
+<li><strong>Step 2, mix:</strong> values carry the content. The output is a <em>weighted average</em> of value vectors, so it lies inside the shape they form.</li>
+</ol>
+<p>That is one attention head. Real models run many in parallel and add the results into a running vector called the <em>residual stream</em>. Part 2 also shows how the last token’s vector becomes the next word. Continue with <strong><a href="../../posts/attention-geometry-2/index.html">Part 2: Heads, the Output Matrix, and the Residual Stream →</a></strong></p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Glossary (Part 1)
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 6%">
+<col style="width: 94%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Term</th>
+<th style="text-align: left;">Plain-language meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Token</td>
+<td style="text-align: left;">A small chunk of text (a word or part of a word) that the model reads as one unit.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Embedding</td>
+<td style="text-align: left;">The starting vector assigned to a token, looked up from a table.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Vector</td>
+<td style="text-align: left;">A list of numbers; can be pictured as an arrow or a point.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Dimension</td>
+<td style="text-align: left;">How many numbers are in a vector (512 numbers = 512 dimensions).</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Matrix</td>
+<td style="text-align: left;">A table of numbers that transforms vectors when multiplied with them.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Projection</td>
+<td style="text-align: left;">A transformation that maps a vector to another space, often a smaller one, keeping some information and dropping the rest.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Query, key, value</td>
+<td style="text-align: left;">Three different projections of each token’s vector: what it looks for, what it offers, and what it hands over.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Softmax</td>
+<td style="text-align: left;">A function that turns any list of scores into positive weights that sum to 1.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Mask</td>
+<td style="text-align: left;">A rule that blocks attention to some positions, such as future tokens.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">LM head</td>
+<td style="text-align: left;">The final layer that turns the last token’s vector into a score for every token in the vocabulary.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</section>
+<section id="references" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="references">References</h2>
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-alammar2024hands" class="csl-entry" role="listitem">
+Alammar, Jay, and Maarten Grootendorst. 2024. <em>Hands-on Large Language Models</em>. O’Reilly Media.
+</div>
+<div id="ref-bahdanau2015" class="csl-entry" role="listitem">
+Bahdanau, Dzmitry, Kyunghyun Cho, and Yoshua Bengio. 2015. <span>‘Neural Machine Translation by Jointly Learning to Align and Translate’</span>. <em>International Conference on Learning Representations (ICLR)</em>. <a href="https://arxiv.org/abs/1409.0473">https://arxiv.org/abs/1409.0473</a>.
+</div>
+<div id="ref-vaswani2017" class="csl-entry" role="listitem">
+Vaswani, Ashish, Noam Shazeer, Niki Parmar, et al. 2017. <span>‘Attention Is All You Need’</span>. <em>Advances in Neural Information Processing Systems</em> 30. <a href="https://proceedings.neurips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf">https://proceedings.neurips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf</a>.
+</div>
+</div>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/its-nisha\.github\.io\/blogs");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+<script src="../../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>
