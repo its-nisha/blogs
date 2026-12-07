@@ -13,7 +13,7 @@ Dileep, N., Noorbasha, F., Baillie, J., Clark Go, A., Malik, U., Poudel, S., Bis
 
 - **Scope:** 2,400 interactions across four frontier US and Chinese LLMs.
 - **Finding:** cross-lingual disparities in content moderation and model refusal behaviour.
-- **Why it matters:** actionable insights for AI governance, procurement, and multilingual safety testing under NIST AI RMF principles.
+- **Why it matters:** actionable insights for AI governance, procurement, and multilingual safety testing.
 
 ## GenAI evaluation and LLM guardrail benchmarking
 
