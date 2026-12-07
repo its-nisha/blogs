@@ -11,7 +11,7 @@
     "href": "research.html#publication",
     "title": "Research",
     "section": "Publication",
-    "text": "Publication\n\n\n\n\n\n\nTipPeer-reviewed paper\n\n\n\nDileep, N., Noorbasha, F., Baillie, J., Clark Go, A., Malik, U., Poudel, S., Bishop, J., Pan, C., & Mann, S. (2026). Mapping the Silence: Cross-Lingual Asymmetries in Large Language Model Refusal and Evasion on Sensitive History. Journal of East Asia Security, 2(1), 14–21. https://doi.org/10.53300/001c.172485\n\n\n\nScope: 2,400 interactions across four frontier US and Chinese LLMs.\nFinding: cross-lingual disparities in content moderation and model refusal behaviour.\nWhy it matters: actionable insights for AI governance, procurement, and multilingual safety testing under NIST AI RMF principles."
+    "text": "Publication\n\n\n\n\n\n\nTipPeer-reviewed paper\n\n\n\nDileep, N., Noorbasha, F., Baillie, J., Clark Go, A., Malik, U., Poudel, S., Bishop, J., Pan, C., & Mann, S. (2026). Mapping the Silence: Cross-Lingual Asymmetries in Large Language Model Refusal and Evasion on Sensitive History. Journal of East Asia Security, 2(1), 14–21. https://doi.org/10.53300/001c.172485\n\n\n\nScope: 2,400 interactions across four frontier US and Chinese LLMs.\nFinding: cross-lingual disparities in content moderation and model refusal behaviour.\nWhy it matters: actionable insights for AI governance, procurement, and multilingual safety testing."
   },
   {
     "objectID": "research.html#genai-evaluation-and-llm-guardrail-benchmarking",
@@ -102,21 +102,21 @@
     "href": "about.html",
     "title": "About",
     "section": "",
-    "text": "I am Nisha Dileep, with over 15 years of enterprise leadership in quality engineering, risk assurance, and multi-vendor delivery across telecommunications, education, and government. Holding a Master of Artificial Intelligence from La Trobe University (2026), I focus on GenAI evaluation, cross-lingual bias, and AI assurance—measuring whether large language models behave consistently, fairly, and safely across languages and prompts. My background in regulated delivery shapes how I audit AI systems: through explicit release-readiness criteria, repeatable test harnesses, and rigorous statistical checks on evaluation scoring itself."
+    "text": "I am Nisha Dileep, with over 15 years of enterprise leadership in quality engineering, risk assurance, and multi-vendor delivery across telecommunications, education, and government. Holding a Master of Artificial Intelligence from La Trobe University, I focus on GenAI evaluation, cross-lingual bias, and AI assurance, measuring whether large language models behave consistently, fairly, and safely across languages and prompts. My background in regulated delivery shapes how I audit AI systems: through explicit release-readiness criteria, repeatable test harnesses, and rigorous statistical checks on evaluation scoring itself."
   },
   {
     "objectID": "about.html#my-research",
     "href": "about.html#my-research",
     "title": "About",
     "section": "My research",
-    "text": "My research\nIn a paper published in the Journal of East Asia Security, my co-authors and I evaluated 2,400 interactions across four frontier US and Chinese LLMs and found cross-lingual disparities in content moderation and refusal behaviour. The findings give practical input for AI governance, procurement, and multilingual safety testing under NIST AI RMF principles.\nI co-engineered the evaluation pipeline behind it: an API-driven test harness in Python and a reference-guided LLM-as-a-judge that checks factual consistency, stance, prompt-framing sensitivity, and guardrail refusals. I used Cohen’s kappa (\\kappa) to compare human-human and human-LLM scoring, so that the automated judge’s agreement with people was measured rather than assumed. More detail is on the Research page."
+    "text": "My research\nIn a paper published in the Journal of East Asia Security, my co-authors and I evaluated 2,400 interactions across four frontier US and Chinese LLMs and found cross-lingual disparities in content moderation and refusal behaviour. The findings give practical input for AI governance, procurement, and multilingual safety testing.\nI co-engineered the evaluation pipeline behind it: an API-driven test harness in Python and a reference-guided LLM-as-a-judge that checks factual consistency, stance, prompt-framing sensitivity, and guardrail refusals. I used Cohen’s kappa (\\kappa) to compare human-human and human-LLM scoring, so that the automated judge’s agreement with people was measured rather than assumed. More detail is on the Research page."
   },
   {
     "objectID": "about.html#what-i-work-with",
     "href": "about.html#what-i-work-with",
     "title": "About",
     "section": "What I work with",
-    "text": "What I work with\n\nEvaluation: reference-guided LLM-as-a-judge, bias and stance analysis, prompt-sensitivity testing, guardrail and refusal testing\nStatistics and metrics: Cohen’s kappa, confusion matrices, precision/recall/F1, ROC-AUC, MAE/MSE\nTools: Python, PyTorch, scikit-learn, Hugging Face, OpenAI API, REST APIs, SQL, Pandas, NumPy"
+    "text": "What I work with\n\nEvaluation: reference-guided LLM-as-a-judge, bias and stance analysis, prompt-sensitivity testing, guardrail and refusal testing\nStatistics and metrics: Cohen’s kappa, confusion matrices, precision/recall/F1, ROC-AUC, MAE/MSE"
   },
   {
     "objectID": "about.html#why-this-blog",
