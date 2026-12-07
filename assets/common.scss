@@ -1,0 +1,69 @@
+/*-- scss:rules --*/
+
+// Comfortable reading rhythm for long explanations
+.quarto-title-block .quarto-title h1.title { font-size: 2.1rem; }
+main.content p, main.content li { line-height: 1.65; }
+// .quarto-post .thumbnail img { object-fit: contain; }
+// Figures are drawn on a white background. Give them a soft card look in light mode...
+div[id^="fig-"] img {
+  border-radius: 0.5rem;
+  max-width: 100%;
+}
+
+// ...and in dark mode, invert lightness while keeping hues (a standard CSS trick for
+// simple diagrams). If you ever add photos or screenshots, give those a different
+// container so they are not inverted. To switch the effect off, delete this block.
+body.quarto-dark div[id^="fig-"] img {
+  filter: invert(0.9) hue-rotate(180deg);
+}
+
+// Make the captions of figures and tables a little quieter
+.quarto-figure figcaption, .quarto-float-caption, .figure-caption {
+  font-size: 0.9rem;
+}
+
+// Equations: let wide ones scroll instead of breaking the layout on phones
+.math.display { overflow-x: auto; overflow-y: hidden; }
+
+// About page (trestles template): narrow photo/links column, wide text column
+@media (min-width: 992px) {
+  .quarto-about-trestles .about-entity {
+    flex: 0 0 18rem !important;   // left column: about 290px. Make it smaller or larger to taste.
+    width: 18rem !important;
+    min-width: 0 !important;
+  }
+  .quarto-about-trestles .about-contents {
+    flex: 1 1 auto;               // right column takes all the remaining width
+  }
+}
+
+// Compact, responsive title banner (home page and posts)
+.quarto-title-banner {
+  min-height: 0 !important;
+  padding-top: clamp(0.5rem, 1.4vw, 1.25rem) !important;      // shrinks on small screens
+  padding-bottom: clamp(0.5rem, 1.4vw, 1.25rem) !important;
+}
+.quarto-title-banner .title {
+  font-size: clamp(1.4rem, 3.2vw, 2.1rem);                   // scales with window width
+  margin: 0;
+}
+.quarto-title-banner .subtitle {
+  font-size: clamp(0.9rem, 1.6vw, 1.1rem);
+  margin: 0.25rem 0 0;
+}
+// Highlighted example phrases, e.g. ["it"]{.ex}
+.ex {
+  color: $example-color;
+  font-style: italic;
+  font-weight: 600;
+}
+.t-cat { color: $tok-cat; font-weight: 600; }
+.t-sat { color: $tok-sat; font-weight: 600; }
+.t-on  { color: $tok-on;  font-weight: 600; }
+// Section numbers: accent colour instead of dim grey
+.header-section-number {
+  color: $link-color;
+  font-weight: 600;
+  margin-right: 0.35rem;
+}
+.header-section-number::after { content: "."; }

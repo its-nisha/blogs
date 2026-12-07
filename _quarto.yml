@@ -1,0 +1,64 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - "*.qmd"
+    - "!README.md"
+
+website:
+  title: "Nisha's Blog"
+  description: "Picture-first explainers on how LLMs work and how to evaluate them, by Nisha Dileep."
+  site-url: "https://its-nisha.github.io/blogs"
+  repo-url: "https://github.com/its-nisha/blogs"
+  open-graph: true
+  twitter-card: true
+  back-to-top-navigation: true
+  navbar:
+    background: primary
+    search: true
+    left:
+    - text: "Home"
+      href: index.qmd
+    - text: "Research"
+      href: research.qmd
+    - text: "About"
+      href: about.qmd
+    tools:
+      - icon: github
+        href: "https://github.com/its-nisha/blogs"
+  # page-footer:
+    # center: "© 2026 Nisha Dileep. Built with [Quarto](https://quarto.org)."
+  
+bibliography: references.bib
+
+execute:
+  freeze: auto        # re-run Python cells only when a post changes; commit the _freeze/ folder
+  warning: false
+
+format:
+  html:
+    theme:
+      light: [flatly, assets/theme-light.scss, assets/common.scss]
+      dark:  [darkly, assets/theme-dark.scss,  assets/common.scss]
+    respect-user-color-scheme: true   # follow the reader's OS setting; toggle stays available
+    html-math-method: katex
+    fig-format: svg
+    code-fold: true
+    code-summary: "Show code"
+    code-line-numbers: false
+    toc: true
+    toc-depth: 3
+    toc-title: "On this page"
+    smooth-scroll: true
+    citations-hover: true
+    footnotes-hover: true
+    link-external-newwindow: true
+    anchor-sections: true
+    toc-location: left
+    # citation-location: margin
+    grid:
+      sidebar-width: 270px
+      body-width: 860px
+      margin-width: 280px
+      # gutter-width: 1.5rem
+  

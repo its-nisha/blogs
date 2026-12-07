@@ -1,0 +1,358 @@
+---
+title: "Self-Attention Explained Geometrically - Part 2: Heads, the Output Matrix, and the Residual Stream"
+# subtitle: "How several attention heads write their results back into a token's vector"
+# description: "Part 2 of a picture-first introduction to attention: why transformers use many heads, how the output matrix writes their results back, and how the final vector becomes the next word."
+date: 2026-12-04
+categories: [transformer-geometry, attention, beginner]
+image: thumbnail.png
+---
+
+```{python}
+#| include: false
+import sys
+sys.path.insert(0, "../../shared")          # make shared/figstyle.py importable
+
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Circle, Rectangle
+from figstyle import BLUE, ORANGE, GREEN, RED, GREY, PURPLE, hide_frame
+```
+
+::: {.callout-note title="Where we left off"}
+In [Part 1](../attention-geometry-1/index.qmd) we built a **single attention head**. Each token vector $x_i$ becomes a query, a key, and a value. Scaled dot products between queries and keys give scores. A softmax turns the scores into weights $w_{ij}$. The head's output for token $i$ is the weighted average of the value vectors:
+
+$$
+o_i = \sum_j w_{ij}\, v_j
+$$ {#eq-recap}
+
+That output lies inside the shape formed by the value vectors.
+
+This post answers four questions. Why run *several* heads? How do their results get back into the token's vector? What is the *residual stream*? And how does the model finally pick a word?
+:::
+
+## Why several heads? {#sec-heads}
+
+One head produces one set of weights. That means one particular blend of the other tokens. A sentence needs many relationships at once. Which noun does a verb belong to? What does ["it"]{.ex} refer to? Which earlier word sets the topic?
+
+So the model runs $h$ attention heads **in parallel**. Head $m$ has its own matrices $W_Q^{(m)}$, $W_K^{(m)}$, and $W_V^{(m)}$. Each has size $d_{\text{model}} \times d_k$.
+
+$$
+\mathrm{head}_m \;=\; \mathrm{Attention}\!\big(XW_Q^{(m)},\; XW_K^{(m)},\; XW_V^{(m)}\big)
+$$ {#eq-head}
+
+A common setup comes from the original Transformer paper [@vaswani2017]. It uses $d_{\text{model}} = 512$ and $h = 8$ heads of size $d_k = d_v = 64$.
+
+Each head is a learned projection from 512 dimensions down to 64. It is like casting a shadow of the same object from a different direction. Different heads can therefore attend to different aspects of the tokens. The shadows may overlap. Heads do not each get a private slice of the vector.
+
+Since $8 \times 64 = 512$, several small heads cost about the same as one full-width head.
+
+## Writing the result back: the output matrix {#sec-wo}
+
+Each head outputs a vector of length $d_v$ for every token. The model joins these end to end. The joined vector has length $h \cdot d_v$. It is then multiplied by an **output matrix** $W_O$ of size $h\,d_v \times d_{\text{model}}$. This maps it back to the model's width.
+
+There is an equivalent view. Split $W_O$ into $h$ blocks of $d_v$ rows, called $W_O^{(m)}$. Multiply each head's output by *its own block*. Then **add** the results:
+
+$$
+\mathrm{MHA}(X) \;=\; \big[\mathrm{head}_1 \,\Vert\, \cdots \,\Vert\, \mathrm{head}_h\big]\,W_O \;=\; \sum_{m=1}^{h} \mathrm{head}_m\, W_O^{(m)}
+$$ {#eq-mha}
+
+So each head writes a small update into the token's full vector. The update is limited to $d_v$ directions. @fig-heads shows the data flow.
+
+```{python}
+#| label: fig-heads
+#| fig-cap: "Multi-head attention. Each head reads the token vector through its own projections. The heads' outputs are joined, multiplied by $W_O$, and added back into the token's vector."
+#| fig-alt: "Block diagram: the token vector feeds several parallel attention heads. Their outputs are concatenated, multiplied by the output matrix W_O, and added to the original token vector, which bypasses the heads along a bottom path."
+#| fig-width: 8.4
+#| fig-height: 4.0
+fig, ax = plt.subplots(figsize=(8.4, 4.0))
+ax.set_xlim(0, 100); ax.set_ylim(-9, 48); ax.axis("off")
+
+def box(x, y, w, h, text, fc, ec, fs=9.5, bold=False):
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.4,rounding_size=1.5",
+                                fc=fc, ec=ec, lw=1.5))
+    ax.text(x + w/2, y + h/2, text, ha="center", va="center", fontsize=fs,
+            fontweight="bold" if bold else "normal", linespacing=1.3)
+
+def arrow(p1, p2, c=GREY, lw=1.5):
+    ax.add_patch(FancyArrowPatch(p1, p2, arrowstyle="-|>", mutation_scale=13, lw=lw,
+                                 color=c, shrinkA=0, shrinkB=0))
+
+box(1, 19, 16, 10, "Token vector\n$x$", "#E8F0FA", BLUE, bold=True)
+heads = [(35, "Head 1"), (20, "Head 2"), (2, "Head $h$")]
+for y, name in heads:
+    box(26, y, 16, 10, f"{name}\nown $W_Q, W_K, W_V$", "#FDF1E3", ORANGE, fs=8.5)
+    arrow((17.6, 24), (25.4, y + 5))                      # token vector -> head
+    arrow((42.6, y + 5), (50.4, 24))                      # head -> concatenate
+ax.text(34, 15.3, "⋮", ha="center", va="center", fontsize=16, color=GREY)
+
+box(51, 17, 17, 14, "Concatenate\n($h \\cdot d_v$ numbers)", "#F3F4F6", GREY)
+box(73, 19, 11, 10, "× $W_O$", "#E9F6F0", GREEN, bold=True)
+arrow((68.6, 24), (72.4, 24))
+ax.add_patch(Circle((94, 24), 3.2, fc="white", ec=RED, lw=1.8))
+ax.text(94, 24, "+", ha="center", va="center", fontsize=15, color=RED, fontweight="bold")
+arrow((84.6, 24), (90.4, 24))
+
+# the residual path: the original vector skips the heads and is added back at the end
+ax.plot([9, 9, 94], [19, -3, -3], color=RED, lw=1.6)
+arrow((94, -3), (94, 20.6), c=RED, lw=1.6)
+ax.text(51, -6.5, "the original vector is kept and added back (the residual stream)",
+        ha="center", fontsize=9, color=RED, style="italic")
+plt.show()
+```
+
+The equivalence in @eq-mha is easy to check with small random matrices:
+
+```{python}
+#| label: wo-check
+#| code-fold: false
+rng = np.random.default_rng(1)
+n, d_model, h, d_v = 3, 8, 2, 4                      # tiny sizes so shapes are easy to read
+heads_out = [rng.standard_normal((n, d_v)) for _ in range(h)]   # each head: one row per token
+W_O = rng.standard_normal((h * d_v, d_model))
+
+concat_then_project = np.concatenate(heads_out, axis=1) @ W_O                    # left form
+sum_of_head_writes  = sum(heads_out[m] @ W_O[m*d_v:(m+1)*d_v] for m in range(h)) # right form
+
+print("shapes:", np.concatenate(heads_out, axis=1).shape, "@", W_O.shape,
+      "->", concat_then_project.shape)
+print("both forms agree:", np.allclose(concat_then_project, sum_of_head_writes))
+```
+
+## The residual stream {#sec-residual}
+
+### Each token has its own lane
+
+Picture each token as a lane that runs through the whole network. Each lane carries one vector. That vector is called the **residual stream**.
+
+The MLP works inside each lane on its own. Attention is the *only* place where lanes exchange information [@alammar2024hands, pp. 81–83]. @fig-lanes shows three tokens and two layers.
+
+```{python}
+#| label: fig-lanes
+#| fig-cap: "Each token has its own lane. Attention (orange) is the only place where lanes exchange information. Only the last lane is used to predict the next word."
+#| fig-alt: "Three horizontal lanes labelled Cat, sat, and on run through two layers. Orange arrows inside each layer carry information from earlier lanes into later lanes. At the right, the output of the on lane goes to the LM head. The outputs of the Cat and sat lanes are marked as not used to predict the next word."
+#| fig-width: 8.6
+#| fig-height: 4.4
+fig, ax = plt.subplots(figsize=(8.6, 4.4))
+ax.set_xlim(0, 100); ax.set_ylim(0, 48); ax.axis("off")
+lanes = {"Cat": 36, "sat": 24, "on": 12}
+
+for x0, label in [(22, "Layer 1"), (46, "Layer 2")]:       # the two layer bands
+    ax.add_patch(Rectangle((x0, 5), 20, 38, fc="#F8FAFC", ec="#CBD5E1", lw=1.2, ls="--"))
+    ax.text(x0 + 10, 44.6, label, ha="center", fontsize=9.5, color=GREY, style="italic")
+
+for name, y in lanes.items():                              # one lane per token
+    ax.text(1, y, name, fontsize=11, fontweight="bold", va="center", ha="left")
+    ax.add_patch(FancyArrowPatch((8, y), (70, y), arrowstyle="-|>", mutation_scale=14,
+                                 lw=2.6, color="#9CA3AF", shrinkA=0, shrinkB=0))
+
+def attn(x, y_from, y_to):                                 # information flows from an earlier lane
+    ax.add_patch(FancyArrowPatch((x, y_from - 0.7), (x, y_to + 0.9), arrowstyle="-|>",
+                                 mutation_scale=13, lw=2.2, color=ORANGE, shrinkA=0, shrinkB=0))
+    ax.plot(x, y_from, "o", ms=6, color=ORANGE)
+for x0 in (22, 46):                                        # same pattern in each layer
+    attn(x0 + 5, lanes["Cat"], lanes["sat"])
+    attn(x0 + 10, lanes["Cat"], lanes["on"])
+    attn(x0 + 15, lanes["sat"], lanes["on"])
+
+ax.text(72, lanes["Cat"], "output not used\nto predict", fontsize=8.5, color=GREY, style="italic", va="center")
+ax.text(72, lanes["sat"], "output not used\nto predict", fontsize=8.5, color=GREY, style="italic", va="center")
+ax.add_patch(FancyBboxPatch((72, 6), 25, 12, boxstyle="round,pad=0.4,rounding_size=1.5",
+                            fc="#F3EEF9", ec=PURPLE, lw=1.5))
+ax.text(84.5, 12, "LM head:\nprobabilities for\nthe next token", ha="center", va="center",
+        fontsize=9, linespacing=1.3)
+ax.text(46, 1.6, "Orange: attention. MLP steps (not drawn) work inside one lane.", ha="center",
+        fontsize=9, color=GREY, style="italic")
+plt.show()
+```
+
+Two facts follow from the picture.
+
+- **Only the last lane predicts.** To choose the next word, the model uses only the final vector of the last token.
+- **Earlier lanes still matter.** Later tokens attend to their keys and values. So the model must compute them.
+
+In a text generator, earlier tokens never look at later ones. So their keys and values never change when new tokens arrive. The model can store them and reuse them. This is the **KV cache**.
+
+Without the cache, each new token would repeat all the earlier work. In the book's demo, caching made generation almost five times faster [@alammar2024hands, pp. 83–85].
+
+### Each step nudges the vector
+
+A layer does not replace the vector in a lane. It **adds** to it [@he2016resnet]:
+
+$$
+x \;\leftarrow\; x + \Delta_{\text{attn}}, \qquad\qquad x \;\leftarrow\; x + \Delta_{\text{MLP}}
+$$ {#eq-residual}
+
+Here $\Delta_{\text{attn}}$ is the multi-head attention output from @eq-mha. $\Delta_{\text{MLP}}$ is the output of the layer's MLP. Attention gathers context. The MLP likely stores much of the model's learned knowledge.
+
+Geometrically, the token's arrow is **nudged** by each step, as in @fig-residual.
+
+```{python}
+#| label: fig-residual
+#| fig-cap: "Each sub-layer nudges the token's vector. Earlier information is preserved unless a later update cancels it."
+#| fig-alt: "Arrows chained head to tail: an initial embedding vector for \"on\", followed by an attention update, an MLP update, and a second attention update. A dotted arrow from the origin to the final tip shows the net result."
+#| fig-width: 7.4
+#| fig-height: 4.2
+start = np.array([1.6, 0.9])                          # embedding of "on"
+updates = [("+ attention\nupdate (layer 1)", np.array([1.4, 1.0]), ORANGE, (1.05, 1.75)),
+           ("+ MLP update\n(layer 1)",        np.array([1.2, -0.5]), GREEN,  (3.0, 0.78)),
+           ("+ attention\nupdate (layer 2)",  np.array([0.9, 1.1]), ORANGE, (5.0, 1.55))]
+
+fig, ax = plt.subplots(figsize=(7.4, 4.2))
+ax.set_aspect("equal"); ax.set_xlim(-0.3, 6.8); ax.set_ylim(-0.7, 3.4)
+
+def seg(p, d, color, lw=2.8, ls="-"):
+    ax.add_patch(FancyArrowPatch(tuple(p), tuple(p + d), arrowstyle="-|>", mutation_scale=17,
+                                 lw=lw, color=color, shrinkA=0, shrinkB=0, ls=ls))
+
+pos = start.copy()
+seg(np.zeros(2), start, BLUE, 3.4)
+for text, delta, color, label_xy in updates:
+    seg(pos, delta, color)
+    ax.plot(*pos, "o", color="#374151", ms=5)
+    ax.text(*label_xy, text, color=color, fontsize=9.5, fontweight="bold", ha="left")
+    pos = pos + delta
+seg(np.zeros(2), pos, GREY, 1.5, ":")                 # net effect: the sum of all the nudges
+ax.text(0.55, -0.32, 'start: embedding of "on"', color=BLUE, fontsize=9.5, fontweight="bold")
+ax.text(pos[0], pos[1] + 0.3, "…and so on through all layers", fontsize=9.5, color=GREY,
+        style="italic", ha="center")
+ax.set_title("The residual stream: a token's vector is nudged at each step, never replaced",
+             fontsize=11, pad=8)
+hide_frame(ax)
+plt.show()
+```
+
+This design has two benefits.
+
+- Information from earlier layers is preserved, unless a later update cancels it.
+- The stream works like a shared workspace. Every later layer can read from it and write to it.
+
+It also makes very deep networks much easier to train [@he2016resnet].
+
+## Normalisation {#sec-norm}
+
+Before each sub-layer reads the stream, most modern models normalise it. They use LayerNorm [@ba2016layernorm] or RMSNorm [@zhang2019rmsnorm].
+
+Geometrically, RMSNorm keeps the arrow's direction. It rescales the arrow to a roughly standard length, before a learned per-coordinate gain. LayerNorm also subtracts the average of the entries first.
+
+Normalisation stops vector lengths from drifting as updates pile up over many layers. It also keeps the "length matters" effect of the dot product under control (see [Part 1](../attention-geometry-1/index.qmd#sec-tools)).
+
+## One full layer in one line {#sec-layer}
+
+Now we can put the pieces together. A common "pre-norm" layer [@xiong2020prenorm] applies the following to all token vectors at once. Here $x$ stands for the whole stack of token vectors.
+
+$$
+x \;\leftarrow\; x + \mathrm{MHA}\big(\mathrm{Norm}(x)\big), \qquad\qquad x \;\leftarrow\; x + \mathrm{MLP}\big(\mathrm{Norm}(x)\big)
+$$ {#eq-layer}
+
+A model repeats this layer dozens of times. Each repetition has its own learned matrices. So each layer can read and write different directions of the stream.
+
+<!-- ::: {.callout-tip collapse="true" title="Spot our symbols in a real model"}
+The book *Hands-On Large Language Models* prints the layers of a small open model, Phi-3-mini [@alammar2024hands, pp. 77–79]. You can print the same structure with the Hugging Face `transformers` library. Our symbols map onto it as in @tbl-real.
+
+| Our idea | Name in the printout | Size |
+|:--|:--|:--|
+| Token embeddings | `embed_tokens` | 32,064 tokens, 3,072 numbers each |
+| Repeated layers | `layers` | 32 blocks |
+| $W_Q,\ W_K,\ W_V$ | `qkv_proj` (one layer computes all three) | 3,072 in, 9,216 out (3 × 3,072) |
+| Rotary position encoding | `rotary_emb` | no weights to count |
+| $W_O$ | `o_proj` | 3,072 in, 3,072 out |
+| Normalisation (RMSNorm) | `input_layernorm`, `post_attention_layernorm` | two per block, plus a final one |
+| MLP | `mlp` | one per block |
+| LM head | `lm_head` | 3,072 in, 32,064 out |
+
+: Our symbols and the layer names in a real model. Names differ between models. {#tbl-real}
+::: -->
+
+## From vector to next word {#sec-output}
+
+After the last layer, each token has a final vector. Only the last one is used for the prediction.
+
+The **LM head** turns that vector into scores. It is a single learned layer. It maps a vector of length $d_{\text{model}}$ to one score for each token in the vocabulary. 
+<!-- In the real model above, that is 3,072 numbers in and 32,064 scores out. -->
+
+A softmax turns the scores into probabilities. It is the same softmax we met in Part 1.
+
+Then a **decoding strategy** picks one token:
+
+- *Greedy* decoding always picks the most probable token.
+- *Sampling* picks at random, in proportion to the probabilities.
+
+The chosen token is added to the text, and the loop repeats [@alammar2024hands, pp. 79–81].
+
+**Temperature** controls how random the choice is. Divide the scores $z$ by a number $T$ before the softmax:
+
+$$
+p_k \;=\; \mathrm{softmax}\!\left(\frac{z_k}{T}\right)
+$$ {#eq-temperature}
+
+A low $T$ sharpens the probabilities. A high $T$ flattens them. As $T$ approaches 0, the choice becomes greedy. Here is an example with invented scores for the word after ["Cat sat on"]{.ex}:
+
+```{python}
+#| label: temperature-demo
+#| code-fold: false
+words  = ["the", "a", "mat", "his"]               # candidate next words
+scores = np.array([3.0, 2.0, 1.5, 0.0])           # invented scores from an LM head
+
+def probabilities(z, T):
+    e = np.exp(z / T - (z / T).max())             # softmax of z / T
+    return e / e.sum()
+
+print(f"{'T':>4}  " + "  ".join(f"{w:>5}" for w in words))
+for T in [0.5, 1.0, 2.0]:
+    print(f"{T:>4}  " + "  ".join(f"{p:>5.2f}" for p in probabilities(scores, T)))
+```
+
+At $T = 0.5$ the top word dominates. At $T = 2$ the probabilities are much closer together.
+
+This matters for evaluation work. With sampling on, two runs of the same prompt can differ. Evaluators often fix the temperature, commonly at 0, and record all settings so results can be repeated. Even then, hosted models may not be perfectly deterministic.
+
+## Caveats and where to go next {#sec-caveats}
+
+::: {.callout-warning title="Metaphors are approximations"}
+In trained networks, features are spread across many overlapping directions. This is called *superposition* [@elhage2022superposition]. So "this head looks for subjects" is a simplification. Interpretability research tries to find what heads really do [@elhage2021framework].
+:::
+
+- **Word order must be added.** Without position information, shuffling the input would just shuffle the outputs in the same way. The original Transformer added a position vector to each embedding. Many modern models use **RoPE** (rotary position embeddings) [@su2021roformer]. RoPE rotates *pairs of coordinates inside each query and key vector*. The angle depends on the token's position. It is applied after the $W_Q$ and $W_K$ projections. It makes each score depend on the *distance* between the two tokens.
+- **Normalisation placement varies.** Many modern models normalise *before* each sub-layer ("pre-norm", as in @eq-layer). The original design normalised *after*.
+- **Real models are bigger and more varied.** Typical sizes are thousands of dimensions and dozens of layers. Some use grouped-query attention [@ainslie2023gqa]. In it, groups of heads share keys and values. This makes the KV cache smaller. We also skipped the MLP's internals and training.
+
+::: {.callout-tip collapse="true" title="Further reading"}
+- The original paper: @vaswani2017.
+- A picture-led walkthrough of the same ideas: @alammar2018illustrated.
+- A book-length, hands-on treatment, with code: @alammar2024hands.
+- A deeper, mathematical view: @elhage2021framework.
+- Video explanations of neural networks and transformers: @threeblueonebrown.
+:::
+
+## Summary of the series {#sec-summary}
+
+1. An embedding knows nothing about context. **Attention lets each token update its vector using the other tokens.**
+2. **Queries and keys** are two learned projections. Their dot product scores how relevant token $j$ is to token $i$. Scaling and softmax turn the scores into weights.
+3. **Values** carry the content. The output is a *weighted average* of value vectors, so it lies inside the shape they form.
+4. **Several heads** look at the tokens from different angles in parallel. $W_O$ writes their combined result back to full width.
+5. Updates are **added to the residual stream**. Each token's vector is nudged, layer after layer, never replaced.
+6. At the end, the **LM head** turns the last token's vector into probabilities. A decoding step picks the next token, and the loop repeats.
+
+::: {.callout-note collapse="true" title="Glossary (Part 2)"}
+| Term | Plain-language meaning |
+|:--|:----------------------------------------------|
+| Attention head | One independent copy of the attention mechanism with its own $W_Q$, $W_K$, $W_V$. |
+| Output matrix $W_O$ | The learned matrix that combines all heads' outputs and maps them back to the model's width. |
+| Residual stream | The vector each token carries through the network, to which every sub-layer adds its update. |
+| Lane | A picture of one token's path through the network. Attention is where lanes exchange information. |
+| KV cache | Stored keys and values of earlier tokens, reused so that they are not recomputed. |
+| MLP | A small neural network applied to each token's vector separately. |
+| Normalisation | A step that rescales a vector to a standard size before a sub-layer reads it. |
+| LM head | The final layer that scores every token in the vocabulary. |
+| Decoding | The rule for picking one token from the probabilities (greedy or sampling). |
+| Temperature | A number that makes the choice more predictable (low) or more random (high). |
+| RoPE | A way of encoding position by rotating coordinate pairs inside queries and keys. |
+| Superposition | Features stored in overlapping directions rather than one per coordinate. |
+
+Terms from Part 1 (token, embedding, vector, softmax, and so on) are in the [Part 1 glossary](../attention-geometry-1/index.qmd#sec-summary).
+:::
+
+## References {.unnumbered}
+
+::: {#refs}
+:::

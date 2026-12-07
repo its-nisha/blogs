@@ -1,0 +1,51 @@
+---
+title: "About"
+image: assets/photo.jpg
+toc: false
+format:
+  html:
+    grid:
+      sidebar-width: 100px
+      body-width: 1100px
+      margin-width: 100px
+      gutter-width: 1.5rem
+about:
+  template: trestles
+  image-width: 12em
+  image-shape: round
+  image-alt: "Portrait of Nisha Dileep"
+  links:
+    - icon: linkedin
+      text: LinkedIn
+      href: https://www.linkedin.com/in/nisha-dileep-it
+    - icon: github
+      text: GitHub
+      href: https://github.com/its-nisha
+    - icon: mortarboard
+      text: ORCID
+      href: https://orcid.org/0009-0006-9148-1832
+    - icon: file-earmark-text
+      text: Publication (DOI)
+      href: https://doi.org/10.53300/001c.172485
+    - icon: bar-chart-line
+      text: Research dashboard
+      href: https://silence-of-the-llm.streamlit.app/
+---
+
+I am Nisha Dileep, with over 15 years of enterprise leadership in quality engineering, risk assurance, and multi-vendor delivery across telecommunications, education, and government. Holding a Master of Artificial Intelligence from La Trobe University (2026), I focus on GenAI evaluation, cross-lingual bias, and AI assurance—measuring whether large language models behave consistently, fairly, and safely across languages and prompts. My background in regulated delivery shapes how I audit AI systems: through explicit release-readiness criteria, repeatable test harnesses, and rigorous statistical checks on evaluation scoring itself.
+
+## My research
+
+In a paper published in the *Journal of East Asia Security*, my co-authors and I evaluated 2,400 interactions across four frontier US and Chinese LLMs and found cross-lingual disparities in content moderation and refusal behaviour. The findings give practical input for AI governance, procurement, and multilingual safety testing under NIST AI RMF principles.
+
+I co-engineered the evaluation pipeline behind it: an API-driven test harness in Python and a reference-guided LLM-as-a-judge that checks factual consistency, stance, prompt-framing sensitivity, and guardrail refusals. I used Cohen's kappa ($\kappa$) to compare human-human and human-LLM scoring, so that the automated judge's agreement with people was measured rather than assumed. More detail is on the [Research page](research.qmd).
+
+## What I work with
+
+- **Evaluation:** reference-guided LLM-as-a-judge, bias and stance analysis, prompt-sensitivity testing, guardrail and refusal testing
+- **Statistics and metrics:** Cohen's kappa, confusion matrices, precision/recall/F1, ROC-AUC, MAE/MSE
+- **Tools:** Python, PyTorch, scikit-learn, Hugging Face, OpenAI API, REST APIs, SQL, Pandas, NumPy
+
+## Why this blog
+
+I write here to understand things properly and to explain them from the ground up, pictures first. A good place to start is **[Transformers, Geometrically](posts/attention-geometry-1/index.qmd)**, a two-part series on how attention works.

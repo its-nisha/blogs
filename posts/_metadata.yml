@@ -1,0 +1,6 @@
+# Applies to every post under posts/
+freeze: auto
+number-sections: true
+title-block-banner: true
+author: "Nisha Dileep"          
+lang: en-GB

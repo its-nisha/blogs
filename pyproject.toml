@@ -1,0 +1,14 @@
+[project]
+name = "transformers-geometry"
+version = "0.1.0"
+description = "Quarto site: Transformers, Geometrically"
+requires-python = ">=3.10"
+dependencies = [
+    "jupyter",
+    "matplotlib>=3.7",
+    "numpy>=1.24",
+    "pyyaml",
+]
+
+[tool.uv]
+package = false   # this is a site, not an installable package

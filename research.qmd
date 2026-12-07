@@ -1,0 +1,35 @@
+---
+title: "Research"
+description: "Publication and projects on LLM evaluation, cross-lingual bias, and model robustness."
+---
+
+My work centres on **how to measure whether AI models behave reliably**: across languages, prompt framings, and degraded inputs.
+
+## Publication
+
+::: {.callout-tip title="Peer-reviewed paper"}
+Dileep, N., Noorbasha, F., Baillie, J., Clark Go, A., Malik, U., Poudel, S., Bishop, J., Pan, C., & Mann, S. (2026). **Mapping the Silence: Cross-Lingual Asymmetries in Large Language Model Refusal and Evasion on Sensitive History.** *Journal of East Asia Security*, 2(1), 14–21. [https://doi.org/10.53300/001c.172485](https://doi.org/10.53300/001c.172485)
+:::
+
+- **Scope:** 2,400 interactions across four frontier US and Chinese LLMs.
+- **Finding:** cross-lingual disparities in content moderation and model refusal behaviour.
+- **Why it matters:** actionable insights for AI governance, procurement, and multilingual safety testing under NIST AI RMF principles.
+
+## GenAI evaluation and LLM guardrail benchmarking
+
+*Capstone research project, Master of Artificial Intelligence, La Trobe University (2026).* **[Open the live dashboard →](https://silence-of-the-llm.streamlit.app/)**
+
+- **Architecture and test harness:** co-engineered an API-driven evaluation pipeline in Python to benchmark cross-lingual disparities across four frontier foundation models (Gemini, ChatGPT, DeepSeek, Kimi).
+- **Assurance criteria:** designed a reference-guided LLM-as-a-judge suite that uses grounded fact sheets to validate factual consistency, stance, prompt-framing sensitivity, and guardrail refusal behaviour.
+- **Statistical reliability:** measured and calibrated inter-annotator agreement with Cohen's kappa ($\kappa$), setting baselines for human-human and human-LLM judge scoring to support repeatable evaluation and reduce judge drift.
+
+## Computer vision robustness and out-of-distribution benchmarking
+
+*Minor research project, Master of Artificial Intelligence, La Trobe University.*
+
+- **Protocol:** a quantitative stress-testing protocol across 54 experimental conditions ($N = 5$), evaluating I-JEPA, ViT-Huge, and ResNet-50 under parameterised Gaussian blur, salt-and-pepper noise, and patch occlusion.
+- **Metric:** quantified relative robustness retention ($R_{\text{ret}}$) to inform safety-critical deployment guidelines.
+
+## Writing
+
+Plain-language explainers on how these systems work are on the [home page](index.qmd). Start with **[Transformers, Geometrically](posts/attention-geometry-1/index.qmd)**.

@@ -1,0 +1,33 @@
+/*-- scss:defaults --*/
+// $primary: #2c5d99;
+// $link-color: #8ab8f0;
+/*-- scss:defaults --*/
+$primary: #7B1E3A;
+$link-color: #E8B96A;
+// $link-color: #E8A0B0;        // dark theme: a light rose, 7.6:1 on the dark page
+$tok-cat: #FF8A80;  $tok-sat: #6FCF97;  $tok-on: #B39DDB;
+$font-family-sans-serif: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+$headings-font-weight: 700;
+$code-color: #f0b27a;
+$example-color: #E8B96A;   // soft gold on the dark page, 8.8:1 contrast
+/*-- scss:rules --*/
+.quarto-title-banner {
+  background-color: #2B1D23 !important;
+  color: #E8E8E8 !important;
+  border-bottom: 4px solid #D9A441;
+}
+.quarto-title-banner .title    { color: #FFFFFF !important; }
+.quarto-title-banner .subtitle { color: #E8B96A !important; }
+
+.quarto-title-banner .quarto-category,
+.quarto-title-banner .quarto-category a {
+  opacity: 1 !important;
+  color: #E8B96A !important;          // gold
+  border-color: #E8B96A !important;
+  font-weight: 600;
+}
+.quarto-title-banner .quarto-title-meta-heading,
+.quarto-title-banner .quarto-title-meta-contents,
+.quarto-title-banner .quarto-title-meta-contents p {
+  opacity: 1 !important;
+}

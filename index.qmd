@@ -1,0 +1,21 @@
+---
+title: "Technical Explainers on GenAI for Curious Beginners."
+# description: "Technical notes and explainers on GenAI for curious beginners."
+# description: "By Nisha Dileep"
+page-layout: full
+title-block-banner: true
+# title-block-banner: "#5E1730"
+# title-block-banner-color: "#ffffff"
+toc: false
+listing:
+  contents: posts
+  type: default
+  sort: "date desc"
+  categories: true
+  fields: [image, date, title, subtitle, description]
+  image-height: 100px
+---
+
+Welcome! This is where I write up what I learn about GenAI, explained from the ground up for curious beginners. I like to start with pictures and small worked examples before reaching for equations, and wherever possible the code behind each figure is included, so you can run it, change it, and see what happens.
+
+**Current series: Transformers, Geometrically.** An intuitive introduction to attention. Start with [Part 1](posts/attention-geometry-1/index.qmd), then continue to [Part 2](posts/attention-geometry-2/index.qmd).
