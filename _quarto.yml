@@ -40,6 +40,9 @@ format:
     theme:
       light: [flatly, assets/theme-light.scss, assets/common.scss]
       dark:  [darkly, assets/theme-dark.scss,  assets/common.scss]
+    include-in-header: 
+      text: |
+        <meta name="google-site-verification" content="6mJcbYAWY_VCgSaA2jgh1dl2pEo63XnW-rmBpXgJQAA" />
     respect-user-color-scheme: true   # follow the reader's OS setting; toggle stays available
     html-math-method: katex
     fig-format: svg
