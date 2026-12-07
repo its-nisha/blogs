@@ -47,4 +47,4 @@ I co-engineered the evaluation pipeline behind it: an API-driven test harness in
 
 ## Why this blog
 
-I write here to understand things properly and to explain them from the ground up, pictures first. A good place to start is **[Transformers, Geometrically](posts/attention-geometry-1/index.qmd)**, a two-part series on how attention works.
+I write here to understand things properly and to explain them from the ground up, pictures first. A good place to start is **[Self-Attention Explained Geometrically](posts/attention-geometry-1/index.qmd)**, a two-part series on how attention works.
