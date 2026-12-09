@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en-GB" xml:lang="en-GB"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Nisha Dileep">
+<meta name="dcterms.date" content="2026-11-07">
+<meta name="description" content="An introduction to Cohen’s kappa: why percent agreement misleads, how kappa corrects for chance, and how to benchmark an LLM judge against human raters.">
+
+<title>Cohen’s Kappa: Does Your LLM Judge Agree with Humans? – Nisha's Blog</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-f4499a4deefb151c3186d6947a6e8de4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-a52ede53752a7ae58f1c2c9ac298aa19.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-f4499a4deefb151c3186d6947a6e8de4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<meta name="google-site-verification" content="6mJcbYAWY_VCgSaA2jgh1dl2pEo63XnW-rmBpXgJQAA">
+
+  <script>window.backupDefine = window.define; window.define = undefined;</script><script src="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.css">
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<meta property="og:title" content="Cohen’s Kappa: Does Your LLM Judge Agree with Humans? – Nisha’s Blog">
+<meta property="og:description" content="An introduction to Cohen’s kappa: why percent agreement misleads, how kappa corrects for chance, and how to benchmark an LLM judge against human raters.">
+<meta property="og:image" content="https://its-nisha.github.io/blogs/posts/cohens-kappa-llm-judge/thumbnail.png">
+<meta property="og:site_name" content="Nisha’s Blog">
+<meta property="og:image:height" content="630">
+<meta property="og:image:width" content="1200">
+<meta name="twitter:title" content="Cohen’s Kappa: Does Your LLM Judge Agree with Humans? – Nisha’s Blog">
+<meta name="twitter:description" content="An introduction to Cohen’s kappa: why percent agreement misleads, how kappa corrects for chance, and how to benchmark an LLM judge against human raters.">
+<meta name="twitter:image" content="https://its-nisha.github.io/blogs/posts/cohens-kappa-llm-judge/thumbnail.png">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+
+<body class="floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const queryPrefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const darkModeDefault = queryPrefersDark.matches;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    queryPrefersDark.addEventListener("change", e => {
+      if(window.localStorage.getItem("quarto-color-scheme") !== null)
+        return;
+      const alternate = e.matches
+      toggleColorMode(alternate);
+      refreshSafariScrollbar();
+      localAlternateSentinel = e.matches ? 'alternate' : 'default'; // this is used alongside local storage!
+      toggleGiscusIfUsed(alternate, darkModeDefault);
+    });
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">Nisha’s Blog</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../research.html"> 
+<span class="menu-text">Research</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../about.html"> 
+<span class="menu-text">About</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+    <a href="https://github.com/its-nisha/blogs" title="" class="quarto-navigation-tool px-1" aria-label=""><i class="bi bi-github"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default toc-left page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">Cohen’s Kappa: Does Your LLM Judge Agree with Humans?</h1>
+                  <div>
+        <div class="description">
+          An introduction to Cohen’s kappa: why percent agreement misleads, how kappa corrects for chance, and how to benchmark an LLM judge against human raters.
+        </div>
+      </div>
+                          <div class="quarto-categories">
+                <div class="quarto-category">LLM-Evaluation</div>
+                <div class="quarto-category">Statistics</div>
+                <div class="quarto-category">Beginner</div>
+              </div>
+                  </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      <div>
+      <div class="quarto-title-meta-heading">Author</div>
+      <div class="quarto-title-meta-contents">
+               <p>Nisha Dileep </p>
+            </div>
+    </div>
+      
+      <div>
+      <div class="quarto-title-meta-heading">Published</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">7 November 2026</p>
+      </div>
+    </div>
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
+    <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#sec-problem" id="toc-sec-problem" class="nav-link active" data-scroll-target="#sec-problem"><span class="header-section-number">1</span> The Trap of High Agreement on Skewed Data</a></li>
+  <li><a href="#sec-steps" id="toc-sec-steps" class="nav-link" data-scroll-target="#sec-steps"><span class="header-section-number">2</span> Kappa in Three Steps</a></li>
+  <li><a href="#sec-lazy" id="toc-sec-lazy" class="nav-link" data-scroll-target="#sec-lazy"><span class="header-section-number">3</span> Testing the Lazy Judge with Kappa</a></li>
+  <li><a href="#sec-reading" id="toc-sec-reading" class="nav-link" data-scroll-target="#sec-reading"><span class="header-section-number">4</span> Interpreting the Kappa Value</a></li>
+  <li><a href="#sec-prevalence" id="toc-sec-prevalence" class="nav-link" data-scroll-target="#sec-prevalence"><span class="header-section-number">5</span> Limitations with Kappa: Imbalanced Data</a></li>
+  <li><a href="#sec-bootstrap" id="toc-sec-bootstrap" class="nav-link" data-scroll-target="#sec-bootstrap"><span class="header-section-number">6</span> Limitations with Kappa: Small Sample Size</a></li>
+  <li><a href="#sec-ceiling" id="toc-sec-ceiling" class="nav-link" data-scroll-target="#sec-ceiling"><span class="header-section-number">7</span> Establishing a Human Baseline and Testing Sample Size</a>
+  <ul class="collapse">
+  <li><a href="#what-to-do-when-kappa-comes-back-low" id="toc-what-to-do-when-kappa-comes-back-low" class="nav-link" data-scroll-target="#what-to-do-when-kappa-comes-back-low"><span class="header-section-number">7.1</span> What to Do When Kappa Comes Back Low</a></li>
+  </ul></li>
+  <li><a href="#sec-beyond" id="toc-sec-beyond" class="nav-link" data-scroll-target="#sec-beyond"><span class="header-section-number">8</span> Beyond Two Labels and Two Raters</a></li>
+  <li><a href="#sec-report" id="toc-sec-report" class="nav-link" data-scroll-target="#sec-report"><span class="header-section-number">9</span> Sharing Your Judge Results</a></li>
+  <li><a href="#sec-limits" id="toc-sec-limits" class="nav-link" data-scroll-target="#sec-limits"><span class="header-section-number">10</span> Limits of This Article</a></li>
+  <li><a href="#sec-summary" id="toc-sec-summary" class="nav-link" data-scroll-target="#sec-summary"><span class="header-section-number">11</span> Summary</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+</nav>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
+
+
+
+
+
+
+<p>Using an LLM to grade another model’s output, known as <em>LLM-as-a-judge</em> <span class="citation" data-cites="zheng2023">(<a href="#ref-zheng2023" role="doc-biblioref"><span class="nocase">Zheng et al.</span> 2023</a>)</span>, is now standard practice. It is fast and inexpensive compared with manual review. The catch is reliability: how do you know the judge’s grades match human judgement?</p>
+<p>The simplest first check is to have a person grade a sample of outputs and see how often the judge gives the same label. That share of matching grades is <em>percent agreement</em>. It feels intuitive, yet it can easily give a false sense of confidence. Because it measures raw matching without accounting for random guessing, high scores can easily mask serious flaws in data reliability.</p>
+<p>This article explains <strong>Cohen’s kappa</strong> <span class="citation" data-cites="cohen1960">(<a href="#ref-cohen1960" role="doc-biblioref">Cohen 1960</a>)</span> from the ground up to show how much two raters agree <em>beyond pure luck</em>.</p>
+<p>You can use Cohen’s kappa whenever two raters assign categorical labels (such as pass or fail) to the same items. It works best when there is no single ground-truth answer and both sides are making subjective judgements against a rubric, such as a human reviewer and an LLM judge grading open-ended responses. It is also useful after updating a prompt or grading guide to see whether agreement improved.</p>
+<p>Cohen’s kappa tells us how much agreement exists beyond what we would expect simply because both raters tend to use the same labels.</p>
+<p>In reliability testing, comparing two different raters on the same items is called <strong>inter-rater agreement</strong> (for example, human vs.&nbsp;judge or human 1 vs.&nbsp;human 2). Checking whether the same rater gives the same grade when scoring the same item again later is <strong>intra-rater agreement</strong>, which matters when an LLM judge runs at non-zero temperature or across repeat runs on identical inputs. Kappa can be used for both.</p>
+<p>Cohen’s kappa runs from <strong>-1 to 1</strong>. <strong>1</strong> means complete agreement, <strong>0</strong> means the observed agreement is exactly what would be expected if the two raters’ labels were statistically independent, given their observed label frequencies, and negative values mean less agreement than expected under that model. The minimum attainable value depends on the raters’ marginal distributions.</p>
+<p>All examples here use <strong>made-up toy data</strong> to illustrate the method.</p>
+<p><em>Reading guide:</em> new terms appear in <strong>bold</strong>. Examples from language appear in <span class="ex">coloured italics</span>.</p>
+<section id="sec-problem" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="sec-problem"><span class="header-section-number">1</span> The Trap of High Agreement on Skewed Data</h2>
+<p>Imagine a case where a human reviewer grades 100 AI responses: 90 are passes and 10 are fails.</p>
+<p>Now picture a lazy LLM judge that grades every response as <span class="ex">“pass”</span>. It matches the human on 90 out of 100 responses, giving 90% agreement, yet it misses every single bad output.</p>
+<p>When data is imbalanced (in this case, 90 out of 100 responses are passes), two raters will frequently end up with the same label simply because both say <span class="ex">“pass”</span> almost all the time, even if one rater guesses. We need a metric that subtracts that baseline chance so we only credit genuine agreement.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Key idea
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Percent agreement counts lucky guesses as real agreement. Kappa strips out those lucky guesses first, then shows what share of the remaining gap the raters actually closed.</p>
+</div>
+</div>
+</section>
+<section id="sec-steps" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="sec-steps"><span class="header-section-number">2</span> Kappa in Three Steps</h2>
+<p>Assume a human and an LLM judge each graded the same 50 responses from an AI model as either <span class="ex">“P”</span> (pass) or <span class="ex">“F”</span> (fail). <a href="#tbl-confusion" class="quarto-xref">Table&nbsp;1</a> shows how human and the judge lined up.</p>
+<div id="tbl-confusion" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-confusion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: Human against the LLM judge (invented data).
+</figcaption>
+<div aria-describedby="tbl-confusion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">Judge: pass</th>
+<th style="text-align: right;">Judge: fail</th>
+<th style="text-align: right;">Total</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>Human: pass</strong></td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">36</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Human: fail</strong></td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">14</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Total</strong></td>
+<td style="text-align: right;">38</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">50</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Statisticians call this a <strong>contingency table</strong>. In machine learning this is called a <strong>confusion matrix</strong>.</p>
+<p>Each row shows what <strong>human</strong> picked. Each column shows what <strong>the judge</strong> graded.</p>
+<ul>
+<li><strong>Agreements:</strong> The 32 (both <span class="ex">“P”</span>) and the 8 (both <span class="ex">“F”</span>) sit on the main diagonal. That is 40 responses where the two raters gave the same grade.</li>
+<li><strong>Disagreements:</strong> The 4 (human <span class="ex">“P”</span>, judge <span class="ex">“F”</span>) and the 6 (human <span class="ex">“F”</span>, judge <span class="ex">“P”</span>) sit off the diagonal. That is 10 responses where they differed.</li>
+<li><strong>Totals:</strong> The right-hand column adds up each row. Human passed 36 responses and failed 14. The bottom row adds up each column. The judge passed 38 and failed 12. Both add up to 50 in the bottom-right corner.</li>
+</ul>
+<p>The judge and human agree on 32 + 8 = 40 of the 50 responses. That is 80%. It sounds good. Now let us see how much of it is luck.</p>
+<p><strong>Step 1: Observed Agreement (<span class="math inline">p_o</span>).</strong> Count the responses where the two raters give the same label:</p>
+<p><span id="eq-po"><span class="math display">
+p_o \;=\; \frac{\text{responses where the raters agree}}{\text{all responses}} \;=\; \frac{40}{50} \;=\; 0.80
+\tag{1}</span></span></p>
+<p><strong>Step 2: Expected Agreement by Chance (<span class="math inline">p_e</span>).</strong> Imagine both raters assigned labels independently but kept their usual pass and fail rates. They would still sometimes give the same grade simply because they both tend to use the same labels. We calculate how often this would happen and call it expected agreement by chance.</p>
+<ul>
+<li><strong>Human (row totals):</strong> passes <span class="math inline">32 + 4 = 36</span> of 50 responses (<span class="math inline">36/50 = 0.72</span>), and fails <span class="math inline">6 + 8 = 14</span> of 50 (<span class="math inline">14/50 = 0.28</span>).</li>
+<li><strong>LLM judge (column totals):</strong> passes <span class="math inline">32 + 6 = 38</span> of 50 responses (<span class="math inline">38/50 = 0.76</span>), and fails <span class="math inline">4 + 8 = 12</span> of 50 (<span class="math inline">12/50 = 0.24</span>).</li>
+</ul>
+<p>In tables like <a href="#tbl-confusion" class="quarto-xref">Table&nbsp;1</a>, the row and column totals are called <strong>marginal totals</strong> (or <strong>marginals</strong>), and dividing them by the sample size gives the <strong>marginal probabilities</strong> used to calculate <span class="math inline">p_e</span>. There are two ways the raters can agree under this independence assumption: Both say pass (<span class="math inline">0.72 \times 0.76</span>). Or both say fail (<span class="math inline">0.28 \times 0.24</span>). Adding the two gives the expected agreement <span class="math inline">p_e</span>:</p>
+<p><span id="eq-pe"><span class="math display">
+p_e \;=\; \sum_{k} p_{A,k}\; p_{B,k} \;=\; p_{A,\text{pass}}\; p_{B,\text{pass}} \;+\; p_{A,\text{fail}}\; p_{B,\text{fail}}
+\tag{2}</span></span></p>
+<p><span class="math display">
+p_e \;=\; 0.72 \times 0.76 \;+\; 0.28 \times 0.24 \;=\; 0.6144
+</span></p>
+<p>Here <span class="math inline">\sum_k</span> means “add across all labels <span class="math inline">k</span>” (here, pass and fail). <span class="math inline">p_{A,k}</span> is how often rater A (human 1) uses label <span class="math inline">k</span>. <span class="math inline">p_{B,k}</span> is how often rater B (the judge) uses label <span class="math inline">k</span>.</p>
+<p>Even two raters who guess agree about 61% of the time. The judge’s 80% looks less impressive now.</p>
+<p><strong>Step 3: Cohen’s kappa.</strong> Compare the two:</p>
+<p><span id="eq-kappa"><span class="math display">
+\kappa \;=\; \frac{p_o - p_e}{1 - p_e} \;=\; \frac{0.80 - 0.6144}{1 - 0.6144} \;=\; \frac{0.1856}{0.3856} \;\approx\; 0.48
+\tag{3}</span></span></p>
+<p>The numerator shows how far the raters beat chance. The denominator is the most they <em>could</em> have beaten it by. So kappa is the <strong>fraction of the possible improvement over chance that was achieved</strong>.</p>
+<p>In evaluation and statistics, kappa is called a <strong>chance-corrected</strong> agreement score because it accounts for the agreement we would expect simply from the raters’ individual tendencies to use particular labels.</p>
+<p>In LLM evaluation, teams often track kappa before and after revising a judge prompt or grading rubric to see whether alignment improves beyond shifting overall pass rates.</p>
+<p>Here is the same calculation as code. The function works for any labels, not only pass and fail.</p>
+<div id="kappa-function" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># The 50 grades behind the table above (P = pass, F = fail).</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>human1 <span class="op">=</span> np.array([<span class="st">"P"</span>] <span class="op">*</span> <span class="dv">36</span> <span class="op">+</span> [<span class="st">"F"</span>] <span class="op">*</span> <span class="dv">14</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>judge  <span class="op">=</span> np.array([<span class="st">"P"</span>] <span class="op">*</span> <span class="dv">32</span> <span class="op">+</span> [<span class="st">"F"</span>] <span class="op">*</span> <span class="dv">4</span> <span class="op">+</span> [<span class="st">"P"</span>] <span class="op">*</span> <span class="dv">6</span> <span class="op">+</span> [<span class="st">"F"</span>] <span class="op">*</span> <span class="dv">8</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> cohen_kappa(a, b):</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    a, b <span class="op">=</span> np.asarray(a), np.asarray(b)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    labels <span class="op">=</span> np.unique(np.concatenate([a, b]))</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    p_o <span class="op">=</span> np.mean(a <span class="op">==</span> b)                           <span class="co"># observed agreement</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    p_e <span class="op">=</span> <span class="bu">sum</span>(np.mean(a <span class="op">==</span> k) <span class="op">*</span> np.mean(b <span class="op">==</span> k)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>              <span class="cf">for</span> k <span class="kw">in</span> labels)                      <span class="co"># chance agreement</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> np.isclose(p_e, <span class="fl">1.0</span>):       <span class="co"># all labels identical: kappa is undefined</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="bu">float</span>(<span class="st">"nan"</span>), p_o, p_e</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (p_o <span class="op">-</span> p_e) <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> p_e), p_o, p_e</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>k, p_o, p_e <span class="op">=</span> cohen_kappa(human1, judge)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"observed agreement = </span><span class="sc">{</span>p_o<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"chance agreement   = </span><span class="sc">{</span>p_e<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"kappa              = </span><span class="sc">{</span>k<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>observed agreement = 0.8000
+chance agreement   = 0.6144
+kappa              = 0.4813</code></pre>
+</div>
+</div>
+<p>Using Python packages such as <code>sklearn.metrics.cohen_kappa_score(human1, judge)</code> gives the same result, <code>0.4813</code> for this data.</p>
+<p><a href="#fig-counts" class="quarto-xref">Figure&nbsp;1</a> shows the idea behind <em>step 2</em>. On the left are the counts we observed. On the right are the counts we would expect if the judge ignored the responses and kept its own pass rate.</p>
+<p>Because expected counts are averages over many random runs, they do not need to be whole numbers. For example, <span class="math inline">0.72 \times 0.76 \times 50 = 27.36</span>.</p>
+<div id="cell-fig-counts" class="cell" data-fig-height="4" data-fig-width="8.2" data-execution_count="4">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>row_share <span class="op">=</span> obs.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>) <span class="op">/</span> obs.<span class="bu">sum</span>()          <span class="co"># how often human says pass / fail</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>col_share <span class="op">=</span> obs.<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">0</span>) <span class="op">/</span> obs.<span class="bu">sum</span>()          <span class="co"># how often the judge says pass / fail</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>expected <span class="op">=</span> obs.<span class="bu">sum</span>() <span class="op">*</span> np.outer(row_share, col_share)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> panel(ax, M, label, fmt):</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    ax.set_xlim(<span class="op">-</span><span class="fl">0.5</span>, <span class="fl">1.5</span>)<span class="op">;</span> ax.set_ylim(<span class="fl">2.2</span>, <span class="op">-</span><span class="fl">0.5</span>)<span class="op">;</span> ax.set_aspect(<span class="st">"equal"</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    cmap <span class="op">=</span> plt.get_cmap(<span class="st">"Blues"</span>)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">2</span>):</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">2</span>):</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>            share <span class="op">=</span> M[i, j] <span class="op">/</span> obs.<span class="bu">max</span>()</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>            ax.add_patch(Rectangle((j <span class="op">-</span> <span class="fl">0.5</span>, i <span class="op">-</span> <span class="fl">0.5</span>), <span class="dv">1</span>, <span class="dv">1</span>, fc<span class="op">=</span>cmap(<span class="fl">0.1</span> <span class="op">+</span> <span class="fl">0.8</span> <span class="op">*</span> share),</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>                                   ec<span class="op">=</span><span class="st">"white"</span>, lw<span class="op">=</span><span class="dv">3</span>))</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>            ax.text(j, i, fmt(M[i, j]), ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">15</span>,</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>                    fontweight<span class="op">=</span><span class="st">"bold"</span>, color<span class="op">=</span><span class="st">"white"</span> <span class="cf">if</span> share <span class="op">&gt;</span> <span class="fl">0.55</span> <span class="cf">else</span> <span class="st">"#1F2937"</span>)</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    ax.set_xticks([<span class="dv">0</span>, <span class="dv">1</span>])<span class="op">;</span> ax.set_xticklabels([<span class="st">"pass"</span>, <span class="st">"fail"</span>])</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    ax.set_yticks([<span class="dv">0</span>, <span class="dv">1</span>])<span class="op">;</span> ax.set_yticklabels([<span class="st">"pass"</span>, <span class="st">"fail"</span>])</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    ax.xaxis.tick_top()<span class="op">;</span> ax.xaxis.set_label_position(<span class="st">"top"</span>)</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>    ax.set_xlabel(<span class="st">"LLM judge grades"</span>, color<span class="op">=</span>GREY)<span class="op">;</span> ax.set_ylabel(<span class="st">"Human 1 grades"</span>, color<span class="op">=</span>GREY)</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    ax.tick_params(length<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> spine <span class="kw">in</span> ax.spines.values():</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>        spine.set_visible(<span class="va">False</span>)</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>    ax.text(<span class="fl">0.5</span>, <span class="fl">1.95</span>, label, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="fl">10.5</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="fl">8.2</span>, <span class="fl">4.0</span>))</span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>agree_obs, agree_exp <span class="op">=</span> obs[<span class="dv">0</span>, <span class="dv">0</span>] <span class="op">+</span> obs[<span class="dv">1</span>, <span class="dv">1</span>], expected[<span class="dv">0</span>, <span class="dv">0</span>] <span class="op">+</span> expected[<span class="dv">1</span>, <span class="dv">1</span>]</span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>panel(axes[<span class="dv">0</span>], obs, <span class="ss">f"Observed: </span><span class="sc">{</span>agree_obs<span class="sc">:.0f}</span><span class="ss"> of 50 agree"</span>, <span class="kw">lambda</span> x: <span class="ss">f"</span><span class="sc">{</span>x<span class="sc">:.0f}</span><span class="ss">"</span>)</span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>panel(axes[<span class="dv">1</span>], expected, <span class="ss">f"Expected by chance: </span><span class="sc">{</span>agree_exp<span class="sc">:.1f}</span><span class="ss"> of 50 agree"</span>, <span class="kw">lambda</span> x: <span class="ss">f"</span><span class="sc">{</span>x<span class="sc">:.1f}</span><span class="ss">"</span>)</span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div id="fig-counts" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two two-by-two grids. Observed counts: 32 both pass, 4 human pass and judge fail, 6 human fail and judge pass, 8 both fail, so 40 of 50 agree. Expected by chance: 27.4, 8.6, 10.6 and 3.4, so 30.7 of 50 agree.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-counts-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-counts-output-1.svg" class="img-fluid figure-img" alt="Two two-by-two grids. Observed counts: 32 both pass, 4 human pass and judge fail, 6 human fail and judge pass, 8 both fail, so 40 of 50 agree. Expected by chance: 27.4, 8.6, 10.6 and 3.4, so 30.7 of 50 agree.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-counts-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Human against the LLM judge. Left: observed counts. Right: counts expected if the judge guessed at its own pass rate. Chance alone would produce about 31 agreements. The judge achieved 40.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><a href="#fig-kappa-bar" class="quarto-xref">Figure&nbsp;2</a> shows <em>step 3</em> visually. The grey part is agreement we get for free. Kappa is the share of the remaining distance to perfect agreement that the raters covered.</p>
+<div id="cell-fig-kappa-bar" class="cell" data-fig-height="3" data-fig-width="8.2" data-execution_count="6">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">8.2</span>, <span class="fl">3.0</span>))</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="op">-</span><span class="fl">0.02</span>, <span class="fl">1.02</span>)<span class="op">;</span> ax.set_ylim(<span class="dv">0</span>, <span class="dv">1</span>)<span class="op">;</span> ax.axis(<span class="st">"off"</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>y, h <span class="op">=</span> <span class="fl">0.30</span>, <span class="fl">0.28</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>ax.add_patch(Rectangle((<span class="dv">0</span>, y), p_e, h, fc<span class="op">=</span><span class="st">"#D1D5DB"</span>, ec<span class="op">=</span><span class="st">"white"</span>, lw<span class="op">=</span><span class="dv">2</span>))</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>ax.add_patch(Rectangle((p_e, y), p_o <span class="op">-</span> p_e, h, fc<span class="op">=</span>BLUE, ec<span class="op">=</span><span class="st">"white"</span>, lw<span class="op">=</span><span class="dv">2</span>))</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>ax.add_patch(Rectangle((p_o, y), <span class="dv">1</span> <span class="op">-</span> p_o, h, fc<span class="op">=</span><span class="st">"white"</span>, ec<span class="op">=</span>GREY, lw<span class="op">=</span><span class="fl">1.5</span>, ls<span class="op">=</span><span class="st">"--"</span>))</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>ax.text(p_e <span class="op">/</span> <span class="dv">2</span>, y <span class="op">+</span> h <span class="op">/</span> <span class="dv">2</span>, <span class="ss">f"expected by chance</span><span class="ch">\n</span><span class="sc">{</span>p_e<span class="sc">:.3f}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>,</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="dv">10</span>, color<span class="op">=</span><span class="st">"#374151"</span>)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>ax.text((p_e <span class="op">+</span> p_o) <span class="op">/</span> <span class="dv">2</span>, y <span class="op">+</span> h <span class="op">/</span> <span class="dv">2</span>, <span class="ss">f"beyond</span><span class="ch">\n</span><span class="ss">chance</span><span class="ch">\n</span><span class="sc">{</span>p_o <span class="op">-</span> p_e<span class="sc">:.3f}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>,</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span><span class="st">"white"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>ax.text((p_o <span class="op">+</span> <span class="dv">1</span>) <span class="op">/</span> <span class="dv">2</span>, y <span class="op">+</span> h <span class="op">/</span> <span class="dv">2</span>, <span class="ss">f"still missing</span><span class="ch">\n</span><span class="sc">{</span><span class="dv">1</span> <span class="op">-</span> p_o<span class="sc">:.3f}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>,</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>GREY)</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> x, label <span class="kw">in</span> [(<span class="dv">0</span>, <span class="st">"0"</span>), (p_e, <span class="st">"chance"</span>), (p_o, <span class="st">"observed"</span>), (<span class="dv">1</span>, <span class="st">"perfect"</span>)]:</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    ax.text(x, y <span class="op">-</span> <span class="fl">0.07</span>, <span class="ss">f"</span><span class="sc">{</span>label<span class="sc">}</span><span class="ch">\n</span><span class="sc">{</span>x<span class="sc">:.3f}</span><span class="ss">"</span> <span class="cf">if</span> x <span class="cf">else</span> label, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"top"</span>,</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>            fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>GREY)</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>ax.annotate(<span class="st">""</span>, xy<span class="op">=</span>(<span class="dv">1</span>, <span class="fl">0.74</span>), xytext<span class="op">=</span>(p_e, <span class="fl">0.74</span>),</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>            arrowprops<span class="op">=</span><span class="bu">dict</span>(arrowstyle<span class="op">=</span><span class="st">"&lt;-&gt;"</span>, color<span class="op">=</span>ORANGE, lw<span class="op">=</span><span class="fl">1.8</span>))</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>ax.text((p_e <span class="op">+</span> <span class="dv">1</span>) <span class="op">/</span> <span class="dv">2</span>, <span class="fl">0.80</span>, <span class="ss">f"possible improvement over chance: </span><span class="sc">{</span><span class="dv">1</span> <span class="op">-</span> p_e<span class="sc">:.3f}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>,</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="fl">9.5</span>, color<span class="op">=</span>ORANGE, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">0.5</span>, <span class="fl">0.97</span>, <span class="vs">rf"</span><span class="dv">$</span><span class="er">\</span><span class="vs">kappa</span><span class="dv">$</span><span class="vs"> = </span><span class="sc">{</span>p_o <span class="op">-</span> p_e<span class="sc">:.3f}</span><span class="vs"> / </span><span class="sc">{</span><span class="dv">1</span> <span class="op">-</span> p_e<span class="sc">:.3f}</span><span class="vs"> = </span><span class="sc">{</span>k<span class="sc">:.2f}</span><span class="vs">"</span>, ha<span class="op">=</span><span class="st">"center"</span>,</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>        va<span class="op">=</span><span class="st">"top"</span>, fontsize<span class="op">=</span><span class="dv">13</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div id="fig-kappa-bar" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A horizontal bar from 0 to 1. The first 0.614 is grey and labelled expected by chance. The next 0.186 is blue and labelled beyond chance. The last 0.200 is an empty dashed box labelled still missing. A bracket above marks the possible improvement of 0.386.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-kappa-bar-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-kappa-bar-output-1.svg" class="img-fluid figure-img" alt="A horizontal bar from 0 to 1. The first 0.614 is grey and labelled expected by chance. The next 0.186 is blue and labelled beyond chance. The last 0.200 is an empty dashed box labelled still missing. A bracket above marks the possible improvement of 0.386.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-kappa-bar-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Kappa as a fraction. Chance alone gives 0.614. The raters reached 0.800. Perfect agreement is 1.000. They covered 0.186 of the possible 0.386, so kappa is 0.48.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="sec-lazy" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="sec-lazy"><span class="header-section-number">3</span> Testing the Lazy Judge with Kappa</h2>
+<p>Now we can test the lazy judge with kappa. The human passes 90 responses and fails 10. The judge says “pass” every time.</p>
+<div id="lazy-judge" class="cell" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>lazy_human <span class="op">=</span> np.array([<span class="st">"P"</span>] <span class="op">*</span> <span class="dv">90</span> <span class="op">+</span> [<span class="st">"F"</span>] <span class="op">*</span> <span class="dv">10</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>lazy_judge <span class="op">=</span> np.array([<span class="st">"P"</span>] <span class="op">*</span> <span class="dv">100</span>)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>k_lazy, po_lazy, pe_lazy <span class="op">=</span> cohen_kappa(lazy_human, lazy_judge)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"agreement = </span><span class="sc">{</span>po_lazy<span class="sc">:.2f}</span><span class="ss">   chance agreement = </span><span class="sc">{</span>pe_lazy<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"kappa     = </span><span class="sc">{</span><span class="bu">abs</span>(k_lazy)<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>agreement = 0.90   chance agreement = 0.90
+kappa     = 0.00</code></pre>
+</div>
+</div>
+<p>Observed agreement is 0.90, chance agreement is 0.90, and kappa is 0.00. We can prove this using the same contingency table from earlier:</p>
+<div id="tbl-confusion2" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-confusion2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;2: LLM judge guessing all responses as pass (invented data).
+</figcaption>
+<div aria-describedby="tbl-confusion2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">Judge: pass</th>
+<th style="text-align: right;">Judge: fail</th>
+<th style="text-align: right;">Total</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>Human: pass</strong></td>
+<td style="text-align: right;">90</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">90</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Human: fail</strong></td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Total</strong></td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">100</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<ol type="1">
+<li><p><strong>Observed agreement (<span class="math inline">p_o</span>):</strong> Add the diagonal cells where both raters gave the same label and divide by 100: <span class="math display">p_o = \frac{90 + 0}{100} = 0.90</span></p></li>
+<li><p><strong>Chance agreement (<span class="math inline">p_e</span>):</strong> Use the row and column totals to see how often they match by pure luck given their label rates.</p></li>
+</ol>
+<ul>
+<li><strong>Both say pass:</strong> The human says pass <span class="math inline">90/100 = 0.90</span> of the time, and the judge says pass <span class="math inline">100/100 = 1.00</span> of the time, giving <span class="math inline">0.90 \times 1.00 = 0.90</span>.</li>
+<li><strong>Both say fail:</strong> The human says fail <span class="math inline">10/100 = 0.10</span> of the time, and the judge says fail <span class="math inline">0/100 = 0.00</span> of the time, giving <span class="math inline">0.10 \times 0.00 = 0.00</span>.</li>
+<li><strong>Total chance agreement:</strong> <span class="math inline">p_e = 0.90 + 0.00 = 0.90</span>.</li>
+</ul>
+<ol start="3" type="1">
+<li><strong>Kappa (<span class="math inline">\kappa</span>):</strong> Subtract chance agreement from observed agreement: <span class="math display">\kappa = \frac{p_o - p_e}{1 - p_e} = \frac{0.90 - 0.90}{1 - 0.90} = \frac{0.00}{0.10} = 0.00</span></li>
+</ol>
+<p>So Cohen’s kappa of 0 means the two raters agree no more often than you would expect by random chance.</p>
+</section>
+<section id="sec-reading" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="sec-reading"><span class="header-section-number">4</span> Interpreting the Kappa Value</h2>
+<p>Kappa is 1 for perfect agreement. It is 0 for agreement no better than chance. It can go below 0. That means the raters agree <em>less</em> than luck would give.</p>
+<p>A common rule of thumb comes from Landis and Koch <span class="citation" data-cites="landis1977">(<a href="#ref-landis1977" role="doc-biblioref">Landis and Koch 1977</a>)</span>. <a href="#tbl-bands" class="quarto-xref">Table&nbsp;3</a> lists it.</p>
+<div id="tbl-bands" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-bands-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3: A rule of thumb for reading kappa.
+</figcaption>
+<div aria-describedby="tbl-bands-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Kappa</th>
+<th style="text-align: left;">Common label</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">below 0</td>
+<td style="text-align: left;">poor</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">0.00 to 0.20</td>
+<td style="text-align: left;">slight</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">0.21 to 0.40</td>
+<td style="text-align: left;">fair</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">0.41 to 0.60</td>
+<td style="text-align: left;">moderate</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">0.61 to 0.80</td>
+<td style="text-align: left;">substantial</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">0.81 to 1.00</td>
+<td style="text-align: left;">almost perfect</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Our judge scores 0.48. That is “moderate”. Treat these labels as a guide, not a rule. Whether 0.48 is good enough depends on the job. A rough first-pass filter can live with it. A safety gate probably cannot.</p>
+</section>
+<section id="sec-prevalence" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="sec-prevalence"><span class="header-section-number">5</span> Limitations with Kappa: Imbalanced Data</h2>
+<p>Suppose a judge gets 90% of true passes right and 90% of true fails right. Percent agreement stays at 0.90, yet kappa changes sharply as the data becomes skewed.</p>
+<div id="prevalence" class="cell" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> kappa_for_accuracy(acc, pass_rate):</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Kappa of a judge that is right on `acc` of responses in both classes."""</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    judge_pass <span class="op">=</span> pass_rate <span class="op">*</span> acc <span class="op">+</span> (<span class="dv">1</span> <span class="op">-</span> pass_rate) <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> acc)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    p_e <span class="op">=</span> pass_rate <span class="op">*</span> judge_pass <span class="op">+</span> (<span class="dv">1</span> <span class="op">-</span> pass_rate) <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> judge_pass)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> np.isclose(<span class="fl">1.0</span> <span class="op">-</span> p_e, <span class="fl">0.0</span>):</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="bu">float</span>(<span class="st">"nan"</span>)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (acc <span class="op">-</span> p_e) <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> p_e)</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> rate <span class="kw">in</span> [<span class="fl">0.50</span>, <span class="fl">0.70</span>, <span class="fl">0.90</span>, <span class="fl">0.95</span>]:</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    kap <span class="op">=</span> kappa_for_accuracy(<span class="fl">0.90</span>, rate)</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"humans pass </span><span class="sc">{</span>rate<span class="sc">:.0%}</span><span class="ss">: agreement = 0.90, kappa = </span><span class="sc">{</span>kap<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>humans pass 50%: agreement = 0.90, kappa = 0.80
+humans pass 70%: agreement = 0.90, kappa = 0.77
+humans pass 90%: agreement = 0.90, kappa = 0.59
+humans pass 95%: agreement = 0.90, kappa = 0.43</code></pre>
+</div>
+</div>
+<p>In each line, the judge is right on 90% of passes and 90% of fails. So agreement stays at 0.90.</p>
+<p>Now look at the last line. The humans pass 95% of responses. Because almost everything is a pass, two raters guessing at their overall rates would match by luck about 82% of the time. Only a narrow gap remains above that baseline, so kappa drops to 0.43.</p>
+<p><a href="#fig-prevalence" class="quarto-xref">Figure&nbsp;3</a> shows the whole curve.</p>
+<div id="cell-fig-prevalence" class="cell" data-fig-height="4" data-fig-width="7.2" data-execution_count="11">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>rates <span class="op">=</span> np.linspace(<span class="fl">0.05</span>, <span class="fl">0.95</span>, <span class="dv">181</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">7.2</span>, <span class="fl">4.0</span>))</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>ax.plot(rates, np.full_like(rates, <span class="fl">0.90</span>), ls<span class="op">=</span><span class="st">"--"</span>, color<span class="op">=</span>GREY, lw<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">0.06</span>, <span class="fl">0.915</span>, <span class="st">"percent agreement: 0.90 everywhere"</span>, color<span class="op">=</span>GREY, fontsize<span class="op">=</span><span class="fl">9.5</span>)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>ax.plot(rates, [kappa_for_accuracy(<span class="fl">0.90</span>, r) <span class="cf">for</span> r <span class="kw">in</span> rates], color<span class="op">=</span>BLUE, lw<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> r <span class="kw">in</span> (<span class="fl">0.50</span>, <span class="fl">0.70</span>, <span class="fl">0.90</span>, <span class="fl">0.95</span>):</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    kr <span class="op">=</span> kappa_for_accuracy(<span class="fl">0.90</span>, r)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    ax.plot(r, kr, <span class="st">"o"</span>, color<span class="op">=</span>ORANGE, ms<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    near_end <span class="op">=</span> r <span class="op">&gt;=</span> <span class="fl">0.9</span>                              <span class="co"># put the labels of the last two points to the left</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    ax.annotate(<span class="vs">rf"</span><span class="dv">$</span><span class="er">\</span><span class="vs">kappa</span><span class="dv">$</span><span class="vs"> = </span><span class="sc">{</span>kr<span class="sc">:.2f}</span><span class="vs">"</span>, (r, kr), textcoords<span class="op">=</span><span class="st">"offset points"</span>,</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>                xytext<span class="op">=</span>(<span class="op">-</span><span class="dv">10</span>, <span class="op">-</span><span class="dv">3</span>) <span class="cf">if</span> near_end <span class="cf">else</span> (<span class="dv">0</span>, <span class="op">-</span><span class="dv">20</span>),</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>                ha<span class="op">=</span><span class="st">"right"</span> <span class="cf">if</span> near_end <span class="cf">else</span> <span class="st">"center"</span>, fontsize<span class="op">=</span><span class="fl">9.5</span>, color<span class="op">=</span>ORANGE, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="dv">0</span>, <span class="fl">1.0</span>)<span class="op">;</span> ax.set_xlim(<span class="fl">0.03</span>, <span class="fl">0.97</span>)</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"share of responses that humans label pass"</span>)</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"score"</span>)</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Same judge, same agreement, very different kappa"</span>, fontsize<span class="op">=</span><span class="fl">11.5</span>, pad<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div id="fig-prevalence" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A line chart. The horizontal axis is the share of responses that humans label pass, from 5 to 95 percent. A dashed grey line shows percent agreement staying at 0.90. A blue curve peaks at 0.80 when the share is 50 percent, then falls to 0.77 at 70 percent, 0.59 at 90 percent and 0.43 at 95 percent. It also falls toward the left end, where passes are rare.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-prevalence-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-prevalence-output-1.svg" class="img-fluid figure-img" alt="A line chart. The horizontal axis is the share of responses that humans label pass, from 5 to 95 percent. A dashed grey line shows percent agreement staying at 0.90. A blue curve peaks at 0.80 when the share is 50 percent, then falls to 0.77 at 70 percent, 0.59 at 90 percent and 0.43 at 95 percent. It also falls toward the left end, where passes are rare.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-prevalence-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: The same judge, with the same 90% agreement. Kappa is highest when passes and fails are equally common. It falls as either label dominates, for example from 0.80 to 0.43 when 95% of responses are passes.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Think of data where almost every response is a pass. Two raters who mostly say pass will often agree just by coincidence. So the “by luck” baseline starts high. That leaves less room to score above chance. Kappa falls, even when the judge is right 90% of the time in each group.</p>
+<p>This is the well-known “high agreement, low kappa” effect <span class="citation" data-cites="feinstein1990">(<a href="#ref-feinstein1990" role="doc-biblioref">Feinstein and Cicchetti 1990</a>)</span>. It is not a flaw in the formula. It is a reminder of what kappa measures.</p>
+<p>So do not drop kappa. Report the table of counts and the percent agreement next to it. Also check how the judge handles the rarer label. Missing a rare <span class="ex">“fail”</span> often hurts more than missing a common <span class="ex">“pass”</span>.</p>
+<p>On open-ended GenAI tasks, responses often pass easily on straightforward prompts, so raw agreement can look high even when kappa shows weak agreement on harder cases or rare failures.</p>
+</section>
+<section id="sec-bootstrap" class="level2" data-number="6">
+<h2 data-number="6" class="anchored" data-anchor-id="sec-bootstrap"><span class="header-section-number">6</span> Limitations with Kappa: Small Sample Size</h2>
+<p>With a small sample, such as 50 responses, one or two changed labels can move kappa a lot. So always show how much the score might vary. Show it as a range.</p>
+<p>A simple method is the <strong>bootstrap</strong> <span class="citation" data-cites="efron1993">(<a href="#ref-efron1993" role="doc-biblioref">Efron and Tibshirani 1993</a>)</span>. Pretend your 50 responses are a sample from a much larger pool. Resample them <em>with replacement</em>. Some responses then appear twice, and some do not appear at all. Compute kappa on each resample. Repeat this 5,000 times. The spread of those values shows the uncertainty.</p>
+<div id="bootstrap" class="cell" data-execution_count="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">42</span>)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> <span class="bu">len</span>(human1)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>boot <span class="op">=</span> []</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">5000</span>):</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    idx <span class="op">=</span> rng.integers(<span class="dv">0</span>, n, size<span class="op">=</span>n)                   <span class="co"># resample the responses</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    boot.append(cohen_kappa(human1[idx], judge[idx])[<span class="dv">0</span>])</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>lo, hi <span class="op">=</span> np.nanpercentile(boot, [<span class="fl">2.5</span>, <span class="fl">97.5</span>])           <span class="co"># the middle 95%</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"kappa = </span><span class="sc">{</span>k<span class="sc">:.2f}</span><span class="ss">, 95% interval </span><span class="sc">{</span>lo<span class="sc">:.2f}</span><span class="ss"> to </span><span class="sc">{</span>hi<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>kappa = 0.48, 95% interval 0.18 to 0.73</code></pre>
+</div>
+</div>
+<p>The bootstrap interval extends from roughly 0.2 to 0.7, spanning several commonly used interpretation bands. This indicates substantial uncertainty in the estimated agreement. The interval does not mean there is a 95% probability that the true kappa lies within these particular bounds; rather, it reflects the coverage expected from the interval-generating procedure over repeated samples, under its assumptions. <a href="#fig-bootstrap" class="quarto-xref">Figure&nbsp;4</a> shows all 5,000 resampled values.</p>
+<div id="cell-fig-bootstrap" class="cell" data-fig-height="3.8" data-fig-width="7.2" data-execution_count="14">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>k_hh <span class="op">=</span> cohen_kappa(human1, human2)[<span class="dv">0</span>]</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">7.2</span>, <span class="fl">3.8</span>))</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>ax.hist(boot, bins<span class="op">=</span><span class="dv">40</span>, color<span class="op">=</span><span class="st">"#BFD3EE"</span>, ec<span class="op">=</span><span class="st">"white"</span>)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>ax.axvspan(lo, hi, color<span class="op">=</span>BLUE, alpha<span class="op">=</span><span class="fl">0.12</span>)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>top <span class="op">=</span> ax.get_ylim()[<span class="dv">1</span>]</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>ax.axvline(k, color<span class="op">=</span>ORANGE, lw<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>ax.axvline(k_hh, color<span class="op">=</span>GREEN, lw<span class="op">=</span><span class="fl">2.5</span>, ls<span class="op">=</span><span class="st">":"</span>)</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>ax.text(k <span class="op">-</span> <span class="fl">0.02</span>, top <span class="op">*</span> <span class="fl">0.97</span>, <span class="ss">f"judge vs human 1</span><span class="ch">\n</span><span class="sc">{</span>k<span class="sc">:.2f}</span><span class="ss">"</span>, color<span class="op">=</span>ORANGE, ha<span class="op">=</span><span class="st">"right"</span>, va<span class="op">=</span><span class="st">"top"</span>,</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="fl">9.5</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>ax.text(k_hh <span class="op">+</span> <span class="fl">0.02</span>, top <span class="op">*</span> <span class="fl">0.97</span>, <span class="ss">f"human 1 vs human 2</span><span class="ch">\n</span><span class="sc">{</span>k_hh<span class="sc">:.2f}</span><span class="ss">"</span>, color<span class="op">=</span>GREEN, ha<span class="op">=</span><span class="st">"left"</span>, va<span class="op">=</span><span class="st">"top"</span>,</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="fl">9.5</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>ax.text((lo <span class="op">+</span> hi) <span class="op">/</span> <span class="dv">2</span>, top <span class="op">*</span> <span class="fl">0.30</span>, <span class="ss">f"95% interval</span><span class="ch">\n</span><span class="sc">{</span>lo<span class="sc">:.2f}</span><span class="ss"> to </span><span class="sc">{</span>hi<span class="sc">:.2f}</span><span class="ss">"</span>, color<span class="op">=</span>BLUE, ha<span class="op">=</span><span class="st">"center"</span>,</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="fl">9.5</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="vs">r"kappa of the resampled data"</span>)<span class="op">;</span> ax.set_ylabel(<span class="st">"number of resamples"</span>)</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="op">-</span><span class="fl">0.15</span>, <span class="fl">1.2</span>)</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>ax.set_yticks([])</span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div id="fig-bootstrap" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A histogram of 5,000 bootstrap kappa values centred near 0.48 and spread from about 0.1 to 0.8. An orange vertical line marks 0.48. A shaded band marks the 95 percent interval from about 0.18 to 0.73. A green dotted line at 0.71 marks the agreement between the two humans.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-bootstrap-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-bootstrap-output-1.svg" class="img-fluid figure-img" alt="A histogram of 5,000 bootstrap kappa values centred near 0.48 and spread from about 0.1 to 0.8. An orange vertical line marks 0.48. A shaded band marks the 95 percent interval from about 0.18 to 0.73. A green dotted line at 0.71 marks the agreement between the two humans.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-bootstrap-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Bootstrap kappas for the judge against human 1. The orange line is the observed value (0.48). The shaded band is the 95% interval. The green dotted line is the kappa between the two humans (0.71), which sits inside the band.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>More responses narrow the interval. Below are results from simulating independent samples of 50, 200, and 500 responses using the joint label rates from our original data:</p>
+<div id="bootstrap2" class="cell" data-execution_count="15">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>probabilities <span class="op">=</span> obs.flatten() <span class="op">/</span> obs.<span class="bu">sum</span>()</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> sample_size <span class="kw">in</span> (<span class="dv">50</span>, <span class="dv">200</span>, <span class="dv">500</span>):</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    rng <span class="op">=</span> np.random.default_rng(<span class="dv">42</span> <span class="op">+</span> sample_size)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    sampled <span class="op">=</span> rng.choice(<span class="dv">4</span>, size<span class="op">=</span>sample_size, p<span class="op">=</span>probabilities)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    simulated <span class="op">=</span> np.array([[(x <span class="op">//</span> <span class="dv">2</span> <span class="op">==</span> <span class="dv">0</span>), (x <span class="op">%</span> <span class="dv">2</span> <span class="op">==</span> <span class="dv">0</span>)] <span class="cf">for</span> x <span class="kw">in</span> sampled])</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    h <span class="op">=</span> np.where(simulated[:, <span class="dv">0</span>], <span class="st">"P"</span>, <span class="st">"F"</span>)</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    j <span class="op">=</span> np.where(simulated[:, <span class="dv">1</span>], <span class="st">"P"</span>, <span class="st">"F"</span>)</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>    boot_rng <span class="op">=</span> np.random.default_rng(<span class="dv">1000</span> <span class="op">+</span> sample_size)</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>    boot_kappas <span class="op">=</span> []</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">2000</span>):</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>        idx <span class="op">=</span> boot_rng.integers(<span class="dv">0</span>, sample_size, sample_size)</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>        boot_kappas.append(cohen_kappa(h[idx], j[idx])[<span class="dv">0</span>])</span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>    lo, hi <span class="op">=</span> np.nanpercentile(boot_kappas, [<span class="fl">2.5</span>, <span class="fl">97.5</span>])</span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(</span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"</span><span class="sc">{</span>sample_size<span class="sc">}</span><span class="ss"> responses: "</span></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"kappa = </span><span class="sc">{</span>cohen_kappa(h, j)[<span class="dv">0</span>]<span class="sc">:.2f}</span><span class="ss">, "</span></span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"95% interval = </span><span class="sc">{</span>lo<span class="sc">:.2f}</span><span class="ss"> to </span><span class="sc">{</span>hi<span class="sc">:.2f}</span><span class="ss">"</span></span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a>    )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>50 responses: kappa = 0.75, 95% interval = 0.50 to 0.94
+200 responses: kappa = 0.53, 95% interval = 0.39 to 0.66
+500 responses: kappa = 0.51, 95% interval = 0.42 to 0.59</code></pre>
+</div>
+</div>
+<p>The interval shrinks roughly with the square root of the number of responses, narrowing from 0.44 at 50 responses to 0.27 at 200 and 0.17 at 500.</p>
+</section>
+<section id="sec-ceiling" class="level2" data-number="7">
+<h2 data-number="7" class="anchored" data-anchor-id="sec-ceiling"><span class="header-section-number">7</span> Establishing a Human Baseline and Testing Sample Size</h2>
+<p>Human-to-human agreement provides an important reference point for evaluating an LLM judge. If two trained human reviewers achieve a kappa of 0.71, for example, this gives us an indication of the agreement achievable between independent reviewers using the same rubric. However, this is not a strict ceiling: an LLM judge could agree more closely with one human or an independently established reference standard than another human reviewer does. Compute kappa for every rater pair, as shown in <a href="#tbl-pairs" class="quarto-xref">Table&nbsp;4</a>.</p>
+<div id="pairs" class="cell" data-execution_count="16">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>pairs <span class="op">=</span> {<span class="st">"human 1 vs human 2"</span>: (human1, human2),</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>         <span class="st">"human 1 vs judge"</span>:   (human1, judge),</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>         <span class="st">"human 2 vs judge"</span>:   (human2, judge)}</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, (x, y) <span class="kw">in</span> pairs.items():</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    k_pair, po_pair, _ <span class="op">=</span> cohen_kappa(x, y)</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">:&lt;20}</span><span class="ss"> agreement = </span><span class="sc">{</span>po_pair<span class="sc">:.2f}</span><span class="ss">   kappa = </span><span class="sc">{</span>k_pair<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>human 1 vs human 2   agreement = 0.88   kappa = 0.71
+human 1 vs judge     agreement = 0.80   kappa = 0.48
+human 2 vs judge     agreement = 0.80   kappa = 0.51</code></pre>
+</div>
+</div>
+<div id="tbl-pairs" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-pairs-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;4: Kappa for every pair of raters (invented data).
+</figcaption>
+<div aria-describedby="tbl-pairs-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Pair</th>
+<th style="text-align: right;">Agreement</th>
+<th style="text-align: right;">Kappa</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">human 1 vs human 2</td>
+<td style="text-align: right;">0.88</td>
+<td style="text-align: right;">0.71</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">human 1 vs judge</td>
+<td style="text-align: right;">0.80</td>
+<td style="text-align: right;">0.48</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">human 2 vs judge</td>
+<td style="text-align: right;">0.80</td>
+<td style="text-align: right;">0.51</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>In this sample, the two humans agree with each other more (0.71) than either does with the judge (around 0.50). At face value, the judge trails a second human.</p>
+<p>To check whether that gap is genuine or just noise from 50 responses, run a paired bootstrap: on each resample, take the difference between human-human kappa and human-judge kappa.</p>
+<div id="paired-bootstrap" class="cell" data-execution_count="18">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">42</span>)</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>diffs <span class="op">=</span> []</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">5000</span>):</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    idx <span class="op">=</span> rng.integers(<span class="dv">0</span>, n, size<span class="op">=</span>n)         <span class="co"># same resample for both pairs</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    k_hh_boot <span class="op">=</span> cohen_kappa(human1[idx], human2[idx])[<span class="dv">0</span>]</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    k_hj_boot <span class="op">=</span> cohen_kappa(human1[idx], judge[idx])[<span class="dv">0</span>]</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>    diffs.append(k_hh_boot <span class="op">-</span> k_hj_boot)</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>d_lo, d_hi <span class="op">=</span> np.nanpercentile(diffs, [<span class="fl">2.5</span>, <span class="fl">97.5</span>])    <span class="co"># the middle 95%</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>gap <span class="op">=</span> cohen_kappa(human1, human2)[<span class="dv">0</span>] <span class="op">-</span> cohen_kappa(human1, judge)[<span class="dv">0</span>]</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"humans minus judge = </span><span class="sc">{</span>gap<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"95% interval: </span><span class="sc">{</span>d_lo<span class="sc">:.2f}</span><span class="ss"> to </span><span class="sc">{</span>d_hi<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>humans minus judge = 0.23
+95% interval: -0.08 to 0.55</code></pre>
+</div>
+</div>
+<p>The observed gap is 0.23, but the 95% interval spans from about -0.08 to 0.55. Because the interval includes zero, 50 responses are too few to prove the judge falls short of a second human or matches one. A larger sample is needed to narrow the estimate.</p>
+<p>Kappa is not broken on small or skewed datasets, but it is rarely enough on its own. Treat it as one piece of evidence alongside the raw contingency table, percent agreement, and a check on how rare fails are handled.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>How to look into disagreements
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Kappa tells you <em>how much</em> raters differ. It does not tell you <em>why</em>. In <a href="#tbl-confusion" class="quarto-xref">Table&nbsp;1</a>, human 1 and the judge disagree on 10 of 50 responses. Look at them in two groups.</p>
+<ul>
+<li><strong>Human 1 fail, judge pass (6 cases).</strong> The judge may be too lenient. It may miss subtle errors or rule breaks. Read these first. They are false passes that a weak filter would let through.</li>
+<li><strong>Human 1 pass, judge fail (4 cases).</strong> The judge may be too strict. It may punish wording or caveats that humans accept.</li>
+</ul>
+<p>These readings assume human 1 is right. Humans make mistakes too. If the humans also disagree with each other (here on 6 of 50 responses), the grading rules may be unclear. Consider clarifying the edge cases before you tune the judge prompt.</p>
+</div>
+</div>
+<section id="what-to-do-when-kappa-comes-back-low" class="level3" data-number="7.1">
+<h3 data-number="7.1" class="anchored" data-anchor-id="what-to-do-when-kappa-comes-back-low"><span class="header-section-number">7.1</span> What to Do When Kappa Comes Back Low</h3>
+<p>When human-judge kappa sits below your target, work through these checks in order before replacing the judge model:</p>
+<ol type="1">
+<li><strong>Check human-to-human agreement first.</strong> If two human raters also disagree on edge cases, the rubric is underspecified. Clarify definitions and add borderline examples before editing the judge prompt.</li>
+<li><strong>Inspect the disagreement cells separately.</strong> Separate false passes (human fail, judge pass) from false fails (human pass, judge fail) so you know whether the judge is too lenient on real errors or too strict on harmless phrasing.</li>
+<li><strong>Rule out run instability and known biases.</strong> Check repeat-run consistency at your chosen temperature, and verify that grades are not driven by response length, option order, or self-preference.</li>
+<li><strong>Update the prompt or add human review on high-risk slices.</strong> Tighten the judge prompt with concrete pass/fail examples from your disagreement review, then re-test on a fresh sample. If kappa stays low on critical safety or policy edge cases, route those slices to human review rather than relying on the judge alone.</li>
+</ol>
+</section>
+</section>
+<section id="sec-beyond" class="level2" data-number="8">
+<h2 data-number="8" class="anchored" data-anchor-id="sec-beyond"><span class="header-section-number">8</span> Beyond Two Labels and Two Raters</h2>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="true" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Going further
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-3" class="callout-3-contents callout-collapse collapse show">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>More than two labels, in order.</strong> For ratings such as 1 to 5, use <em>weighted</em> kappa. A disagreement between a 4 and a 5 counts as a smaller miss than one between a 1 and a 5. Weights can penalise larger jumps more heavily, such as <strong>quadratic weighted kappa</strong>, which is often used on ordinal scales.</li>
+<li><strong>More than two raters.</strong> Cohen’s kappa compares exactly two raters. For three or more, look at <strong>Fleiss’ kappa</strong> or <strong>Krippendorff’s alpha</strong>. Krippendorff’s alpha also handles missing ratings and ordered scales.</li>
+<li><strong>Other measures.</strong> Kappa depends on how common each label is, as we saw. Some teams also report other chance-corrected scores, and per-label precision and recall.</li>
+<li><strong>Known judge biases.</strong> A good kappa on a sample does not rule out systematic habits. Examples are <strong>order bias</strong> (favouring the first option), <strong>verbosity bias</strong> (favouring longer responses), and <strong>self-preference</strong> (favouring responses written by the judge model itself) <span class="citation" data-cites="zheng2023">(<a href="#ref-zheng2023" role="doc-biblioref"><span class="nocase">Zheng et al.</span> 2023</a>)</span>. Test for these. For example, swap the order of the responses, and compare results by response length.</li>
+<li><strong>Repeat-run consistency.</strong> An LLM judge run at non-zero temperature, or evaluated across model versions or quantisations, can return different labels on the same input. Checking intra-rater agreement across repeat runs catches stability issues before you compare against humans.</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+<section id="sec-report" class="level2" data-number="9">
+<h2 data-number="9" class="anchored" data-anchor-id="sec-report"><span class="header-section-number">9</span> Sharing Your Judge Results</h2>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>What to include whenever you report an LLM judge’s score
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li><strong>Sample size and selection.</strong> How many responses you graded, and how you picked them. Readers need to know whether it was a small slice or a cherry-picked one.</li>
+<li><strong>The full table of counts.</strong> Show the actual pass and fail counts, not just one summary number. Then readers can spot label imbalance.</li>
+<li><strong>Percent agreement and kappa, each with a 95% range.</strong> The range shows how much the score could shift.</li>
+<li><strong>A human-to-human baseline.</strong> Report kappa between human raters on the same responses. It sets a realistic ceiling.</li>
+<li><strong>The judge setup.</strong> Name the judge model, version, prompt, and settings such as temperature, especially when comparing judge swaps or repeat runs.</li>
+<li><strong>Real disagreement examples.</strong> Include a few cases where the judge and the humans clashed. Add your view on what tripped the judge up.</li>
+</ol>
+</div>
+</div>
+</section>
+<section id="sec-limits" class="level2" data-number="10">
+<h2 data-number="10" class="anchored" data-anchor-id="sec-limits"><span class="header-section-number">10</span> Limits of This Article</h2>
+<ul>
+<li><strong>Invented data.</strong> The 50-response example is made up to show the maths. It does not describe how any real LLM judge behaves.</li>
+<li><strong>Single-item pass or fail only.</strong> This guide covers categorical grades on one response at a time. Real rubrics often use ordered scales, partial credit, or side-by-side A/B comparisons, where swapping option order is essential to test position bias.</li>
+<li><strong>Surface agreement can hide subtle errors.</strong> A judge can match humans on easy, well-formatted responses while missing subtle hallucinations, grounding errors, or policy edge cases in skewed slices. Always pair kappa with rare-fail checks and qualitative review.</li>
+<li><strong>No reasons.</strong> One kappa score does not show why or where errors happen. Judge reliability can vary across prompts, domains, or languages even when overall kappa looks steady, so you still need to inspect individual disagreements.</li>
+<li><strong>Sensitive to label balance.</strong> Kappa changes when the pass and fail mix changes, even if the judge is equally accurate on both labels. So do not compare kappa across datasets with very different label mixes.</li>
+</ul>
+</section>
+<section id="sec-summary" class="level2" data-number="11">
+<h2 data-number="11" class="anchored" data-anchor-id="sec-summary"><span class="header-section-number">11</span> Summary</h2>
+<ol type="1">
+<li><strong>Percent agreement can mislead.</strong> A judge that picks the same label every time can reach 90% agreement without evaluating anything.</li>
+<li><strong>Kappa measures gains above luck.</strong> It is <span class="math inline">(p_o - p_e)/(1 - p_e)</span>. It shows what share of the room above chance agreement the judge actually covered.</li>
+<li><strong>Watch out for skewed labels.</strong> Even a consistent judge can get a lower kappa when one label makes up most of the data.</li>
+<li><strong>Show how wide the uncertainty is.</strong> A bootstrap interval shows how much a small sample, such as 50 responses, can bounce around.</li>
+<li><strong>Compare with human-to-human agreement.</strong> A realistic goal for a judge is to match how closely two people agree with each other.</li>
+</ol>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="true" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Glossary
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-5" class="callout-5-contents callout-collapse collapse show">
+<div class="callout-body-container callout-body">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 11%">
+<col style="width: 88%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Term</th>
+<th style="text-align: left;">Plain language meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">95% interval</td>
+<td style="text-align: left;">A range that would contain the true value in about 95% of repeated studies.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Bootstrap</td>
+<td style="text-align: left;">Resampling the data with replacement many times to see how much a number varies.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Chance agreement</td>
+<td style="text-align: left;">The agreement two raters would reach by labelling at random with their own label rates.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Cohen’s kappa</td>
+<td style="text-align: left;">A score for two raters’ agreement after removing chance agreement.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Confusion matrix (contingency table)</td>
+<td style="text-align: left;">A table of counts showing how often each pair of labels occurred.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">LLM-as-a-judge</td>
+<td style="text-align: left;">Using a language model to grade other models’ responses.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Inter-rater agreement</td>
+<td style="text-align: left;">How consistently two different raters assign grades to the same items.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Intra-rater agreement</td>
+<td style="text-align: left;">How consistently one rater assigns the same grade to the same item across separate runs or times.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Percent agreement</td>
+<td style="text-align: left;">The share of items where two raters give the same label.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Rater</td>
+<td style="text-align: left;">Anyone or anything that assigns labels: a human or a judge model.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Weighted kappa</td>
+<td style="text-align: left;">A version of Cohen’s kappa for ordered ratings where larger disagreements count as bigger misses than small ones.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</section>
+<section id="references" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="references">References</h2>
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-cohen1960" class="csl-entry" role="listitem">
+Cohen, Jacob. 1960. <span>‘A Coefficient of Agreement for Nominal Scales’</span>. <em>Educational and Psychological Measurement</em> 20 (1): 37–46.
+</div>
+<div id="ref-efron1993" class="csl-entry" role="listitem">
+Efron, Bradley, and Robert J. Tibshirani. 1993. <em>An Introduction to the Bootstrap</em>. Chapman &amp; Hall.
+</div>
+<div id="ref-feinstein1990" class="csl-entry" role="listitem">
+Feinstein, Alvan R., and Domenic V. Cicchetti. 1990. <span>‘High Agreement but Low Kappa: <span>I</span>. The Problems of Two Paradoxes’</span>. <em>Journal of Clinical Epidemiology</em> 43 (6): 543–49.
+</div>
+<div id="ref-landis1977" class="csl-entry" role="listitem">
+Landis, J. Richard, and Gary G. Koch. 1977. <span>‘The Measurement of Observer Agreement for Categorical Data’</span>. <em>Biometrics</em> 33 (1): 159–74.
+</div>
+<div id="ref-zheng2023" class="csl-entry" role="listitem">
+<span class="nocase">Zheng, Lianmin, Wei-Lin Chiang, Ying Sheng, et al.</span> 2023. <span>‘Judging <span>LLM</span>-as-a-Judge with <span>MT</span>-Bench and Chatbot Arena’</span>. <em>Advances in Neural Information Processing Systems (Datasets and Benchmarks Track)</em> 36. <a href="https://openreview.net/forum?id=uccHPGDlao">https://openreview.net/forum?id=uccHPGDlao</a>.
+</div>
+</div>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/its-nisha\.github\.io\/blogs");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+<script src="../../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

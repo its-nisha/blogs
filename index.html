@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Technical Explainers on GenAI for Curious Beginners. – Nisha’s Blog</title>
+<title>Learning Notes on GenAI for Curious Beginners. – Nisha’s Blog</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -50,9 +50,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-4966de2a4ef450d1c72097f51f12fce9.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-fb88f72db697249534d3c46c82c39438.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-4966de2a4ef450d1c72097f51f12fce9.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-f4499a4deefb151c3186d6947a6e8de4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-a52ede53752a7ae58f1c2c9ac298aa19.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-f4499a4deefb151c3186d6947a6e8de4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -150,13 +150,13 @@ window.Quarto = {
 };
 </script>
 
-<meta property="og:title" content="Technical Explainers on GenAI for Curious Beginners. – Nisha’s Blog">
+<meta property="og:title" content="Learning Notes on GenAI for Curious Beginners. – Nisha’s Blog">
 <meta property="og:description" content="Picture-first explainers on how LLMs work and how to evaluate them, by Nisha Dileep.">
 <meta property="og:image" content="https://its-nisha.github.io/blogs/posts/attention-geometry-2/thumbnail.png">
 <meta property="og:site_name" content="Nisha’s Blog">
 <meta property="og:image:height" content="630">
 <meta property="og:image:width" content="1200">
-<meta name="twitter:title" content="Technical Explainers on GenAI for Curious Beginners. – Nisha’s Blog">
+<meta name="twitter:title" content="Learning Notes on GenAI for Curious Beginners. – Nisha’s Blog">
 <meta name="twitter:description" content="Picture-first explainers on how LLMs work and how to evaluate them, by Nisha Dileep.">
 <meta name="twitter:image" content="https://its-nisha.github.io/blogs/posts/attention-geometry-2/thumbnail.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -384,7 +384,7 @@ window.Quarto = {
 <header id="title-block-header" class="quarto-title-block default toc-left page-columns page-full">
   <div class="quarto-title-banner page-columns page-full">
     <div class="quarto-title column-page-left">
-      <h1 class="title">Technical Explainers on GenAI for Curious Beginners.</h1>
+      <h1 class="title">Learning Notes on GenAI for Curious Beginners.</h1>
                       </div>
   </div>
     
@@ -403,7 +403,7 @@ window.Quarto = {
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-    <h5 class="quarto-listing-category-title">Categories</h5><div class="quarto-listing-category category-default"><div class="category" data-category="">All <span class="quarto-category-count">(2)</span></div><div class="category" data-category="YXR0ZW50aW9u">attention <span class="quarto-category-count">(2)</span></div><div class="category" data-category="YmVnaW5uZXI=">beginner <span class="quarto-category-count">(2)</span></div><div class="category" data-category="dHJhbnNmb3JtZXItZ2VvbWV0cnk=">transformer-geometry <span class="quarto-category-count">(2)</span></div></div></div>
+    <h5 class="quarto-listing-category-title">Categories</h5><div class="quarto-listing-category category-default"><div class="category" data-category="">All <span class="quarto-category-count">(3)</span></div><div class="category" data-category="QXR0ZW50aW9u">Attention <span class="quarto-category-count">(2)</span></div><div class="category" data-category="QmVnaW5uZXI=">Beginner <span class="quarto-category-count">(3)</span></div><div class="category" data-category="TExNLUV2YWx1YXRpb24=">LLM-Evaluation <span class="quarto-category-count">(1)</span></div><div class="category" data-category="U3RhdGlzdGljcw==">Statistics <span class="quarto-category-count">(1)</span></div><div class="category" data-category="VHJhbnNmb3JtZXItR2VvbWV0cnk=">Transformer-Geometry <span class="quarto-category-count">(2)</span></div></div></div>
 <!-- main -->
 <main class="content quarto-banner-title-block column-page-left" id="quarto-document-content" tabindex="-1">
 
@@ -412,23 +412,23 @@ window.Quarto = {
 
 
 
-<p>Welcome! This is where I write up what I learn about GenAI, explained from the ground up for curious beginners. I like to start with pictures and small worked examples before reaching for equations, and wherever possible the code behind each figure is included, so you can run it, change it, and see what happens.</p>
-<p><strong>Current series: Transformers, Geometrically.</strong> An intuitive introduction to attention. Start with <a href="./posts/attention-geometry-1/index.html">Part 1</a>, then continue to <a href="./posts/attention-geometry-2/index.html">Part 2</a>.</p>
+<p>Welcome! This is my notebook for learning GenAI from the ground up, written for curious beginners. I always try to start with intuition, pictures, and small worked examples before bringing in the maths, and I share the code behind each figure so you can run it, break it, and see how it works.</p>
+<!-- **Current series: Transformers, Geometrically.** An intuitive introduction to attention. Start with [Part 1](posts/attention-geometry-1/index.qmd), then continue to [Part 2](posts/attention-geometry-2/index.qmd). -->
 
 
 
 
 <div class="quarto-listing quarto-listing-container-default" id="listing-listing">
 <div class="list quarto-listing-default">
-<div class="quarto-post image-right" data-index="0" data-categories="dHJhbnNmb3JtZXItZ2VvbWV0cnklMkNhdHRlbnRpb24lMkNiZWdpbm5lcg==" data-listing-date-sort="1796302800000" data-listing-file-modified-sort="1796602429659" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="17" data-listing-word-count-sort="3312">
+<div class="quarto-post image-right" data-index="0" data-categories="VHJhbnNmb3JtZXItR2VvbWV0cnklMkNBdHRlbnRpb24lMkNCZWdpbm5lcg==" data-listing-date-sort="1796342400000" data-listing-file-modified-sort="1796801245543" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="17" data-listing-word-count-sort="3312">
 <div class="thumbnail"><a href="./posts/attention-geometry-2/index.html" class="no-external-icon">
 
-<img loading="lazy" src="./posts/attention-geometry-2/thumbnail.png" class="thumbnail-image" style="height: 100px;">
+<img loading="lazy" src="./posts/attention-geometry-2/thumbnail.png" class="thumbnail-image" style="height: 130px;">
 
 </a></div>
 <div class="body">
 <h3 class="no-anchor listing-title">
-<a href="./posts/attention-geometry-2/index.html" class="no-external-icon">Self-Attention Explained Geometrically - Part 2: Heads, the Output Matrix, and the Residual Stream</a>
+<a href="./posts/attention-geometry-2/index.html" class="no-external-icon">Self-Attention Explained Geometrically, Part 2: Heads, the Output Matrix, and the Residual Stream</a>
 </h3>
 <div class="listing-description">
 <a href="./posts/attention-geometry-2/index.html" class="no-external-icon">
@@ -444,15 +444,15 @@ Dec 4, 2026
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="1" data-categories="dHJhbnNmb3JtZXItZ2VvbWV0cnklMkNhdHRlbnRpb24lMkNiZWdpbm5lcg==" data-listing-date-sort="1796216400000" data-listing-file-modified-sort="1796602429659" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="23" data-listing-word-count-sort="4482">
+<div class="quarto-post image-right" data-index="1" data-categories="VHJhbnNmb3JtZXItR2VvbWV0cnklMkNBdHRlbnRpb24lMkNCZWdpbm5lcg==" data-listing-date-sort="1796256000000" data-listing-file-modified-sort="1796801245543" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="23" data-listing-word-count-sort="4482">
 <div class="thumbnail"><a href="./posts/attention-geometry-1/index.html" class="no-external-icon">
 
-<img loading="lazy" src="./posts/attention-geometry-1/thumbnail.png" class="thumbnail-image" style="height: 100px;">
+<img loading="lazy" src="./posts/attention-geometry-1/thumbnail.png" class="thumbnail-image" style="height: 130px;">
 
 </a></div>
 <div class="body">
 <h3 class="no-anchor listing-title">
-<a href="./posts/attention-geometry-1/index.html" class="no-external-icon">Self-Attention Explained Geometrically - Part 1: Queries, Keys, and Values</a>
+<a href="./posts/attention-geometry-1/index.html" class="no-external-icon">Self-Attention Explained Geometrically: Part 1: Queries, Keys, and Values</a>
 </h3>
 <div class="listing-description">
 <a href="./posts/attention-geometry-1/index.html" class="no-external-icon">
@@ -464,6 +464,30 @@ Transformers are the architecture behind today’s large language models <span c
 <a href="./posts/attention-geometry-1/index.html" class="no-external-icon">
 <div class="listing-date">
 Dec 3, 2026
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-index="2" data-categories="TExNLUV2YWx1YXRpb24lMkNTdGF0aXN0aWNzJTJDQmVnaW5uZXI=" data-listing-date-sort="1794009600000" data-listing-file-modified-sort="1796801245543" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="29" data-listing-word-count-sort="5711">
+<div class="thumbnail"><a href="./posts/cohens-kappa-llm-judge/index.html" class="no-external-icon">
+
+<img loading="lazy" src="./posts/cohens-kappa-llm-judge/thumbnail.png" class="thumbnail-image" style="height: 130px;">
+
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a href="./posts/cohens-kappa-llm-judge/index.html" class="no-external-icon">Cohen’s Kappa: Does Your LLM Judge Agree with Humans?</a>
+</h3>
+<div class="listing-description">
+<a href="./posts/cohens-kappa-llm-judge/index.html" class="no-external-icon">
+<p>An introduction to Cohen’s kappa: why percent agreement misleads, how kappa corrects for chance, and how to benchmark an LLM judge against human raters.</p>
+</a>
+</div>
+</div>
+<div class="metadata">
+<a href="./posts/cohens-kappa-llm-judge/index.html" class="no-external-icon">
+<div class="listing-date">
+Nov 7, 2026
 </div>
 </a>
 </div>

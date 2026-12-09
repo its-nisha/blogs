@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-07T10:45:18.052367</dc:date>
+    <dc:date>2026-12-08T17:11:18.109582</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -40,60 +40,60 @@ z
    <g id="patch_3">
     <path d="M 156 184.658203 
 Q 205.6 135.058203 252.670178 87.988025 
-" clip-path="url(#pb19b037e69)" style="fill: none; stroke: #2f6eba; stroke-width: 3.2; stroke-linecap: round"/>
+" clip-path="url(#p68a2d7f081)" style="fill: none; stroke: #2f6eba; stroke-width: 3.2; stroke-linecap: round"/>
     <path d="M 245.033425 90.53361 
 L 252.670178 87.988025 
 L 250.124593 95.624778 
 z
-" clip-path="url(#pb19b037e69)" style="fill: #2f6eba; stroke: #2f6eba; stroke-width: 3.2; stroke-linecap: round"/>
+" clip-path="url(#p68a2d7f081)" style="fill: #2f6eba; stroke: #2f6eba; stroke-width: 3.2; stroke-linecap: round"/>
    </g>
    <g id="patch_4">
     <path d="M 156 184.658203 
 Q 106.4 169.778203 59.584294 155.733491 
-" clip-path="url(#pb19b037e69)" style="fill: none; stroke: #c0392b; stroke-width: 2.6; stroke-linecap: round"/>
+" clip-path="url(#p68a2d7f081)" style="fill: none; stroke: #c0392b; stroke-width: 2.6; stroke-linecap: round"/>
     <path d="M 65.446191 161.250571 
 L 59.584294 155.733491 
 L 67.515096 154.354222 
 z
-" clip-path="url(#pb19b037e69)" style="fill: #c0392b; stroke: #c0392b; stroke-width: 2.6; stroke-linecap: round"/>
+" clip-path="url(#p68a2d7f081)" style="fill: #c0392b; stroke: #c0392b; stroke-width: 2.6; stroke-linecap: round"/>
    </g>
    <g id="patch_5">
     <path d="M 156 184.658203 
 Q 230.4 154.898203 302.101022 126.217794 
-" clip-path="url(#pb19b037e69)" style="fill: none; stroke: #3a9b6f; stroke-width: 2.6; stroke-linecap: round"/>
+" clip-path="url(#p68a2d7f081)" style="fill: none; stroke: #3a9b6f; stroke-width: 2.6; stroke-linecap: round"/>
     <path d="M 294.078983 125.549291 
 L 302.101022 126.217794 
 L 296.752996 132.234323 
 z
-" clip-path="url(#pb19b037e69)" style="fill: #3a9b6f; stroke: #3a9b6f; stroke-width: 2.6; stroke-linecap: round"/>
+" clip-path="url(#p68a2d7f081)" style="fill: #3a9b6f; stroke: #3a9b6f; stroke-width: 2.6; stroke-linecap: round"/>
    </g>
    <g id="patch_6">
     <path d="M 156 184.658203 
 Q 160.96 154.898203 165.44211 128.00554 
-" clip-path="url(#pb19b037e69)" style="fill: none; stroke: #7b5ea7; stroke-width: 2.6; stroke-linecap: round"/>
+" clip-path="url(#p68a2d7f081)" style="fill: none; stroke: #7b5ea7; stroke-width: 2.6; stroke-linecap: round"/>
     <path d="M 160.70742 134.51574 
 L 165.44211 128.00554 
 L 167.809456 135.699413 
 z
-" clip-path="url(#pb19b037e69)" style="fill: #7b5ea7; stroke: #7b5ea7; stroke-width: 2.6; stroke-linecap: round"/>
+" clip-path="url(#p68a2d7f081)" style="fill: #7b5ea7; stroke: #7b5ea7; stroke-width: 2.6; stroke-linecap: round"/>
    </g>
    <g id="patch_7">
     <path d="M 188.237028 171.764312 
 C 187.366128 169.586906 186.276859 167.503326 184.985918 165.545512 
 C 183.694977 163.587697 182.208994 161.765703 180.550747 160.107456 
-" clip-path="url(#pb19b037e69)" style="fill: none; stroke: #6b7280; stroke-width: 1.3; stroke-linejoin: miter"/>
+" clip-path="url(#p68a2d7f081)" style="fill: none; stroke: #6b7280; stroke-width: 1.3; stroke-linejoin: miter"/>
    </g>
    <g id="matplotlib.axis_1"/>
    <g id="matplotlib.axis_2"/>
    <g id="line2d_1">
     <path d="M 7.2 184.658203 
 L 364.32 184.658203 
-" clip-path="url(#pb19b037e69)" style="fill: none; stroke: #d1d5db; stroke-linecap: square"/>
+" clip-path="url(#p68a2d7f081)" style="fill: none; stroke: #d1d5db; stroke-linecap: square"/>
    </g>
    <g id="line2d_2">
     <path d="M 156 214.418203 
 L 156 25.938203 
-" clip-path="url(#pb19b037e69)" style="fill: none; stroke: #d1d5db; stroke-linecap: square"/>
+" clip-path="url(#p68a2d7f081)" style="fill: none; stroke: #d1d5db; stroke-linecap: square"/>
    </g>
    <g id="text_1">
     <!-- query $q_3$ (from "on") -->
@@ -1396,7 +1396,7 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="pb19b037e69">
+  <clipPath id="p68a2d7f081">
    <rect x="7.2" y="25.938203" width="357.12" height="188.48"/>
   </clipPath>
  </defs>
