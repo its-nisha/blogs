@@ -2,6 +2,7 @@
   {
     "listing": "/index.html",
     "items": [
+      "/posts/detector-metrics-1/index.html",
       "/posts/attention-geometry-2/index.html",
       "/posts/attention-geometry-1/index.html",
       "/posts/cohens-kappa-llm-judge/index.html"

@@ -50,9 +50,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-f4499a4deefb151c3186d6947a6e8de4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-a52ede53752a7ae58f1c2c9ac298aa19.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-f4499a4deefb151c3186d6947a6e8de4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-0827b91d948078b4849e2c73d7068c2e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-b8a3ed07d6c6a90a109c356f80d15075.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-0827b91d948078b4849e2c73d7068c2e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -152,13 +152,13 @@ window.Quarto = {
 
 <meta property="og:title" content="Learning Notes on GenAI for Curious Beginners. – Nisha’s Blog">
 <meta property="og:description" content="Picture-first explainers on how LLMs work and how to evaluate them, by Nisha Dileep.">
-<meta property="og:image" content="https://its-nisha.github.io/blogs/posts/attention-geometry-2/thumbnail.png">
+<meta property="og:image" content="https://its-nisha.github.io/blogs/posts/detector-metrics-1/thumbnail.png">
 <meta property="og:site_name" content="Nisha’s Blog">
 <meta property="og:image:height" content="630">
 <meta property="og:image:width" content="1200">
 <meta name="twitter:title" content="Learning Notes on GenAI for Curious Beginners. – Nisha’s Blog">
 <meta name="twitter:description" content="Picture-first explainers on how LLMs work and how to evaluate them, by Nisha Dileep.">
-<meta name="twitter:image" content="https://its-nisha.github.io/blogs/posts/attention-geometry-2/thumbnail.png">
+<meta name="twitter:image" content="https://its-nisha.github.io/blogs/posts/detector-metrics-1/thumbnail.png">
 <meta name="twitter:card" content="summary_large_image">
 </head>
 
@@ -403,7 +403,7 @@ window.Quarto = {
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-    <h5 class="quarto-listing-category-title">Categories</h5><div class="quarto-listing-category category-default"><div class="category" data-category="">All <span class="quarto-category-count">(3)</span></div><div class="category" data-category="QXR0ZW50aW9u">Attention <span class="quarto-category-count">(2)</span></div><div class="category" data-category="QmVnaW5uZXI=">Beginner <span class="quarto-category-count">(3)</span></div><div class="category" data-category="TExNLUV2YWx1YXRpb24=">LLM-Evaluation <span class="quarto-category-count">(1)</span></div><div class="category" data-category="U3RhdGlzdGljcw==">Statistics <span class="quarto-category-count">(1)</span></div><div class="category" data-category="VHJhbnNmb3JtZXItR2VvbWV0cnk=">Transformer-Geometry <span class="quarto-category-count">(2)</span></div></div></div>
+    <h5 class="quarto-listing-category-title">Categories</h5><div class="quarto-listing-category category-default"><div class="category" data-category="">All <span class="quarto-category-count">(4)</span></div><div class="category" data-category="QXR0ZW50aW9u">Attention <span class="quarto-category-count">(2)</span></div><div class="category" data-category="QmVnaW5uZXI=">Beginner <span class="quarto-category-count">(4)</span></div><div class="category" data-category="RGV0ZWN0b3ItTWV0cmljcw==">Detector-Metrics <span class="quarto-category-count">(1)</span></div><div class="category" data-category="TExNLUV2YWx1YXRpb24=">LLM-Evaluation <span class="quarto-category-count">(2)</span></div><div class="category" data-category="U3RhdGlzdGljcw==">Statistics <span class="quarto-category-count">(1)</span></div><div class="category" data-category="VHJhbnNmb3JtZXItR2VvbWV0cnk=">Transformer-Geometry <span class="quarto-category-count">(2)</span></div></div></div>
 <!-- main -->
 <main class="content quarto-banner-title-block column-page-left" id="quarto-document-content" tabindex="-1">
 
@@ -420,7 +420,31 @@ window.Quarto = {
 
 <div class="quarto-listing quarto-listing-container-default" id="listing-listing">
 <div class="list quarto-listing-default">
-<div class="quarto-post image-right" data-index="0" data-categories="VHJhbnNmb3JtZXItR2VvbWV0cnklMkNBdHRlbnRpb24lMkNCZWdpbm5lcg==" data-listing-date-sort="1796342400000" data-listing-file-modified-sort="1796801245543" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="17" data-listing-word-count-sort="3312">
+<div class="quarto-post image-right" data-index="0" data-categories="RGV0ZWN0b3ItTWV0cmljcyUyQ0xMTS1FdmFsdWF0aW9uJTJDQmVnaW5uZXI=" data-listing-date-sort="1796648400000" data-listing-file-modified-sort="1796712396554" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="22" data-listing-word-count-sort="4357">
+<div class="thumbnail"><a href="./posts/detector-metrics-1/index.html" class="no-external-icon">
+
+<img loading="lazy" src="./posts/detector-metrics-1/thumbnail.png" class="thumbnail-image" style="height: 130px;">
+
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a href="./posts/detector-metrics-1/index.html" class="no-external-icon">Evaluating GenAI Detectors and Judges, Part 1: Counting Errors with the Confusion Matrix</a>
+</h3>
+<div class="listing-description">
+<a href="./posts/detector-metrics-1/index.html" class="no-external-icon">
+<p>A beginner-friendly guide to the confusion matrix and the metrics built from it: accuracy, precision, recall, specificity, false positive rate, and more, with a GenAI safety-filter example.</p>
+</a>
+</div>
+</div>
+<div class="metadata">
+<a href="./posts/detector-metrics-1/index.html" class="no-external-icon">
+<div class="listing-date">
+Dec 8, 2026
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-index="1" data-categories="VHJhbnNmb3JtZXItR2VvbWV0cnklMkNBdHRlbnRpb24lMkNCZWdpbm5lcg==" data-listing-date-sort="1796302800000" data-listing-file-modified-sort="1796710253929" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="17" data-listing-word-count-sort="3312">
 <div class="thumbnail"><a href="./posts/attention-geometry-2/index.html" class="no-external-icon">
 
 <img loading="lazy" src="./posts/attention-geometry-2/thumbnail.png" class="thumbnail-image" style="height: 130px;">
@@ -444,7 +468,7 @@ Dec 4, 2026
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="1" data-categories="VHJhbnNmb3JtZXItR2VvbWV0cnklMkNBdHRlbnRpb24lMkNCZWdpbm5lcg==" data-listing-date-sort="1796256000000" data-listing-file-modified-sort="1796801245543" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="23" data-listing-word-count-sort="4482">
+<div class="quarto-post image-right" data-index="2" data-categories="VHJhbnNmb3JtZXItR2VvbWV0cnklMkNBdHRlbnRpb24lMkNCZWdpbm5lcg==" data-listing-date-sort="1796216400000" data-listing-file-modified-sort="1796710259449" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="23" data-listing-word-count-sort="4482">
 <div class="thumbnail"><a href="./posts/attention-geometry-1/index.html" class="no-external-icon">
 
 <img loading="lazy" src="./posts/attention-geometry-1/thumbnail.png" class="thumbnail-image" style="height: 130px;">
@@ -468,7 +492,7 @@ Dec 3, 2026
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="2" data-categories="TExNLUV2YWx1YXRpb24lMkNTdGF0aXN0aWNzJTJDQmVnaW5uZXI=" data-listing-date-sort="1794009600000" data-listing-file-modified-sort="1796801245543" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="29" data-listing-word-count-sort="5711">
+<div class="quarto-post image-right" data-index="3" data-categories="TExNLUV2YWx1YXRpb24lMkNTdGF0aXN0aWNzJTJDQmVnaW5uZXI=" data-listing-date-sort="1793970000000" data-listing-file-modified-sort="1796800372741" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="29" data-listing-word-count-sort="5711">
 <div class="thumbnail"><a href="./posts/cohens-kappa-llm-judge/index.html" class="no-external-icon">
 
 <img loading="lazy" src="./posts/cohens-kappa-llm-judge/thumbnail.png" class="thumbnail-image" style="height: 130px;">
