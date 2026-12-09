@@ -1,9 +1,9 @@
 ---
-title: "Self-Attention Explained Geometrically - Part 2: Heads, the Output Matrix, and the Residual Stream"
+title: "Self-Attention Explained Geometrically, Part 2: Heads, the Output Matrix, and the Residual Stream"
 # subtitle: "How several attention heads write their results back into a token's vector"
 # description: "Part 2 of a picture-first introduction to attention: why transformers use many heads, how the output matrix writes their results back, and how the final vector becomes the next word."
 date: 2026-12-04
-categories: [transformer-geometry, attention, beginner]
+categories: [Transformer-Geometry, Attention, Beginner]
 image: thumbnail.png
 ---
 

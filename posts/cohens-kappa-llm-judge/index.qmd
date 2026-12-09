@@ -1,0 +1,579 @@
+---
+title: "Cohen's Kappa: Does Your LLM Judge Agree with Humans?"
+description: "An introduction to Cohen's kappa: why percent agreement misleads, how kappa corrects for chance, and how to benchmark an LLM judge against human raters."
+date: 2026-11-07
+categories: [LLM-Evaluation, Statistics, Beginner]
+image: thumbnail.png
+---
+
+```{python}
+#| include: false
+import sys
+sys.path.insert(0, "../../shared")          # make shared/figstyle.py importable
+
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
+from figstyle import BLUE, ORANGE, GREEN, RED, GREY, PURPLE, hide_frame
+```
+Using an LLM to grade another model's output, known as *LLM-as-a-judge* [@zheng2023], is now standard practice. It is fast and inexpensive compared with manual review. The catch is reliability: how do you know the judge's grades match human judgement?
+
+The simplest first check is to have a person grade a sample of outputs and see how often the judge gives the same label. That share of matching grades is *percent agreement*. It feels intuitive, yet it can easily give a false sense of confidence. Because it measures raw matching without accounting for random guessing, high scores can easily mask serious flaws in data reliability.
+
+This article explains **Cohen's kappa** [@cohen1960] from the ground up to show how much two raters agree *beyond pure luck*.
+
+You can use Cohen's kappa whenever two raters assign categorical labels (such as pass or fail) to the same items. It works best when there is no single ground-truth answer and both sides are making subjective judgements against a rubric, such as a human reviewer and an LLM judge grading open-ended responses. It is also useful after updating a prompt or grading guide to see whether agreement improved.
+
+Cohen's kappa tells us how much agreement exists beyond what we would expect simply because both raters tend to use the same labels.
+
+In reliability testing, comparing two different raters on the same items is called **inter-rater agreement** (for example, human vs. judge or human 1 vs. human 2). Checking whether the same rater gives the same grade when scoring the same item again later is **intra-rater agreement**, which matters when an LLM judge runs at non-zero temperature or across repeat runs on identical inputs. Kappa can be used for both.
+
+Cohen's kappa runs from **-1 to 1**. **1** means complete agreement, **0** means the observed agreement is exactly what would be expected if the two raters' labels were statistically independent, given their observed label frequencies, and negative values mean less agreement than expected under that model. The minimum attainable value depends on the raters' marginal distributions.
+
+All examples here use **made-up toy data** to illustrate the method.
+
+*Reading guide:* new terms appear in **bold**. Examples from language appear in [coloured italics]{.ex}.
+
+## The Trap of High Agreement on Skewed Data {#sec-problem}
+
+Imagine a case where a human reviewer grades 100 AI responses: 90 are passes and 10 are fails.
+
+Now picture a lazy LLM judge that grades every response as ["pass"]{.ex}. It matches the human on 90 out of 100 responses, giving 90% agreement, yet it misses every single bad output.
+
+When data is imbalanced (in this case, 90 out of 100 responses are passes), two raters will frequently end up with the same label simply because both say ["pass"]{.ex} almost all the time, even if one rater guesses. We need a metric that subtracts that baseline chance so we only credit genuine agreement.
+
+::: {.callout-tip title="Key idea"}
+Percent agreement counts lucky guesses as real agreement. Kappa strips out those lucky guesses first, then shows what share of the remaining gap the raters actually closed.
+:::
+
+## Kappa in Three Steps {#sec-steps}
+
+Assume a human and an LLM judge each graded the same 50 responses from an AI model as either ["P"]{.ex} (pass) or ["F"]{.ex} (fail). @tbl-confusion shows how human and the judge lined up.
+
+| | Judge: pass | Judge: fail | Total |
+|:--|--:|--:|--:|
+| **Human: pass** | 32 | 4 | 36 |
+| **Human: fail** | 6 | 8 | 14 |
+| **Total** | 38 | 12 | 50 |
+
+: Human against the LLM judge (invented data). {#tbl-confusion}
+
+Statisticians call this a **contingency table**. In machine learning this is called a **confusion matrix**.
+
+Each row shows what **human** picked. Each column shows what **the judge** graded.
+
+- **Agreements:** The 32 (both ["P"]{.ex}) and the 8 (both ["F"]{.ex}) sit on the main diagonal. That is 40 responses where the two raters gave the same grade.
+- **Disagreements:** The 4 (human ["P"]{.ex}, judge ["F"]{.ex}) and the 6 (human ["F"]{.ex}, judge ["P"]{.ex}) sit off the diagonal. That is 10 responses where they differed.
+- **Totals:** The right-hand column adds up each row. Human passed 36 responses and failed 14. The bottom row adds up each column. The judge passed 38 and failed 12. Both add up to 50 in the bottom-right corner.
+
+The judge and human agree on 32 + 8 = 40 of the 50 responses. That is 80%. It sounds good. Now let us see how much of it is luck.
+
+**Step 1: Observed Agreement ($p_o$).** Count the responses where the two raters give the same label:
+
+$$
+p_o \;=\; \frac{\text{responses where the raters agree}}{\text{all responses}} \;=\; \frac{40}{50} \;=\; 0.80
+$$ {#eq-po}
+
+**Step 2: Expected Agreement by Chance ($p_e$).** Imagine both raters assigned labels independently but kept their usual pass and fail rates. They would still sometimes give the same grade simply because they both tend to use the same labels. We calculate how often this would happen and call it expected agreement by chance.
+
+- **Human (row totals):** passes $32 + 4 = 36$ of 50 responses ($36/50 = 0.72$), and fails $6 + 8 = 14$ of 50 ($14/50 = 0.28$).
+- **LLM judge (column totals):** passes $32 + 6 = 38$ of 50 responses ($38/50 = 0.76$), and fails $4 + 8 = 12$ of 50 ($12/50 = 0.24$).
+
+In tables like @tbl-confusion, the row and column totals are called **marginal totals** (or **marginals**), and dividing them by the sample size gives the **marginal probabilities** used to calculate $p_e$.
+There are two ways the raters can agree under this independence assumption: Both say pass ($0.72 \times 0.76$). Or both say fail ($0.28 \times 0.24$). Adding the two gives the expected agreement $p_e$:
+
+$$
+p_e \;=\; \sum_{k} p_{A,k}\; p_{B,k} \;=\; p_{A,\text{pass}}\; p_{B,\text{pass}} \;+\; p_{A,\text{fail}}\; p_{B,\text{fail}}
+$$ {#eq-pe}
+
+$$
+p_e \;=\; 0.72 \times 0.76 \;+\; 0.28 \times 0.24 \;=\; 0.6144
+$$
+
+Here $\sum_k$ means "add across all labels $k$" (here, pass and fail). $p_{A,k}$ is how often rater A (human 1) uses label $k$. $p_{B,k}$ is how often rater B (the judge) uses label $k$.
+
+Even two raters who guess agree about 61% of the time. The judge's 80% looks less impressive now.
+
+**Step 3: Cohen's kappa.** Compare the two:
+
+$$
+\kappa \;=\; \frac{p_o - p_e}{1 - p_e} \;=\; \frac{0.80 - 0.6144}{1 - 0.6144} \;=\; \frac{0.1856}{0.3856} \;\approx\; 0.48
+$$ {#eq-kappa}
+
+The numerator shows how far the raters beat chance. The denominator is the most they *could* have beaten it by. So kappa is the **fraction of the possible improvement over chance that was achieved**.
+
+In evaluation and statistics, kappa is called a **chance-corrected** agreement score because it accounts for the agreement we would expect simply from the raters' individual tendencies to use particular labels.
+
+In LLM evaluation, teams often track kappa before and after revising a judge prompt or grading rubric to see whether alignment improves beyond shifting overall pass rates.
+
+Here is the same calculation as code. The function works for any labels, not only pass and fail.
+
+```{python}
+#| label: kappa-function
+#| code-fold: false
+# The 50 grades behind the table above (P = pass, F = fail).
+human1 = np.array(["P"] * 36 + ["F"] * 14)
+judge  = np.array(["P"] * 32 + ["F"] * 4 + ["P"] * 6 + ["F"] * 8)
+
+def cohen_kappa(a, b):
+    a, b = np.asarray(a), np.asarray(b)
+    labels = np.unique(np.concatenate([a, b]))
+    p_o = np.mean(a == b)                           # observed agreement
+    p_e = sum(np.mean(a == k) * np.mean(b == k)
+              for k in labels)                      # chance agreement
+    if np.isclose(p_e, 1.0):       # all labels identical: kappa is undefined
+        return float("nan"), p_o, p_e
+    return (p_o - p_e) / (1 - p_e), p_o, p_e
+
+k, p_o, p_e = cohen_kappa(human1, judge)
+print(f"observed agreement = {p_o:.4f}")
+print(f"chance agreement   = {p_e:.4f}")
+print(f"kappa              = {k:.4f}")
+```
+
+```{python}
+#| include: false
+# Guard: the numbers quoted in the text must match the code.
+assert np.allclose([p_o, p_e, k], [0.80, 0.6144, 0.4813], atol=5e-5)
+assert np.allclose(human1.tolist().count("P") / 50, 0.72)
+assert np.allclose((judge == "P").mean(), 0.76)
+
+# The table in the text must match the data.
+obs = np.array([[np.sum((human1 == a) & (judge == b)) for b in "PF"] for a in "PF"])
+assert obs.tolist() == [[32, 4], [6, 8]]
+
+# Human 2 (used later). Each block lines up with the human / judge blocks above.
+human2 = np.array(
+    ["P"] * 30 + ["F"] * 2 +   # from the 32 items with human 1 = P, judge = P
+    ["P"] * 2  + ["F"] * 2 +   # from the  4 items with human 1 = P, judge = F
+    ["P"] * 1  + ["F"] * 5 +   # from the  6 items with human 1 = F, judge = P
+    ["P"] * 1  + ["F"] * 7     # from the  8 items with human 1 = F, judge = F
+)
+assert len(human2) == 50
+```
+
+Using Python packages such as `sklearn.metrics.cohen_kappa_score(human1, judge)` gives the same result, `0.4813` for this data.
+
+@fig-counts shows the idea behind *step 2*. On the left are the counts we observed. On the right are the counts we would expect if the judge ignored the responses and kept its own pass rate.
+
+Because expected counts are averages over many random runs, they do not need to be whole numbers. For example, $0.72 \times 0.76 \times 50 = 27.36$.
+
+```{python}
+#| label: fig-counts
+#| fig-cap: "Human against the LLM judge. Left: observed counts. Right: counts expected if the judge guessed at its own pass rate. Chance alone would produce about 31 agreements. The judge achieved 40."
+#| fig-alt: "Two two-by-two grids. Observed counts: 32 both pass, 4 human pass and judge fail, 6 human fail and judge pass, 8 both fail, so 40 of 50 agree. Expected by chance: 27.4, 8.6, 10.6 and 3.4, so 30.7 of 50 agree."
+#| fig-width: 8.2
+#| fig-height: 4.0
+row_share = obs.sum(axis=1) / obs.sum()          # how often human says pass / fail
+col_share = obs.sum(axis=0) / obs.sum()          # how often the judge says pass / fail
+expected = obs.sum() * np.outer(row_share, col_share)
+
+def panel(ax, M, label, fmt):
+    ax.set_xlim(-0.5, 1.5); ax.set_ylim(2.2, -0.5); ax.set_aspect("equal")
+    cmap = plt.get_cmap("Blues")
+    for i in range(2):
+        for j in range(2):
+            share = M[i, j] / obs.max()
+            ax.add_patch(Rectangle((j - 0.5, i - 0.5), 1, 1, fc=cmap(0.1 + 0.8 * share),
+                                   ec="white", lw=3))
+            ax.text(j, i, fmt(M[i, j]), ha="center", va="center", fontsize=15,
+                    fontweight="bold", color="white" if share > 0.55 else "#1F2937")
+    ax.set_xticks([0, 1]); ax.set_xticklabels(["pass", "fail"])
+    ax.set_yticks([0, 1]); ax.set_yticklabels(["pass", "fail"])
+    ax.xaxis.tick_top(); ax.xaxis.set_label_position("top")
+    ax.set_xlabel("LLM judge grades", color=GREY); ax.set_ylabel("Human 1 grades", color=GREY)
+    ax.tick_params(length=0)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    ax.text(0.5, 1.95, label, ha="center", va="center", fontsize=10.5, fontweight="bold")
+
+fig, axes = plt.subplots(1, 2, figsize=(8.2, 4.0))
+agree_obs, agree_exp = obs[0, 0] + obs[1, 1], expected[0, 0] + expected[1, 1]
+panel(axes[0], obs, f"Observed: {agree_obs:.0f} of 50 agree", lambda x: f"{x:.0f}")
+panel(axes[1], expected, f"Expected by chance: {agree_exp:.1f} of 50 agree", lambda x: f"{x:.1f}")
+fig.tight_layout()
+plt.show()
+```
+
+```{python}
+#| include: false
+assert np.allclose(expected, [[27.36, 8.64], [10.64, 3.36]])
+assert np.isclose(agree_exp, 30.72) and agree_obs == 40
+```
+
+@fig-kappa-bar shows *step 3* visually. The grey part is agreement we get for free. Kappa is the share of the remaining distance to perfect agreement that the raters covered.
+
+```{python}
+#| label: fig-kappa-bar
+#| fig-cap: "Kappa as a fraction. Chance alone gives 0.614. The raters reached 0.800. Perfect agreement is 1.000. They covered 0.186 of the possible 0.386, so kappa is 0.48."
+#| fig-alt: "A horizontal bar from 0 to 1. The first 0.614 is grey and labelled expected by chance. The next 0.186 is blue and labelled beyond chance. The last 0.200 is an empty dashed box labelled still missing. A bracket above marks the possible improvement of 0.386."
+#| fig-width: 8.2
+#| fig-height: 3.0
+fig, ax = plt.subplots(figsize=(8.2, 3.0))
+ax.set_xlim(-0.02, 1.02); ax.set_ylim(0, 1); ax.axis("off")
+y, h = 0.30, 0.28
+ax.add_patch(Rectangle((0, y), p_e, h, fc="#D1D5DB", ec="white", lw=2))
+ax.add_patch(Rectangle((p_e, y), p_o - p_e, h, fc=BLUE, ec="white", lw=2))
+ax.add_patch(Rectangle((p_o, y), 1 - p_o, h, fc="white", ec=GREY, lw=1.5, ls="--"))
+ax.text(p_e / 2, y + h / 2, f"expected by chance\n{p_e:.3f}", ha="center", va="center",
+        fontsize=10, color="#374151")
+ax.text((p_e + p_o) / 2, y + h / 2, f"beyond\nchance\n{p_o - p_e:.3f}", ha="center", va="center",
+        fontsize=9, color="white", fontweight="bold")
+ax.text((p_o + 1) / 2, y + h / 2, f"still missing\n{1 - p_o:.3f}", ha="center", va="center",
+        fontsize=9, color=GREY)
+for x, label in [(0, "0"), (p_e, "chance"), (p_o, "observed"), (1, "perfect")]:
+    ax.text(x, y - 0.07, f"{label}\n{x:.3f}" if x else label, ha="center", va="top",
+            fontsize=9, color=GREY)
+ax.annotate("", xy=(1, 0.74), xytext=(p_e, 0.74),
+            arrowprops=dict(arrowstyle="<->", color=ORANGE, lw=1.8))
+ax.text((p_e + 1) / 2, 0.80, f"possible improvement over chance: {1 - p_e:.3f}", ha="center",
+        fontsize=9.5, color=ORANGE, fontweight="bold")
+ax.text(0.5, 0.97, rf"$\kappa$ = {p_o - p_e:.3f} / {1 - p_e:.3f} = {k:.2f}", ha="center",
+        va="top", fontsize=13, fontweight="bold")
+plt.show()
+```
+
+## Testing the Lazy Judge with Kappa {#sec-lazy}
+
+Now we can test the lazy judge with kappa. The human passes 90 responses and fails 10. The judge says "pass" every time.
+
+```{python}
+#| label: lazy-judge
+#| code-fold: false
+lazy_human = np.array(["P"] * 90 + ["F"] * 10)
+lazy_judge = np.array(["P"] * 100)
+k_lazy, po_lazy, pe_lazy = cohen_kappa(lazy_human, lazy_judge)
+print(f"agreement = {po_lazy:.2f}   chance agreement = {pe_lazy:.2f}")
+print(f"kappa     = {abs(k_lazy):.2f}")
+```
+
+```{python}
+#| include: false
+assert np.isclose(po_lazy, 0.90) and np.isclose(pe_lazy, 0.90) and abs(k_lazy) < 1e-9
+```
+
+Observed agreement is 0.90, chance agreement is 0.90, and kappa is 0.00. We can prove this using the same contingency table from earlier:
+
+| | Judge: pass | Judge: fail | Total |
+|:--|--:|--:|--:|
+| **Human: pass** | 90 | 0 | 90 |
+| **Human: fail** | 10 | 0 | 10 |
+| **Total** | 100 | 0 | 100 |
+
+: LLM judge guessing all responses as pass (invented data). {#tbl-confusion2}
+
+1. **Observed agreement ($p_o$):** Add the diagonal cells where both raters gave the same label and divide by 100:
+   $$p_o = \frac{90 + 0}{100} = 0.90$$
+
+2. **Chance agreement ($p_e$):** Use the row and column totals to see how often they match by pure luck given their label rates.
+  - **Both say pass:** The human says pass $90/100 = 0.90$ of the time, and the judge says pass $100/100 = 1.00$ of the time, giving $0.90 \times 1.00 = 0.90$.
+  - **Both say fail:** The human says fail $10/100 = 0.10$ of the time, and the judge says fail $0/100 = 0.00$ of the time, giving $0.10 \times 0.00 = 0.00$.
+  - **Total chance agreement:** $p_e = 0.90 + 0.00 = 0.90$.
+
+3. **Kappa ($\kappa$):** Subtract chance agreement from observed agreement:
+   $$\kappa = \frac{p_o - p_e}{1 - p_e} = \frac{0.90 - 0.90}{1 - 0.90} = \frac{0.00}{0.10} = 0.00$$
+
+So Cohen's kappa of 0 means the two raters agree no more often than you would expect by random chance.
+
+## Interpreting the Kappa Value {#sec-reading}
+
+Kappa is 1 for perfect agreement. It is 0 for agreement no better than chance. It can go below 0. That means the raters agree *less* than luck would give.
+
+A common rule of thumb comes from Landis and Koch [@landis1977]. @tbl-bands lists it.
+
+| Kappa | Common label |
+|:--|:--|
+| below 0 | poor |
+| 0.00 to 0.20 | slight |
+| 0.21 to 0.40 | fair |
+| 0.41 to 0.60 | moderate |
+| 0.61 to 0.80 | substantial |
+| 0.81 to 1.00 | almost perfect |
+
+: A rule of thumb for reading kappa. {#tbl-bands}
+
+Our judge scores 0.48. That is "moderate". Treat these labels as a guide, not a rule. Whether 0.48 is good enough depends on the job. A rough first-pass filter can live with it. A safety gate probably cannot.
+
+## Limitations with Kappa: Imbalanced Data {#sec-prevalence}
+
+Suppose a judge gets 90% of true passes right and 90% of true fails right. Percent agreement stays at 0.90, yet kappa changes sharply as the data becomes skewed.
+
+```{python}
+#| label: prevalence
+#| code-fold: false
+def kappa_for_accuracy(acc, pass_rate):
+    """Kappa of a judge that is right on `acc` of responses in both classes."""
+    judge_pass = pass_rate * acc + (1 - pass_rate) * (1 - acc)
+    p_e = pass_rate * judge_pass + (1 - pass_rate) * (1 - judge_pass)
+    if np.isclose(1.0 - p_e, 0.0):
+        return float("nan")
+    return (acc - p_e) / (1 - p_e)
+
+for rate in [0.50, 0.70, 0.90, 0.95]:
+    kap = kappa_for_accuracy(0.90, rate)
+    print(f"humans pass {rate:.0%}: agreement = 0.90, kappa = {kap:.2f}")
+```
+
+In each line, the judge is right on 90% of passes and 90% of fails. So agreement stays at 0.90.
+
+Now look at the last line. The humans pass 95% of responses. Because almost everything is a pass, two raters guessing at their overall rates would match by luck about 82% of the time. Only a narrow gap remains above that baseline, so kappa drops to 0.43.
+
+```{python}
+#| include: false
+assert [round(kappa_for_accuracy(0.90, r), 2) for r in (0.50, 0.70, 0.90, 0.95)] == [0.80, 0.77, 0.59, 0.43]
+```
+
+@fig-prevalence shows the whole curve.
+
+```{python}
+#| label: fig-prevalence
+#| fig-cap: "The same judge, with the same 90% agreement. Kappa is highest when passes and fails are equally common. It falls as either label dominates, for example from 0.80 to 0.43 when 95% of responses are passes."
+#| fig-alt: "A line chart. The horizontal axis is the share of responses that humans label pass, from 5 to 95 percent. A dashed grey line shows percent agreement staying at 0.90. A blue curve peaks at 0.80 when the share is 50 percent, then falls to 0.77 at 70 percent, 0.59 at 90 percent and 0.43 at 95 percent. It also falls toward the left end, where passes are rare."
+#| fig-width: 7.2
+#| fig-height: 4.0
+rates = np.linspace(0.05, 0.95, 181)
+fig, ax = plt.subplots(figsize=(7.2, 4.0))
+ax.plot(rates, np.full_like(rates, 0.90), ls="--", color=GREY, lw=2)
+ax.text(0.06, 0.915, "percent agreement: 0.90 everywhere", color=GREY, fontsize=9.5)
+ax.plot(rates, [kappa_for_accuracy(0.90, r) for r in rates], color=BLUE, lw=3)
+for r in (0.50, 0.70, 0.90, 0.95):
+    kr = kappa_for_accuracy(0.90, r)
+    ax.plot(r, kr, "o", color=ORANGE, ms=8)
+    near_end = r >= 0.9                              # put the labels of the last two points to the left
+    ax.annotate(rf"$\kappa$ = {kr:.2f}", (r, kr), textcoords="offset points",
+                xytext=(-10, -3) if near_end else (0, -20),
+                ha="right" if near_end else "center", fontsize=9.5, color=ORANGE, fontweight="bold")
+ax.set_ylim(0, 1.0); ax.set_xlim(0.03, 0.97)
+ax.set_xlabel("share of responses that humans label pass")
+ax.set_ylabel("score")
+ax.set_title("Same judge, same agreement, very different kappa", fontsize=11.5, pad=8)
+plt.show()
+```
+
+Think of data where almost every response is a pass. Two raters who mostly say pass will often agree just by coincidence. So the "by luck" baseline starts high. That leaves less room to score above chance. Kappa falls, even when the judge is right 90% of the time in each group.
+
+This is the well-known "high agreement, low kappa" effect [@feinstein1990]. It is not a flaw in the formula. It is a reminder of what kappa measures.
+
+So do not drop kappa. Report the table of counts and the percent agreement next to it. Also check how the judge handles the rarer label. Missing a rare ["fail"]{.ex} often hurts more than missing a common ["pass"]{.ex}.
+
+On open-ended GenAI tasks, responses often pass easily on straightforward prompts, so raw agreement can look high even when kappa shows weak agreement on harder cases or rare failures.
+
+## Limitations with Kappa: Small Sample Size {#sec-bootstrap}
+
+With a small sample, such as 50 responses, one or two changed labels can move kappa a lot. So always show how much the score might vary. Show it as a range.
+
+A simple method is the **bootstrap** [@efron1993]. Pretend your 50 responses are a sample from a much larger pool. Resample them *with replacement*. Some responses then appear twice, and some do not appear at all. Compute kappa on each resample. Repeat this 5,000 times. The spread of those values shows the uncertainty.
+
+```{python}
+#| label: bootstrap
+#| code-fold: false
+rng = np.random.default_rng(42)
+n = len(human1)
+boot = []
+for _ in range(5000):
+    idx = rng.integers(0, n, size=n)                   # resample the responses
+    boot.append(cohen_kappa(human1[idx], judge[idx])[0])
+lo, hi = np.nanpercentile(boot, [2.5, 97.5])           # the middle 95%
+print(f"kappa = {k:.2f}, 95% interval {lo:.2f} to {hi:.2f}")
+```
+
+```{python}
+#| include: false
+assert 0.10 < lo < 0.30 and 0.65 < hi < 0.80 and lo < k < hi
+```
+
+The bootstrap interval extends from roughly 0.2 to 0.7, spanning several commonly used interpretation bands. This indicates substantial uncertainty in the estimated agreement. The interval does not mean there is a 95% probability that the true kappa lies within these particular bounds; rather, it reflects the coverage expected from the interval-generating procedure over repeated samples, under its assumptions. @fig-bootstrap shows all 5,000 resampled values.
+
+```{python}
+#| label: fig-bootstrap
+#| fig-cap: "Bootstrap kappas for the judge against human 1. The orange line is the observed value (0.48). The shaded band is the 95% interval. The green dotted line is the kappa between the two humans (0.71), which sits inside the band."
+#| fig-alt: "A histogram of 5,000 bootstrap kappa values centred near 0.48 and spread from about 0.1 to 0.8. An orange vertical line marks 0.48. A shaded band marks the 95 percent interval from about 0.18 to 0.73. A green dotted line at 0.71 marks the agreement between the two humans."
+#| fig-width: 7.2
+#| fig-height: 3.8
+k_hh = cohen_kappa(human1, human2)[0]
+fig, ax = plt.subplots(figsize=(7.2, 3.8))
+ax.hist(boot, bins=40, color="#BFD3EE", ec="white")
+ax.axvspan(lo, hi, color=BLUE, alpha=0.12)
+top = ax.get_ylim()[1]
+ax.axvline(k, color=ORANGE, lw=3)
+ax.axvline(k_hh, color=GREEN, lw=2.5, ls=":")
+ax.text(k - 0.02, top * 0.97, f"judge vs human 1\n{k:.2f}", color=ORANGE, ha="right", va="top",
+        fontsize=9.5, fontweight="bold")
+ax.text(k_hh + 0.02, top * 0.97, f"human 1 vs human 2\n{k_hh:.2f}", color=GREEN, ha="left", va="top",
+        fontsize=9.5, fontweight="bold")
+ax.text((lo + hi) / 2, top * 0.30, f"95% interval\n{lo:.2f} to {hi:.2f}", color=BLUE, ha="center",
+        fontsize=9.5, fontweight="bold")
+ax.set_xlabel(r"kappa of the resampled data"); ax.set_ylabel("number of resamples")
+ax.set_xlim(-0.15, 1.2)
+ax.set_yticks([])
+plt.show()
+```
+
+More responses narrow the interval. Below are results from simulating independent samples of 50, 200, and 500 responses using the joint label rates from our original data:
+
+```{python}
+#| label: bootstrap2
+#| code-fold: false
+probabilities = obs.flatten() / obs.sum()
+
+for sample_size in (50, 200, 500):
+    rng = np.random.default_rng(42 + sample_size)
+    sampled = rng.choice(4, size=sample_size, p=probabilities)
+
+    simulated = np.array([[(x // 2 == 0), (x % 2 == 0)] for x in sampled])
+    h = np.where(simulated[:, 0], "P", "F")
+    j = np.where(simulated[:, 1], "P", "F")
+
+    boot_rng = np.random.default_rng(1000 + sample_size)
+    boot_kappas = []
+    for _ in range(2000):
+        idx = boot_rng.integers(0, sample_size, sample_size)
+        boot_kappas.append(cohen_kappa(h[idx], j[idx])[0])
+
+    lo, hi = np.nanpercentile(boot_kappas, [2.5, 97.5])
+    print(
+        f"{sample_size} responses: "
+        f"kappa = {cohen_kappa(h, j)[0]:.2f}, "
+        f"95% interval = {lo:.2f} to {hi:.2f}"
+    )
+```
+
+The interval shrinks roughly with the square root of the number of responses, narrowing from 0.44 at 50 responses to 0.27 at 200 and 0.17 at 500.
+
+## Establishing a Human Baseline and Testing Sample Size {#sec-ceiling} 
+
+Human-to-human agreement provides an important reference point for evaluating an LLM judge. If two trained human reviewers achieve a kappa of 0.71, for example, this gives us an indication of the agreement achievable between independent reviewers using the same rubric. However, this is not a strict ceiling: an LLM judge could agree more closely with one human or an independently established reference standard than another human reviewer does.
+Compute kappa for every rater pair, as shown in @tbl-pairs.
+
+```{python}
+#| label: pairs
+#| code-fold: false
+pairs = {"human 1 vs human 2": (human1, human2),
+         "human 1 vs judge":   (human1, judge),
+         "human 2 vs judge":   (human2, judge)}
+for name, (x, y) in pairs.items():
+    k_pair, po_pair, _ = cohen_kappa(x, y)
+    print(f"{name:<20} agreement = {po_pair:.2f}   kappa = {k_pair:.2f}")
+```
+
+| Pair | Agreement | Kappa |
+|:--|--:|--:|
+| human 1 vs human 2 | 0.88 | 0.71 |
+| human 1 vs judge | 0.80 | 0.48 |
+| human 2 vs judge | 0.80 | 0.51 |
+
+: Kappa for every pair of raters (invented data). {#tbl-pairs}
+
+```{python}
+#| include: false
+vals = {name: cohen_kappa(x, y) for name, (x, y) in pairs.items()}
+assert [round(v[0], 2) for v in vals.values()] == [0.71, 0.48, 0.51]
+assert [round(v[1], 2) for v in vals.values()] == [0.88, 0.80, 0.80]
+assert int(np.sum(human1 != human2)) == 6
+```
+
+In this sample, the two humans agree with each other more (0.71) than either does with the judge (around 0.50). At face value, the judge trails a second human.
+
+To check whether that gap is genuine or just noise from 50 responses, run a paired bootstrap: on each resample, take the difference between human-human kappa and human-judge kappa.
+
+```{python}
+#| label: paired-bootstrap
+#| code-fold: false
+rng = np.random.default_rng(42)
+diffs = []
+for _ in range(5000):
+    idx = rng.integers(0, n, size=n)         # same resample for both pairs
+    k_hh_boot = cohen_kappa(human1[idx], human2[idx])[0]
+    k_hj_boot = cohen_kappa(human1[idx], judge[idx])[0]
+    diffs.append(k_hh_boot - k_hj_boot)
+d_lo, d_hi = np.nanpercentile(diffs, [2.5, 97.5])    # the middle 95%
+gap = cohen_kappa(human1, human2)[0] - cohen_kappa(human1, judge)[0]
+print(f"humans minus judge = {gap:.2f}")
+print(f"95% interval: {d_lo:.2f} to {d_hi:.2f}")
+```
+
+```{python}
+#| include: false
+assert d_lo < 0 < d_hi and 0.2 < gap < 0.26
+assert round(d_lo, 2) == -0.08 and round(d_hi, 2) == 0.55
+```
+
+The observed gap is 0.23, but the 95% interval spans from about -0.08 to 0.55. Because the interval includes zero, 50 responses are too few to prove the judge falls short of a second human or matches one. A larger sample is needed to narrow the estimate.
+
+Kappa is not broken on small or skewed datasets, but it is rarely enough on its own. Treat it as one piece of evidence alongside the raw contingency table, percent agreement, and a check on how rare fails are handled.
+
+::: {.callout-note title="How to look into disagreements"}
+Kappa tells you *how much* raters differ. It does not tell you *why*. In @tbl-confusion, human 1 and the judge disagree on 10 of 50 responses. Look at them in two groups.
+
+- **Human 1 fail, judge pass (6 cases).** The judge may be too lenient. It may miss subtle errors or rule breaks. Read these first. They are false passes that a weak filter would let through.
+- **Human 1 pass, judge fail (4 cases).** The judge may be too strict. It may punish wording or caveats that humans accept.
+
+These readings assume human 1 is right. Humans make mistakes too. If the humans also disagree with each other (here on 6 of 50 responses), the grading rules may be unclear. Consider clarifying the edge cases before you tune the judge prompt.
+:::
+
+### What to Do When Kappa Comes Back Low
+
+When human-judge kappa sits below your target, work through these checks in order before replacing the judge model:
+
+1. **Check human-to-human agreement first.** If two human raters also disagree on edge cases, the rubric is underspecified. Clarify definitions and add borderline examples before editing the judge prompt.
+2. **Inspect the disagreement cells separately.** Separate false passes (human fail, judge pass) from false fails (human pass, judge fail) so you know whether the judge is too lenient on real errors or too strict on harmless phrasing.
+3. **Rule out run instability and known biases.** Check repeat-run consistency at your chosen temperature, and verify that grades are not driven by response length, option order, or self-preference.
+4. **Update the prompt or add human review on high-risk slices.** Tighten the judge prompt with concrete pass/fail examples from your disagreement review, then re-test on a fresh sample. If kappa stays low on critical safety or policy edge cases, route those slices to human review rather than relying on the judge alone.
+
+## Beyond Two Labels and Two Raters {#sec-beyond}
+
+::: {.callout-note collapse="false" title="Going further"}
+- **More than two labels, in order.** For ratings such as 1 to 5, use *weighted* kappa. A disagreement between a 4 and a 5 counts as a smaller miss than one between a 1 and a 5. Weights can penalise larger jumps more heavily, such as **quadratic weighted kappa**, which is often used on ordinal scales.
+- **More than two raters.** Cohen's kappa compares exactly two raters. For three or more, look at **Fleiss' kappa** or **Krippendorff's alpha**. Krippendorff's alpha also handles missing ratings and ordered scales.
+- **Other measures.** Kappa depends on how common each label is, as we saw. Some teams also report other chance-corrected scores, and per-label precision and recall.
+- **Known judge biases.** A good kappa on a sample does not rule out systematic habits. Examples are **order bias** (favouring the first option), **verbosity bias** (favouring longer responses), and **self-preference** (favouring responses written by the judge model itself) [@zheng2023]. Test for these. For example, swap the order of the responses, and compare results by response length.
+- **Repeat-run consistency.** An LLM judge run at non-zero temperature, or evaluated across model versions or quantisations, can return different labels on the same input. Checking intra-rater agreement across repeat runs catches stability issues before you compare against humans.
+:::
+
+## Sharing Your Judge Results {#sec-report}
+
+::: {.callout-tip title="What to include whenever you report an LLM judge's score"}
+1. **Sample size and selection.** How many responses you graded, and how you picked them. Readers need to know whether it was a small slice or a cherry-picked one.
+2. **The full table of counts.** Show the actual pass and fail counts, not just one summary number. Then readers can spot label imbalance.
+3. **Percent agreement and kappa, each with a 95% range.** The range shows how much the score could shift.
+4. **A human-to-human baseline.** Report kappa between human raters on the same responses. It sets a realistic ceiling.
+5. **The judge setup.** Name the judge model, version, prompt, and settings such as temperature, especially when comparing judge swaps or repeat runs.
+6. **Real disagreement examples.** Include a few cases where the judge and the humans clashed. Add your view on what tripped the judge up.
+:::
+
+## Limits of This Article {#sec-limits}
+
+- **Invented data.** The 50-response example is made up to show the maths. It does not describe how any real LLM judge behaves.
+- **Single-item pass or fail only.** This guide covers categorical grades on one response at a time. Real rubrics often use ordered scales, partial credit, or side-by-side A/B comparisons, where swapping option order is essential to test position bias.
+- **Surface agreement can hide subtle errors.** A judge can match humans on easy, well-formatted responses while missing subtle hallucinations, grounding errors, or policy edge cases in skewed slices. Always pair kappa with rare-fail checks and qualitative review.
+- **No reasons.** One kappa score does not show why or where errors happen. Judge reliability can vary across prompts, domains, or languages even when overall kappa looks steady, so you still need to inspect individual disagreements.
+- **Sensitive to label balance.** Kappa changes when the pass and fail mix changes, even if the judge is equally accurate on both labels. So do not compare kappa across datasets with very different label mixes.
+
+## Summary {#sec-summary}
+
+1. **Percent agreement can mislead.** A judge that picks the same label every time can reach 90% agreement without evaluating anything.
+2. **Kappa measures gains above luck.** It is $(p_o - p_e)/(1 - p_e)$. It shows what share of the room above chance agreement the judge actually covered.
+3. **Watch out for skewed labels.** Even a consistent judge can get a lower kappa when one label makes up most of the data.
+4. **Show how wide the uncertainty is.** A bootstrap interval shows how much a small sample, such as 50 responses, can bounce around.
+5. **Compare with human-to-human agreement.** A realistic goal for a judge is to match how closely two people agree with each other.
+
+::: {.callout-note collapse="false" title="Glossary"}
+| Term | Plain language meaning |
+|:-----|:--------------------------------------------|
+| 95% interval | A range that would contain the true value in about 95% of repeated studies. |
+| Bootstrap | Resampling the data with replacement many times to see how much a number varies. |
+| Chance agreement | The agreement two raters would reach by labelling at random with their own label rates. |
+| Cohen's kappa | A score for two raters' agreement after removing chance agreement. |
+| Confusion matrix (contingency table) | A table of counts showing how often each pair of labels occurred. |
+| LLM-as-a-judge | Using a language model to grade other models' responses. |
+| Inter-rater agreement | How consistently two different raters assign grades to the same items. |
+| Intra-rater agreement | How consistently one rater assigns the same grade to the same item across separate runs or times. |
+| Percent agreement | The share of items where two raters give the same label. |
+| Rater | Anyone or anything that assigns labels: a human or a judge model. |
+| Weighted kappa | A version of Cohen's kappa for ordered ratings where larger disagreements count as bigger misses than small ones. |
+:::
+
+## References {.unnumbered}
+
+::: {#refs}
+:::
