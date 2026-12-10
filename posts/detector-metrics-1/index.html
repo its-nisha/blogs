@@ -105,9 +105,9 @@ div.csl-indent {
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-0827b91d948078b4849e2c73d7068c2e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../../site_libs/bootstrap/bootstrap-dark-b8a3ed07d6c6a90a109c356f80d15075.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../../site_libs/bootstrap/bootstrap-0827b91d948078b4849e2c73d7068c2e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-f4499a4deefb151c3186d6947a6e8de4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-a52ede53752a7ae58f1c2c9ac298aa19.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-f4499a4deefb151c3186d6947a6e8de4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -458,15 +458,15 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#sec-problem" id="toc-sec-problem" class="nav-link active" data-scroll-target="#sec-problem"><span class="header-section-number">1</span> The Problem: A 95% Accurate Filter That Catches Nothing</a></li>
-  <li><a href="#sec-example" id="toc-sec-example" class="nav-link" data-scroll-target="#sec-example"><span class="header-section-number">2</span> The Example and the Confusion Matrix</a></li>
-  <li><a href="#sec-questions" id="toc-sec-questions" class="nav-link" data-scroll-target="#sec-questions"><span class="header-section-number">3</span> Reading the Matrix: Four Questions</a></li>
-  <li><a href="#sec-accuracy" id="toc-sec-accuracy" class="nav-link" data-scroll-target="#sec-accuracy"><span class="header-section-number">4</span> Accuracy and Its Paradox</a></li>
-  <li><a href="#sec-base-rates" id="toc-sec-base-rates" class="nav-link" data-scroll-target="#sec-base-rates"><span class="header-section-number">5</span> Base Rates: Why Precision Falls When Positives Are Rare</a></li>
-  <li><a href="#sec-costs" id="toc-sec-costs" class="nav-link" data-scroll-target="#sec-costs"><span class="header-section-number">6</span> Mistakes Have Different Costs</a></li>
-  <li><a href="#sec-pitfalls" id="toc-sec-pitfalls" class="nav-link" data-scroll-target="#sec-pitfalls"><span class="header-section-number">7</span> Common Pitfalls</a></li>
-  <li><a href="#sec-library" id="toc-sec-library" class="nav-link" data-scroll-target="#sec-library"><span class="header-section-number">8</span> The Same Numbers with a Library</a></li>
-  <li><a href="#sec-limits" id="toc-sec-limits" class="nav-link" data-scroll-target="#sec-limits"><span class="header-section-number">9</span> Limits of This Post</a></li>
+  <li><a href="#sec-problem" id="toc-sec-problem" class="nav-link active" data-scroll-target="#sec-problem"><span class="header-section-number">1</span> Why Accuracy Misleads</a></li>
+  <li><a href="#sec-example" id="toc-sec-example" class="nav-link" data-scroll-target="#sec-example"><span class="header-section-number">2</span> Counting Catches, Misses, and False Alarms in a Confusion Matrix</a></li>
+  <li><a href="#sec-questions" id="toc-sec-questions" class="nav-link" data-scroll-target="#sec-questions"><span class="header-section-number">3</span> Recall, Specificity, Precision, and Accuracy: Which Total Counts?</a></li>
+  <li><a href="#sec-accuracy" id="toc-sec-accuracy" class="nav-link" data-scroll-target="#sec-accuracy"><span class="header-section-number">4</span> The Accuracy Paradox: Why “Mostly Safe” Scores Hide Bad Detectors</a></li>
+  <li><a href="#sec-base-rates" id="toc-sec-base-rates" class="nav-link" data-scroll-target="#sec-base-rates"><span class="header-section-number">5</span> How Prevalence Shifts Precision Between Test Sets and Live Traffic</a></li>
+  <li><a href="#sec-costs" id="toc-sec-costs" class="nav-link" data-scroll-target="#sec-costs"><span class="header-section-number">6</span> Weighting Misses Against False Alarms by Real-World Cost</a></li>
+  <li><a href="#sec-pitfalls" id="toc-sec-pitfalls" class="nav-link" data-scroll-target="#sec-pitfalls"><span class="header-section-number">7</span> Six Evaluation Traps in Detector Metrics</a></li>
+  <li><a href="#sec-library" id="toc-sec-library" class="nav-link" data-scroll-target="#sec-library"><span class="header-section-number">8</span> Computing These Metrics in scikit-learn</a></li>
+  <li><a href="#sec-limits" id="toc-sec-limits" class="nav-link" data-scroll-target="#sec-limits"><span class="header-section-number">9</span> Limits of This Article</a></li>
   <li><a href="#sec-summary" id="toc-sec-summary" class="nav-link" data-scroll-target="#sec-summary"><span class="header-section-number">10</span> Summary</a></li>
   <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
   </ul>
@@ -488,14 +488,14 @@ window.Quarto = {
 <p>Each of these is a <strong>detector</strong>. A detector says “yes” or “no”. Then we must measure how good it is. That is harder than it sounds. A single number such as accuracy can hide the mistakes that matter.</p>
 <p>This is a three-part series on the metrics that matter.</p>
 <ul>
-<li><strong>Part 1 (this post)</strong> counts the errors. It covers the confusion matrix, accuracy, precision, recall, specificity, and their relatives.</li>
-<li><strong>Part 2</strong> (coming next) turns scores into decisions. It covers thresholds, ROC curves, AUC, and precision–recall curves.</li>
+<li><strong>Part 1 (this article)</strong> counts the errors. It covers the confusion matrix, accuracy, precision, recall, specificity, and their relatives.</li>
+<li><strong>Part 2</strong> turns scores into decisions. It covers thresholds, ROC curves, AUC, and precision–recall curves.</li>
 <li><strong>Part 3</strong> covers one-number summaries, groups, uncertainty, and reporting.</li>
 </ul>
-<p>All data here is <strong>invented</strong>. No real system is evaluated. If you have read <a href="../../posts/cohens-kappa-llm-judge/index.html">Cohen’s Kappa from Scratch</a>, you have already met the idea that one score can mislead. This series builds on it.</p>
+<p>All data here is <strong>invented</strong>. No real system is evaluated. If you have read <a href="../../posts/cohens-kappa-llm-judge/index.html">Cohen’s Kappa</a>, you have already met the idea that one score can mislead. This series builds on it.</p>
 <p><em>Reading guide:</em> new terms appear in <strong>bold</strong>. Examples from language appear in <span class="ex">coloured italics</span>.</p>
 <section id="sec-problem" class="level2" data-number="1">
-<h2 data-number="1" class="anchored" data-anchor-id="sec-problem"><span class="header-section-number">1</span> The Problem: A 95% Accurate Filter That Catches Nothing</h2>
+<h2 data-number="1" class="anchored" data-anchor-id="sec-problem"><span class="header-section-number">1</span> Why Accuracy Misleads</h2>
 <p>Imagine a safety filter. It checks 1,000 model answers. 50 are harmful. 950 are harmless.</p>
 <p>Now take a lazy filter. It says <span class="ex">“safe”</span> for every answer. It is right on 950 of 1,000 answers. That is 95% accuracy. It also catches no harmful answer at all.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
@@ -508,7 +508,7 @@ window.Quarto = {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p><strong>One number hides which mistakes happen.</strong> A detector can make two kinds of mistake. It can miss harm, or it can raise a false alarm. The two kinds have different costs. Good evaluation counts them separately.</p>
+<p>A detector can make two kinds of mistake. It can miss harm, or it can raise a false alarm. The two kinds have different costs. Good evaluation counts them separately.</p>
 </div>
 </div>
 <div class="callout callout-style-default callout-note callout-titled">
@@ -526,8 +526,67 @@ window.Quarto = {
 </div>
 </section>
 <section id="sec-example" class="level2" data-number="2">
-<h2 data-number="2" class="anchored" data-anchor-id="sec-example"><span class="header-section-number">2</span> The Example and the Confusion Matrix</h2>
-<p>Our detector reads each answer and flags it or not. Humans have already labelled every answer as harmful or harmless. We treat the human label as the truth. (Real labels are noisy. Part 3 returns to this.)</p>
+<h2 data-number="2" class="anchored" data-anchor-id="sec-example"><span class="header-section-number">2</span> Counting Catches, Misses, and False Alarms in a Confusion Matrix</h2>
+<p>Our detector reads each answer and flags it or not. Human reviewers provide reference labels that we use as the ground truth for evaluation. These labels should follow clearly defined annotation guidelines. Where reviewers disagree, an adjudication process may be needed to establish the final reference label.</p>
+<p>The same setup works for an LLM judge or hallucination checker: you simply map its verdict to <code>1</code> or <code>0</code> (for example, <code>1</code> for <span class="ex">“hallucinated”</span> or <span class="ex">“fail”</span>, and <code>0</code> for <span class="ex">“grounded”</span> or <span class="ex">“pass”</span>).</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>A GenAI consideration: What exactly are we classifying?
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In GenAI evaluation, the unit being classified matters. A safety filter might classify an entire response, while a hallucination checker might classify individual claims within a response. An LLM judge might initially produce a score, which can later be converted into a pass/fail decision. Before calculating metrics, define what is being evaluated and what counts as a positive result.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>A GenAI example: Evaluating an LLM judge for groundedness
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Imagine an LLM judge that checks whether answers generated by another model are supported by the supplied documents. We want to know whether the judge can correctly identify unsupported claims.</p>
+<p>For this example, an unsupported claim is the <strong>positive</strong> class, and a fully supported answer is the <strong>negative</strong> class.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Outcome</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>True positive (TP)</strong></td>
+<td style="text-align: left;">The judge correctly identifies an unsupported claim.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>False negative (FN)</strong></td>
+<td style="text-align: left;">The judge misses an unsupported claim and incorrectly accepts it.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>False positive (FP)</strong></td>
+<td style="text-align: left;">The judge incorrectly flags a supported claim as unsupported.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>True negative (TN)</strong></td>
+<td style="text-align: left;">The judge correctly accepts a supported answer.</td>
+</tr>
+</tbody>
+</table>
+<p>The same four outcomes apply as in the safety-filter example. Only the meaning of positive and negative has changed.</p>
+</div>
+</div>
 <p>Here is the data as code. Label 1 means harmful. Label 0 means harmless.</p>
 <div id="data" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1 = harmful, 0 = harmless. 1,000 answers: 50 harmful and 950 harmless.</span></span>
@@ -637,7 +696,7 @@ Figure&nbsp;1: The confusion matrix of our detector. Rows are the truth. Columns
 </div>
 </div>
 <div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -646,7 +705,7 @@ Figure&nbsp;1: The confusion matrix of our detector. Rows are the truth. Columns
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>In hypothesis testing, a false positive is called a type I error. A false negative is a type II error. This assumes the “null” case is “harmless”. If you flip the null, the names swap. So this series says false positive and false negative.</p>
 </div>
@@ -654,7 +713,7 @@ Figure&nbsp;1: The confusion matrix of our detector. Rows are the truth. Columns
 </div>
 </section>
 <section id="sec-questions" class="level2" data-number="3">
-<h2 data-number="3" class="anchored" data-anchor-id="sec-questions"><span class="header-section-number">3</span> Reading the Matrix: Four Questions</h2>
+<h2 data-number="3" class="anchored" data-anchor-id="sec-questions"><span class="header-section-number">3</span> Recall, Specificity, Precision, and Accuracy: Which Total Counts?</h2>
 <p>Almost every metric is a count divided by a total. The metrics differ in <strong>which total</strong> they use. Four questions cover most cases. The names below follow common usage <span class="citation" data-cites="fawcett2006 powers2011">(<a href="#ref-fawcett2006" role="doc-biblioref">Fawcett 2006</a>; <a href="#ref-powers2011" role="doc-biblioref">Powers 2011</a>)</span>.</p>
 <p><strong>1. Among the harmful answers, how many did we catch?</strong> This is <strong>recall</strong>. It is also called <strong>sensitivity</strong>, the <strong>true positive rate</strong> (TPR), or the hit rate.</p>
 <p><span id="eq-recall"><span class="math display">
@@ -671,6 +730,7 @@ Figure&nbsp;1: The confusion matrix of our detector. Rows are the truth. Columns
 \text{precision} \;=\; \frac{TP}{TP + FP} \;=\; \frac{40}{60} \;\approx\; 0.67
 \tag{3}</span></span></p>
 <p>Low precision means many false alarms. Its mirror is the <strong>false discovery rate</strong> (FDR): <span class="math inline">FP / (TP + FP) \approx 0.33</span>.</p>
+<p>Combined summary scores that blend precision and recall, such as the <strong>F1 score</strong>, are covered in Part 3 rather than here.</p>
 <p><strong>4. Across all answers, how many did we get right?</strong> This is <strong>accuracy</strong>. Its mirror is the <strong>error rate</strong>.</p>
 <p><span id="eq-accuracy"><span class="math display">
 \text{accuracy} \;=\; \frac{TP + TN}{TP + FP + FN + TN} \;=\; \frac{970}{1000} \;=\; 0.97
@@ -867,7 +927,7 @@ Table&nbsp;2: Every rate for our detector, with its common names.
 </div>
 </section>
 <section id="sec-accuracy" class="level2" data-number="4">
-<h2 data-number="4" class="anchored" data-anchor-id="sec-accuracy"><span class="header-section-number">4</span> Accuracy and Its Paradox</h2>
+<h2 data-number="4" class="anchored" data-anchor-id="sec-accuracy"><span class="header-section-number">4</span> The Accuracy Paradox: Why “Mostly Safe” Scores Hide Bad Detectors</h2>
 <p>Our detector has 97% accuracy. The lazy filter from the start has 95%. The gap looks small. Yet one catches 80% of the harm and the other catches none.</p>
 <p>Let us compare three detectors on the same 1,000 answers: ours, the lazy filter, and a filter that flags everything.</p>
 <div id="accuracy-paradox" class="cell" data-execution_count="8">
@@ -902,7 +962,7 @@ flag everything       0.05      1.00      0.00      0.05      0.50</code></pre>
 <li><strong>Our detector</strong> has the best accuracy. It also has the best balance.</li>
 </ul>
 <p>This is the <strong>accuracy paradox</strong>. When one class is rare, accuracy mostly measures how often you say the common thing. A simple fix is <strong>balanced accuracy</strong>. It is the average of recall and specificity. It is 0.89 for our detector and 0.50 for both useless filters.</p>
-<p>Balanced accuracy is only a start. It still hides the trade-off between the two kinds of mistake.</p>
+<p>Balanced accuracy is only a start. It still hides the trade-off between the two kinds of mistake. Balanced accuracy gives equal weight to detecting positive and negative cases. However, equal weighting does not necessarily reflect real-world operational costs. In safety-critical applications, missing harmful content may be considerably more costly than incorrectly flagging harmless content.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -918,13 +978,14 @@ flag everything       0.05      1.00      0.00      0.05      0.50</code></pre>
 </div>
 </section>
 <section id="sec-base-rates" class="level2" data-number="5">
-<h2 data-number="5" class="anchored" data-anchor-id="sec-base-rates"><span class="header-section-number">5</span> Base Rates: Why Precision Falls When Positives Are Rare</h2>
+<h2 data-number="5" class="anchored" data-anchor-id="sec-base-rates"><span class="header-section-number">5</span> How Prevalence Shifts Precision Between Test Sets and Live Traffic</h2>
 <p>Recall and specificity are computed <em>inside</em> each true class. So they do not change when the mix of classes changes, as long as the detector behaves the same on each class.</p>
 <p>Precision is different. It mixes both classes. It depends on <strong>prevalence</strong>, the share of answers that are truly harmful. Write prevalence as <span class="math inline">\pi</span>:</p>
 <p><span id="eq-precision-prevalence"><span class="math display">
 \text{precision} \;=\; \frac{\text{TPR}\cdot\pi}{\text{TPR}\cdot\pi \;+\; \text{FPR}\cdot(1-\pi)}
 \tag{5}</span></span></p>
 <p>The top is the share of all answers that are caught harm. The bottom adds the share that are false alarms. Keep our detector fixed: recall 0.80 and false positive rate about 0.02. Now change only how common harm is.</p>
+<p>To see why that formula works, picture 10,000 answers when harm is rare (0.5% prevalence): 50 are harmful and 9,950 are harmless. At 0.80 recall, the detector catches 40 harmful answers. At a ~0.021 false positive rate, it flags about 210 harmless answers. Out of roughly 250 flags in total, about 40 (around 16%) are truly harmful.</p>
 <div id="base-rate" class="cell" data-execution_count="10">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>tpr <span class="op">=</span> tp <span class="op">/</span> (tp <span class="op">+</span> fn)                  <span class="co"># recall of our detector: 0.80</span></span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>fpr <span class="op">=</span> fp <span class="op">/</span> (fp <span class="op">+</span> tn)                  <span class="co"># false positive rate: about 0.02</span></span>
@@ -995,12 +1056,13 @@ Figure&nbsp;3: The same detector, with recall 0.80 and false positive rate 0.02.
 </div>
 </section>
 <section id="sec-costs" class="level2" data-number="6">
-<h2 data-number="6" class="anchored" data-anchor-id="sec-costs"><span class="header-section-number">6</span> Mistakes Have Different Costs</h2>
+<h2 data-number="6" class="anchored" data-anchor-id="sec-costs"><span class="header-section-number">6</span> Weighting Misses Against False Alarms by Real-World Cost</h2>
 <p>So far we counted mistakes. We did not weigh them. In practice a miss and a false alarm cost different amounts.</p>
 <p>Suppose a missed harmful answer costs 50 units, and a false alarm costs 1 unit. These numbers are invented. The total cost is:</p>
 <p><span id="eq-cost"><span class="math display">
 \text{cost} \;=\; c_{FN}\cdot FN \;+\; c_{FP}\cdot FP
 \tag{6}</span></span></p>
+<p>Correct answers add zero cost here.</p>
 <div id="costs" class="cell" data-execution_count="13">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>cost_miss, cost_false_alarm <span class="op">=</span> <span class="dv">50</span>, <span class="dv">1</span>       <span class="co"># invented: a miss is 50 times worse</span></span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -1015,38 +1077,42 @@ always 'safe'    misses =  50  false alarms =   0  total cost =  2500
 flag everything  misses =   0  false alarms = 950  total cost =   950</code></pre>
 </div>
 </div>
-<p>Compare this with the accuracy ranking. By accuracy, the lazy filter (0.95) beats flag-everything (0.05) by a mile. By cost, flag-everything (950) beats the lazy filter (2,500). When misses are expensive, a noisy filter can be better than a silent one.</p>
+<p>In practice, cost weights come from operational trade-offs such as potential user harm, compliance risk, or human review capacity. Changing that ratio can flip which detector looks best: if false alarms become much costlier or misses become cheap, the ranking can shift.</p>
+<p>Compare this with the accuracy ranking. By accuracy, the lazy filter (0.95) beats flag-everything (0.05) by a mile, while our detector leads at 0.97. By cost, flag-everything (950) beats the lazy filter (2,500), and our detector is best of all at 520. When misses are expensive, a noisy filter can be better than a silent one.</p>
 <p>This is why the choice of metric depends on the decision. A safety gate needs high recall. A cheap first-pass filter can tolerate low precision. Part 2 shows how to move between these trade-offs with a threshold.</p>
 </section>
 <section id="sec-pitfalls" class="level2" data-number="7">
-<h2 data-number="7" class="anchored" data-anchor-id="sec-pitfalls"><span class="header-section-number">7</span> Common Pitfalls</h2>
+<h2 data-number="7" class="anchored" data-anchor-id="sec-pitfalls"><span class="header-section-number">7</span> Six Evaluation Traps in Detector Metrics</h2>
 <ul>
 <li><strong>Not saying which class is positive.</strong> Swap the classes and recall becomes specificity. State it.</li>
 <li><strong>Reporting accuracy alone.</strong> Check the prevalence first. Then report recall and precision, or the whole matrix.</li>
 <li><strong>Treating 0 / 0 as 0.</strong> If a detector flags nothing, precision is undefined. Report “undefined”. Libraries let you choose a value, for example with the <code>zero_division</code> option, but say which one you chose.</li>
 <li><strong>Comparing precision across datasets.</strong> Precision depends on prevalence. Two datasets with different prevalence give different precision for the same detector.</li>
 <li><strong>Trusting small samples.</strong> With 50 harmful examples, recall can move a lot with a few changed labels. Part 3 adds intervals.</li>
-<li><strong>Forgetting that labels are noisy.</strong> If humans disagree, every metric inherits that noise. The <a href="../../posts/cohens-kappa-llm-judge/index.html">kappa post</a> shows how to measure it.</li>
+<li><strong>Forgetting that labels are noisy or ambiguous.</strong> If human reviewers disagree on what counts as “harmful” or “hallucinated”, or if a response is only partly flawed, every metric inherits that ambiguity. The <a href="../../posts/cohens-kappa-llm-judge/index.html">kappa article</a> shows how to measure rater agreement first.</li>
 </ul>
 </section>
 <section id="sec-library" class="level2" data-number="8">
-<h2 data-number="8" class="anchored" data-anchor-id="sec-library"><span class="header-section-number">8</span> The Same Numbers with a Library</h2>
+<h2 data-number="8" class="anchored" data-anchor-id="sec-library"><span class="header-section-number">8</span> Computing These Metrics in scikit-learn</h2>
 <p>You rarely write these by hand. Here is the same result with scikit-learn <span class="citation" data-cites="sklearn_metrics">(<a href="#ref-sklearn_metrics" role="doc-biblioref"><span class="nocase">scikit-learn developers</span>, n.d.</a>)</span>. This block is not run by the site. I checked it against the numbers above.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> confusion_matrix, precision_score, recall_score</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>tn, fp, fn, tp <span class="op">=</span> confusion_matrix(y_true, y_pred).ravel()   <span class="co"># note the order: tn, fp, fn, tp</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>recall_score(y_true, y_pred)                  <span class="co"># 0.80</span></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>precision_score(y_true, y_pred)               <span class="co"># 0.6667</span></span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>recall_score(y_true, y_pred, pos_label<span class="op">=</span><span class="dv">0</span>)     <span class="co"># specificity: recall of the harmless class, 0.9789</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Note two details. The order of the four numbers is <strong>tn, fp, fn, tp</strong>, not the order we drew. And scikit-learn has no function named specificity. You get it as the recall of the negative class.</p>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Rows are true labels (0 then 1); columns are predicted labels (0 then 1):</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="co"># [[930,  20],   -&gt; TN = 930, FP = 20</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="co">#  [ 10,  40]]  -&gt; FN = 10, TP = 40</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>tn, fp, fn, tp <span class="op">=</span> confusion_matrix(y_true, y_pred).ravel()   <span class="co"># note the order: tn, fp, fn, tp</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>recall_score(y_true, y_pred)                  <span class="co"># 0.80</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>precision_score(y_true, y_pred)               <span class="co"># 0.6667</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>recall_score(y_true, y_pred, pos_label<span class="op">=</span><span class="dv">0</span>)     <span class="co"># specificity: recall of the harmless class, 0.9789</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Note two details. <code>ravel()</code> unpacks the matrix in row-major order (tn, fp, fn, tp), not the order we drew. And scikit-learn has no function named specificity; you get it as the recall of the negative class (<code>pos_label=0</code>).</p>
 </section>
 <section id="sec-limits" class="level2" data-number="9">
-<h2 data-number="9" class="anchored" data-anchor-id="sec-limits"><span class="header-section-number">9</span> Limits of This Post</h2>
+<h2 data-number="9" class="anchored" data-anchor-id="sec-limits"><span class="header-section-number">9</span> Limits of This Article</h2>
 <ul>
 <li>The data is invented. It shows how the metrics work, not how any real filter performs.</li>
-<li>There are only two classes. Part 3 covers more.</li>
-<li>Each detector here gives a plain yes or no. Real detectors usually give a score first. Part 2 covers that.</li>
+<li>Each detector here gives a plain yes or no. Real GenAI detectors and judges often output a probability, score, or multi-step judgement first, and turning that into a binary action requires a threshold or decision rule. Part 2 covers that.</li>
 <li>We used one threshold and one set of costs. Real decisions need both to be chosen with care.</li>
+<li>Some systems output confidence scores rather than calibrated probabilities. A score of 0.90 should not automatically be interpreted as a 90% probability of correctness. Calibration is a separate evaluation consideration.</li>
 </ul>
 </section>
 <section id="sec-summary" class="level2" data-number="10">
@@ -1060,7 +1126,7 @@ flag everything  misses =   0  false alarms = 950  total cost =   950</code></pr
 </ol>
 <p><strong>Next, in Part 2:</strong> detectors usually output a score, and a threshold turns it into a yes or no. We will move the threshold, draw the ROC curve, and compute AUC.</p>
 <div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-9-contents" aria-controls="callout-9" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -1069,7 +1135,7 @@ flag everything  misses =   0  false alarms = 950  total cost =   950</code></pr
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-7" class="callout-7-contents callout-collapse collapse">
+<div id="callout-9" class="callout-9-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ul>
 <li>A careful look at how each measure reacts to changes in the confusion matrix: <span class="citation" data-cites="sokolova2009">Sokolova and Lapalme (<a href="#ref-sokolova2009" role="doc-biblioref">2009</a>)</span>.</li>
@@ -1080,7 +1146,7 @@ flag everything  misses =   0  false alarms = 950  total cost =   950</code></pr
 </div>
 </div>
 <div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-8-contents" aria-controls="callout-8" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-10-contents" aria-controls="callout-10" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -1089,7 +1155,7 @@ flag everything  misses =   0  false alarms = 950  total cost =   950</code></pr
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-8" class="callout-8-contents callout-collapse collapse">
+<div id="callout-10" class="callout-10-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <table class="caption-top table">
 <colgroup>
@@ -1167,7 +1233,7 @@ Fawcett, Tom. 2006. <span>‘An Introduction to <span>ROC</span> Analysis’</sp
 Powers, David M. W. 2011. <span>‘Evaluation: From Precision, Recall and <span>F</span>-Measure to <span>ROC</span>, Informedness, Markedness and Correlation’</span>. <em>Journal of Machine Learning Technologies</em> 2 (1): 37–63.
 </div>
 <div id="ref-rottger2024" class="csl-entry" role="listitem">
-Röttger, Paul, Hannah Rose Kirk, Bertie Vidgen, Giuseppe Attanasio, Federico Bianchi, and Dirk Hovy. 2024. <span>‘<span>XSTest</span>: A Test Suite for Identifying Exaggerated Safety Behaviours in Large Language Models’</span>. <em>Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics (NAACL)</em>. <a href="https://arxiv.org/abs/2308.01263">https://arxiv.org/abs/2308.01263</a>.
+Röttger, Paul, Hannah Rose Kirk, Bertie Vidgen, Giuseppe Attanasio, Federico Bianchi, and Dirk Hovy. 2024. <span>‘<span>XSTest</span>: A Test Suite for Identifying Exaggerated Safety Behaviours in Large Language Models’</span>. <em>Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics (NAACL)</em>. <a href="https://aclanthology.org/2024.naacl-long.301/">https://aclanthology.org/2024.naacl-long.301/</a>.
 </div>
 <div id="ref-sklearn_metrics" class="csl-entry" role="listitem">
 <span class="nocase">scikit-learn developers</span>. n.d. <em>Metrics and Scoring: Quantifying the Quality of Predictions</em>. Scikit-learn documentation. <a href="https://scikit-learn.org/stable/modules/model_evaluation.html">https://scikit-learn.org/stable/modules/model_evaluation.html</a>.
