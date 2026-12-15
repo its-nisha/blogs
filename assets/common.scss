@@ -3,6 +3,9 @@
 // Comfortable reading rhythm for long explanations
 .quarto-title-block .quarto-title h1.title { font-size: 2.1rem; }
 main.content p, main.content li { line-height: 1.65; }
+html {
+  font-size: 17.5px;
+}
 .quarto-post .thumbnail img {
   object-fit: cover;
   background: #F8FAFC;

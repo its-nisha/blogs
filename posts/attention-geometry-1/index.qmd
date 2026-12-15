@@ -248,23 +248,17 @@ Only the product $W_Q W_K^{\top}$ matters for the scores. You can think of the p
 
 ### From scores to weights: scaling, softmax, and masking
 
-**Scale:** In high dimensions, dot products tend to get bigger. There are simply more numbers to add up. For vectors with random entries of size about 1, the typical size of $q \cdot k$ (its standard deviation) grows like $\sqrt{d_k}$. A quick experiment shows it:
+**Scale:** In higher dimensions, dot products tend to have larger magnitude. If the components of $q$ and $k$ have zero mean and unit variance and are independent across the $d_k$ dimensions, each product $q_i k_i$ has variance $1$, so the dot product $\sum_{i=1}^{d_k} q_i k_i$ has variance $d_k$. Dividing by $\sqrt{d_k}$ scales the variance back by $\frac{1}{d_k}$ to $1$, preventing large scores from saturating softmax and shrinking gradients.
 
-```{python}
-#| label: scale-demo
-#| code-fold: false
-rng = np.random.default_rng(0)
-print(f"{'d_k':>5} {'spread of q·k':>15} {'after ÷ √d_k':>14}")
-for d in [4, 16, 64, 256]:
-    q = rng.standard_normal((20_000, d))
-    k = rng.standard_normal((20_000, d))
-    s = (q * k).sum(axis=1)                       # 20,000 random dot products
-    print(f"{d:>5} {s.std():>15.2f} {(s / np.sqrt(d)).std():>14.2f}")
-```
+Suppose $d_k = 4$, $q = [1, 1, 1, 1]$, and $k = [1, 1, 1, 1]$. The raw dot product is:
 
-In a real model, $d_k$ is fixed. We vary it here only to show why the scaling factor is $\sqrt{d_k}$.
+$$\sum_{i=1}^{4} q_i k_i = 1 + 1 + 1 + 1 = 4$$
 
-The middle column grows like $\sqrt{d_k}$ (about 2, 4, 8, 16). Dividing by $\sqrt{d_k}$ keeps the spread near 1. Very large scores would make the next step too extreme. So we divide every score by $\sqrt{d_k}$.
+Dividing by $\sqrt{d_k} = \sqrt{4} = 2$ gives:
+
+$$\frac{q \cdot k}{\sqrt{d_k}} = \frac{4}{2} = 2$$
+
+Compared against a key with raw score $0$, unscaled logits of $[4, 0]$ produce softmax weights of roughly $[0.982, 0.018]$, while scaled logits of $[2, 0]$ produce $[0.881, 0.119]$.
 
 **Softmax:** This turns a row of scores into **weights**. The weights are positive and add up to 1. A bigger score gets a bigger share:
 

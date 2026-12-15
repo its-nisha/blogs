@@ -80,7 +80,7 @@ One caution. F1 never uses the true negatives. So it depends on which class you 
 
 ### The Matthews Correlation Coefficient
 
-The **Matthews correlation coefficient (MCC)** is the correlation between the true labels and the flags. It runs from −1 to +1. A value of 0 means guessing. It uses all four boxes:
+The **Matthews correlation coefficient (MCC)** is the correlation between the true labels and the flags. It runs from -1 to +1. A value of 0 means guessing. It uses all four boxes:
 
 $$
 \text{MCC} \;=\; \frac{TP \cdot TN \;-\; FP \cdot FN}{\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}}
@@ -665,7 +665,7 @@ assert cost_at_05 == 520 and int(cost[k_best]) == 188
 | ROC-AUC | area under the ROC curve | Does a random harmful answer outscore a random harmless one? | Part 2 |
 | Average precision | $\sum (R_n - R_{n-1})\,P_n$ | How precise are flags across all recall levels? | Part 2 |
 | Precision at k | precision among the top $k$ | How good are the answers we review first? | Part 2 |
-| Informedness (Youden's J) | recall + specificity − 1 | How well are the classes separated? | Parts 2, 3 |
+| Informedness (Youden's J) | recall + specificity - 1 | How well are the classes separated? | Parts 2, 3 |
 | F1 | $2TP/(2TP+FP+FN)$ | What is the balance of precision and recall? | Part 3 |
 | F-beta | $\frac{(1+\beta^2)TP}{(1+\beta^2)TP+\beta^2FN+FP}$ | The same, weighting recall $\beta$ times as much | Part 3 |
 | MCC | see @eq-mcc | How well do the flags correlate with the truth? | Part 3 |
@@ -702,7 +702,7 @@ assert cost_at_05 == 520 and int(cost[k_best]) == 188
 |:--|:----------------------------------------------|
 | F1 | The harmonic mean of precision and recall. |
 | F-beta | An F-score that weights recall $\beta$ times as much as precision. |
-| MCC | The correlation between the true labels and the flags, from −1 to +1. |
+| MCC | The correlation between the true labels and the flags, from -1 to +1. |
 | Informedness | Recall plus specificity minus 1. The same as Youden's J. |
 | Markedness | Precision plus NPV minus 1. |
 | Likelihood ratio | How much a result multiplies the odds of the positive class. |
