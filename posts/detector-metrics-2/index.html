@@ -105,9 +105,9 @@ div.csl-indent {
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-0827b91d948078b4849e2c73d7068c2e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../../site_libs/bootstrap/bootstrap-dark-b8a3ed07d6c6a90a109c356f80d15075.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../../site_libs/bootstrap/bootstrap-0827b91d948078b4849e2c73d7068c2e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-2a25285bd630b8e34b907ad3b4dff5b4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-6d25472fd7587ba120b8d8c492ae6e46.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-2a25285bd630b8e34b907ad3b4dff5b4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -832,7 +832,7 @@ Figure&nbsp;3: The same detector on two plots. Left: the ROC curve hugs the top-
 </div>
 <p>The ROC curve looks excellent. The PR curve looks less comfortable. Why do they disagree?</p>
 <p>The false positive rate divides by the 950 harmless answers. So 45 false alarms at threshold 0.3 is only 4.7%. Precision divides by the answers <em>flagged</em>. At threshold 0.3 there are 45 catches and 45 false alarms. So precision is only 0.50.</p>
-<p>When harm is rare, false alarms can be a large share of the flags, even when the false positive rate looks small. ROC curves can look optimistic in that situation <span class="citation" data-cites="davis2006">(<a href="#ref-davis2006" role="doc-biblioref"><strong>davis2006?</strong></a>)</span>. Many authors recommend looking at precision-recall plots when classes are very uneven <span class="citation" data-cites="saito2015">(<a href="#ref-saito2015" role="doc-biblioref"><strong>saito2015?</strong></a>)</span>.</p>
+<p>When harm is rare, false alarms can be a large share of the flags, even when the false positive rate looks small. ROC curves can look optimistic in that situation <span class="citation" data-cites="davis2006">(<a href="#ref-davis2006" role="doc-biblioref">Davis and Goadrich 2006</a>)</span>. Many authors recommend looking at precision-recall plots when classes are very uneven <span class="citation" data-cites="saito2015">(<a href="#ref-saito2015" role="doc-biblioref">Saito and Rehmsmeier 2015</a>)</span>.</p>
 <p>Neither curve is better. They answer different questions:</p>
 <ul>
 <li><strong>ROC:</strong> can the detector rank harmful answers above harmless ones?</li>
@@ -1077,11 +1077,17 @@ Part 1 threshold 0.5            0.51        60      0.80      0.67     0.021</co
 <section id="references" class="level2 unnumbered">
 <h2 class="unnumbered anchored" data-anchor-id="references">References</h2>
 <div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-davis2006" class="csl-entry" role="listitem">
+Davis, Jesse, and Mark Goadrich. 2006. <span>‘The Relationship Between Precision-Recall and <span>ROC</span> Curves’</span>. <em>Proceedings of the 23rd International Conference on Machine Learning (ICML)</em>, 233–40.
+</div>
 <div id="ref-fawcett2006" class="csl-entry" role="listitem">
 Fawcett, Tom. 2006. <span>‘An Introduction to <span>ROC</span> Analysis’</span>. <em>Pattern Recognition Letters</em> 27 (8): 861–74.
 </div>
 <div id="ref-powers2011" class="csl-entry" role="listitem">
 Powers, David M. W. 2011. <span>‘Evaluation: From Precision, Recall and <span>F</span>-Measure to <span>ROC</span>, Informedness, Markedness and Correlation’</span>. <em>Journal of Machine Learning Technologies</em> 2 (1): 37–63.
+</div>
+<div id="ref-saito2015" class="csl-entry" role="listitem">
+Saito, Takaya, and Marc Rehmsmeier. 2015. <span>‘The Precision-Recall Plot Is More Informative Than the <span>ROC</span> Plot When Evaluating Binary Classifiers on Imbalanced Datasets’</span>. <em>PLOS ONE</em> 10 (3): e0118432.
 </div>
 <div id="ref-sklearn_metrics" class="csl-entry" role="listitem">
 <span class="nocase">scikit-learn developers</span>. n.d. <em>Metrics and Scoring: Quantifying the Quality of Predictions</em>. Scikit-learn documentation. <a href="https://scikit-learn.org/stable/modules/model_evaluation.html">https://scikit-learn.org/stable/modules/model_evaluation.html</a>.

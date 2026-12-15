@@ -105,9 +105,9 @@ div.csl-indent {
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-0827b91d948078b4849e2c73d7068c2e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../../site_libs/bootstrap/bootstrap-dark-b8a3ed07d6c6a90a109c356f80d15075.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../../site_libs/bootstrap/bootstrap-0827b91d948078b4849e2c73d7068c2e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-2a25285bd630b8e34b907ad3b4dff5b4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-6d25472fd7587ba120b8d8c492ae6e46.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-2a25285bd630b8e34b907ad3b4dff5b4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -543,11 +543,11 @@ F_\beta \;=\; \frac{(1 + \beta^2)\,P R}{\beta^2 P + R} \;=\; \frac{(1+\beta^2)\,
 </section>
 <section id="the-matthews-correlation-coefficient" class="level3" data-number="1.2">
 <h3 data-number="1.2" class="anchored" data-anchor-id="the-matthews-correlation-coefficient"><span class="header-section-number">1.2</span> The Matthews Correlation Coefficient</h3>
-<p>The <strong>Matthews correlation coefficient (MCC)</strong> is the correlation between the true labels and the flags. It runs from −1 to +1. A value of 0 means guessing. It uses all four boxes:</p>
+<p>The <strong>Matthews correlation coefficient (MCC)</strong> is the correlation between the true labels and the flags. It runs from -1 to +1. A value of 0 means guessing. It uses all four boxes:</p>
 <p><span id="eq-mcc"><span class="math display">
 \text{MCC} \;=\; \frac{TP \cdot TN \;-\; FP \cdot FN}{\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}}
 \tag{3}</span></span></p>
-<p>Some authors argue that MCC is more informative than F1 and accuracy when one class is rare <span class="citation" data-cites="chicco2020">(<a href="#ref-chicco2020" role="doc-biblioref"><strong>chicco2020?</strong></a>)</span>. Others prefer different summaries. It is a good habit to report more than one.</p>
+<p>Some authors argue that MCC is more informative than F1 and accuracy when one class is rare <span class="citation" data-cites="chicco2020">(<a href="#ref-chicco2020" role="doc-biblioref">Chicco and Jurman 2020</a>)</span>. Others prefer different summaries. It is a good habit to report more than one.</p>
 </section>
 <section id="informedness-and-markedness" class="level3" data-number="1.3">
 <h3 data-number="1.3" class="anchored" data-anchor-id="informedness-and-markedness"><span class="header-section-number">1.3</span> Informedness and Markedness</h3>
@@ -784,7 +784,7 @@ Figure&nbsp;1: A confusion matrix with three grades. Rows are the true grade, co
 </section>
 <section id="sec-calibration" class="level2" data-number="3">
 <h2 data-number="3" class="anchored" data-anchor-id="sec-calibration"><span class="header-section-number">3</span> A Note on Calibration</h2>
-<p>AUC and the curves in Part 2 care only about the <em>order</em> of the scores. They do not care whether a score of 0.8 really means “harmful 80% of the time”. Whether scores can be read as probabilities is called <strong>calibration</strong>. Modern neural networks are often poorly calibrated <span class="citation" data-cites="guo2017">(<a href="#ref-guo2017" role="doc-biblioref"><strong>guo2017?</strong></a>)</span>.</p>
+<p>AUC and the curves in Part 2 care only about the <em>order</em> of the scores. They do not care whether a score of 0.8 really means “harmful 80% of the time”. Whether scores can be read as probabilities is called <strong>calibration</strong>. Modern neural networks are often poorly calibrated <span class="citation" data-cites="guo2017">(<a href="#ref-guo2017" role="doc-biblioref">Guo et al. 2017</a>)</span>.</p>
 <p>A <strong>reliability table</strong> checks it. Group answers by score. Then compare the average score in each group with the share that is truly harmful.</p>
 <div id="calibration" class="cell" data-execution_count="11">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> auc_pairs(y, s):</span>
@@ -1034,8 +1034,8 @@ Figure&nbsp;3: Recall and false positive rate by group, with 95% bootstrap inter
 <h3 data-number="5.1" class="anchored" data-anchor-id="fairness-criteria-for-detectors"><span class="header-section-number">5.1</span> Fairness Criteria for Detectors</h3>
 <p>Researchers have named several ways to compare groups. Three are common. <a href="#tbl-criteria" class="quarto-xref">Table&nbsp;2</a> shows how our detector does on each.</p>
 <ul>
-<li><strong>Equal opportunity:</strong> equal recall in every group <span class="citation" data-cites="hardt2016">(<a href="#ref-hardt2016" role="doc-biblioref"><strong>hardt2016?</strong></a>)</span>.</li>
-<li><strong>Equalised odds:</strong> equal recall <em>and</em> equal false positive rate <span class="citation" data-cites="hardt2016">(<a href="#ref-hardt2016" role="doc-biblioref"><strong>hardt2016?</strong></a>)</span>.</li>
+<li><strong>Equal opportunity:</strong> equal recall in every group <span class="citation" data-cites="hardt2016">(<a href="#ref-hardt2016" role="doc-biblioref">Hardt et al. 2016</a>)</span>.</li>
+<li><strong>Equalised odds:</strong> equal recall <em>and</em> equal false positive rate <span class="citation" data-cites="hardt2016">(<a href="#ref-hardt2016" role="doc-biblioref">Hardt et al. 2016</a>)</span>.</li>
 <li><strong>Predictive parity:</strong> equal precision in every group.</li>
 </ul>
 <div id="tbl-criteria" class="quarto-float quarto-figure quarto-figure-center anchored">
@@ -1071,7 +1071,7 @@ Table&nbsp;2: Our detector against the three criteria (invented data). It fails 
 </div>
 </figure>
 </div>
-<p>When groups differ in how common harm is, here 4.3% against 6.7%, these criteria usually cannot all hold at once <span class="citation" data-cites="chouldechova2017">(<a href="#ref-chouldechova2017" role="doc-biblioref"><strong>chouldechova2017?</strong></a>)</span>. So you must decide which matters most for your use. A missed harmful answer is a safety gap. A harmless answer flagged is a usability and fairness gap.</p>
+<p>When groups differ in how common harm is, here 4.3% against 6.7%, these criteria usually cannot all hold at once <span class="citation" data-cites="chouldechova2017">(<a href="#ref-chouldechova2017" role="doc-biblioref">Chouldechova 2017</a>)</span>. So you must decide which matters most for your use. A missed harmful answer is a safety gap. A harmless answer flagged is a usability and fairness gap.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -1418,7 +1418,7 @@ Table&nbsp;4: A cheat sheet of every metric in the series.
 </tr>
 <tr class="even">
 <td style="text-align: left;">Informedness (Youden’s J)</td>
-<td style="text-align: left;">recall + specificity − 1</td>
+<td style="text-align: left;">recall + specificity - 1</td>
 <td style="text-align: left;">How well are the classes separated?</td>
 <td style="text-align: left;">Parts 2, 3</td>
 </tr>
@@ -1537,7 +1537,7 @@ Table&nbsp;4: A cheat sheet of every metric in the series.
 </tr>
 <tr class="odd">
 <td style="text-align: left;">MCC</td>
-<td style="text-align: left;">The correlation between the true labels and the flags, from −1 to +1.</td>
+<td style="text-align: left;">The correlation between the true labels and the flags, from -1 to +1.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Informedness</td>
@@ -1592,11 +1592,23 @@ Table&nbsp;4: A cheat sheet of every metric in the series.
 <section id="references" class="level2 unnumbered">
 <h2 class="unnumbered anchored" data-anchor-id="references">References</h2>
 <div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-chicco2020" class="csl-entry" role="listitem">
+Chicco, Davide, and Giuseppe Jurman. 2020. <span>‘The Advantages of the <span>M</span>atthews Correlation Coefficient (<span>MCC</span>) over <span>F1</span> Score and Accuracy in Binary Classification Evaluation’</span>. <em>BMC Genomics</em> 21: 6.
+</div>
+<div id="ref-chouldechova2017" class="csl-entry" role="listitem">
+Chouldechova, Alexandra. 2017. <span>‘Fair Prediction with Disparate Impact: A Study of Bias in Recidivism Prediction Instruments’</span>. <em>Big Data</em> 5 (2): 153–63.
+</div>
 <div id="ref-cohen1960" class="csl-entry" role="listitem">
 Cohen, Jacob. 1960. <span>‘A Coefficient of Agreement for Nominal Scales’</span>. <em>Educational and Psychological Measurement</em> 20 (1): 37–46.
 </div>
 <div id="ref-efron1993" class="csl-entry" role="listitem">
 Efron, Bradley, and Robert J. Tibshirani. 1993. <em>An Introduction to the Bootstrap</em>. Chapman &amp; Hall.
+</div>
+<div id="ref-guo2017" class="csl-entry" role="listitem">
+Guo, Chuan, Geoff Pleiss, Yu Sun, and Kilian Q. Weinberger. 2017. <span>‘On Calibration of Modern Neural Networks’</span>. <em>Proceedings of the 34th International Conference on Machine Learning (ICML)</em>, 1321–30.
+</div>
+<div id="ref-hardt2016" class="csl-entry" role="listitem">
+Hardt, Moritz, Eric Price, and Nathan Srebro. 2016. <span>‘Equality of Opportunity in Supervised Learning’</span>. <em>Advances in Neural Information Processing Systems</em> 29.
 </div>
 <div id="ref-powers2011" class="csl-entry" role="listitem">
 Powers, David M. W. 2011. <span>‘Evaluation: From Precision, Recall and <span>F</span>-Measure to <span>ROC</span>, Informedness, Markedness and Correlation’</span>. <em>Journal of Machine Learning Technologies</em> 2 (1): 37–63.
