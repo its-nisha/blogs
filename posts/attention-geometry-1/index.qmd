@@ -1,9 +1,9 @@
 ---
-title: "Self-Attention Explained Geometrically: Part 1: Queries, Keys, and Values"
-# subtitle: "How a single attention head compares, selects, and mixes vectors"
+title: "Self-Attention Explained Geometrically, Part 1: Queries, Keys, and Values"
+# subtitle: "How a single self-attention head compares, selects, and mixes vectors"
 # description: "A picture-first, beginner-friendly tour of self-attention: dot products as alignment, queries and keys as projections, and the output as a weighted average of value vectors."
 date: 2026-11-19
-categories: [Transformer-Geometry, Attention, Beginner]
+categories: [Transformer-Geometry, self-attention, Beginner]
 image: thumbnail.png
 ---
 
@@ -18,59 +18,59 @@ from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Polygon, Arc, Re
 from figstyle import BLUE, ORANGE, GREEN, RED, GREY, PURPLE, hide_frame
 ```
 
-Transformers are the architecture behind today's large language models [@vaswani2017]. Their central mechanism is *self-attention*. It is usually introduced as a pile of equations. This two-part series asks a different question: **what is actually happening to the vectors?** By the end, you should be able to picture attention as arrows being compared, averaged, and added together.
+Transformers are the architecture behind today's large language models [@vaswani2017]. Their central mechanism is *self-attention*. It is usually introduced as a pile of equations. This two-part series asks a different question: **what is actually happening to the vectors?** By the end, you should be able to picture self-attention as vectors being compared, averaged, and added together.
+
+::: {.callout-note}
+This article focuses on the causal self-attention mechanism found in autoregressive language models such as GPT, where a token can attend to itself and earlier tokens, but not future tokens. Other Transformer architectures, such as BERT, use bidirectional self-attention, allowing tokens to attend to both earlier and later tokens.
+:::
+
+That raises a basic question: what does "attention" actually mean here? Attention is what lets a token pull in relevant context from across the sequence. **Self-attention** applies that idea within a single sequence so each token can weigh the other tokens around it. 
 
 - **Part 1 (this article)** builds a *single* attention head from scratch. It covers queries, keys, values, and a worked example you can check by hand.
 - **[Part 2](../attention-geometry-2/index.qmd)** covers multiple heads, the output matrix, the residual stream, and how the model finally picks a word.
 
-*Reading guide:* new terms appear in **bold**. Examples from language appear in [coloured italics]{.ex}.
+## Why Fixed Embeddings Need Context from Neighbouring Tokens {#sec-problem}
 
-## The Problem: A Word's Meaning Depends on its Neighbours {#sec-problem}
+A language model reads text as **tokens**. A token is a small chunk of text, often a whole word, or a subword. Each token has a corresponding vector called the **embedding**. *A vector is a list of numbers*, for example 512, 768 etc. You can picture it as an arrow, or as a point, in a space with that many **dimensions**. We call the dimension, $d_{\text{model}}$.
 
-A language model reads text as **tokens**. A token is a small chunk of text. It is often a whole word, and sometimes only a piece of one. The model keeps a table with one vector for every token in its vocabulary. Real vocabularies hold tens of thousands of tokens.
+There is a catch. An embedding is looked up from a table. The same token always starts with the same vector, whatever surrounds it. The word ["bank"]{.ex} has the same embedding, whether the sentence is about a [river bank]{.ex} or a [bank account]{.ex}.
 
-That vector is the token's **embedding**. A vector is a list of numbers, for example 512 of them. You can picture it as an arrow, or as a point, in a space with 512 *dimensions*. We call the length of the list $d_{\text{model}}$.
-
-There is a catch. An embedding is looked up from a table. The same token always starts with the same vector, whatever surrounds it. The word ["bank"]{.ex} begins with one vector. That is true whether the sentence is about a [river bank]{.ex} or a [bank account]{.ex}.
-
-Context also decides what words refer to. Take ["The cat chased the mouse because it"]{.ex}. Does ["it"]{.ex} mean the cat or the mouse? The model must decide before it predicts the next word. Earlier sentences can tip the balance.
+Context also decides what words refer to. Take ["The cat chased the mouse because it"]{.ex}. Does ["it"]{.ex} mean the *cat* or the *mouse*? The model must decide before it predicts the next word.
 
 ::: {.callout-tip title="Key idea"}
-Each token must **update its own vector using information from the other tokens**. That is the job of attention. Everything below is machinery for three things:
+Each token must **update its own vector using information from the other tokens**. That is the job of self-attention. Everything below is machinery for three things:
 
 1. Decide which other tokens are relevant.
 2. Gather information from them.
 3. Fold that information back into the token's vector.
 :::
 
-Attention by itself has no sense of word order. Position information is added separately. We return to it in [Part 2](../attention-geometry-2/index.qmd#sec-caveats).
+You should understand that, attention by itself has no sense of word order. Position information is added separately. We return to it in [Part 2](../attention-geometry-2/index.qmd#sec-caveats).
 
 ::: {.callout-note collapse="true" title="Optional: why was attention invented?"}
-- Early word embeddings gave every word one fixed vector.
-- Recurrent networks read a sentence word by word. They squeezed it into one summary vector. Long sentences did not fit well.
-- Attention (2014) fixed this for translation [@bahdanau2015]. When the model wrote a word, it could look back at every input word. For example, it would focus on "cats" while writing the French "chats".
-- The Transformer (2017) kept attention and dropped the recurrence. Training could then run in parallel [@vaswani2017].
+- **Fixed lookup embeddings:** Early embeddings gave each word one static vector, ignoring context.
+- **Sequential bottlenecks:** Recurrent neural networks read text one token at a time and compressed history into a running state, which struggled across long sequences and slowed training.
+- **Cross-attention (2014):** Introduced for sequence-to-sequence translation so the decoder could look back at relevant source words while generating each output word, such as attending to "cats" when writing the French "chats" [@bahdanau2015].
+- **Self-attention and Transformers (2017):** Replaced recurrence with self-attention across a sequence's own tokens, enabling direct token-to-token interactions and parallel training [@vaswani2017].
 
 For a fuller history, see @alammar2024hands [pp. 10–17].
 :::
 
-## The big picture {#sec-big-picture}
+## Where Self-Attention Fits Inside a Transformer Layer {#sec-big-picture}
 
 A transformer is a stack of identical **layers**. Each layer has two steps.
 
-- In the *attention* step, tokens exchange information.
-- In the *MLP* step, a small neural network processes each token's vector on its own.
+- *Self-attention* step
+- *Multi Layer Perceptorn (MLP)* step
 
-Attention moves information between tokens. The MLP likely stores much of what the model has learned, such as facts [@alammar2024hands, pp. 86–88]. Both steps **add** their results to the token's vector. They do not replace it.
+Self-attention moves information between tokens while a token's representation is still taking shape across layers. A token's representation is simply its current vector: the list of numbers holding what the model has captured about that token so far. The MLP then processes each token independently, expanding into a wider intermediate dimension, where it can capture richer patterns that are less distinct in the original width, applying a non-linear activation, and projecting back down. Geometrically, non-linearities bend and carve the representation space so features that stay tangled or linearly inseparable under purely linear steps can be separated and recombined at each layer. Both steps add their results to the token's vector; they do not replace it.
 
-The model writes one token at a time. After the last layer, the vector of the *last* token goes to the **language-modelling head** (LM head). This simple layer scores every token in the vocabulary. A decoding step picks one token. That token is added to the text, and the loop repeats. @fig-pipeline shows the flow.
-
-This series focuses on the attention box. Part 2 returns to the LM head.
+Each token passes through all the transformer layers. After the last layer, the vector of the *last* token goes to the **language-modelling head** (LM head). This simple layer scores every token in the vocabulary. A decoding step picks one token. That token is added to the text, and the loop repeats. @fig-pipeline shows the flow.
 
 ```{python}
 #| label: fig-pipeline
 #| fig-cap: "Data flow through a transformer. Each layer adds its results to each token's vector. The last token's vector is turned into a next-token choice, and the loop repeats."
-#| fig-alt: "Flow diagram: text becomes tokens, then embedding vectors, then passes through repeated layers, each containing an attention step followed by an MLP step. The output goes to an LM head, then to probabilities for every token, then to a step that picks one token. A loop arrow returns the picked token to the start."
+#| fig-alt: "Flow diagram: text becomes tokens, then embedding vectors, then passes through repeated layers, each containing a self-attention step followed by an MLP step. The output goes to an LM head, then to probabilities for every token, then to a step that picks one token. A loop arrow returns the picked token to the start."
 #| fig-width: 9.6
 #| fig-height: 4.2
 fig, ax = plt.subplots(figsize=(9.6, 4.2))
@@ -96,11 +96,11 @@ arrow(14.6, 39, 17.4, 39); arrow(31.6, 39, 34.4, 39); arrow(51.6, 39, 55.4, 39)
 ax.add_patch(FancyBboxPatch((56, 8), 34, 38, boxstyle="round,pad=0.4,rounding_size=2",
                             fc="#FAFAFA", ec=GREY, lw=1.5, ls="--"))
 ax.text(73, 43.2, "One layer (repeated many times)", ha="center", fontsize=9, color=GREY, style="italic")
-box(59, 27, 28, 10, "Attention\n(tokens exchange\ninformation)", "#FDF1E3", ORANGE, bold=True)
-box(59, 12, 28, 10, "MLP\n(each token on its own;\nlikely stores facts)", "#E9F6F0", GREEN, fs=9)
+box(59, 27, 28, 10, "Self-attention\n(tokens exchange\ninformation)", "#FDF1E3", ORANGE, bold=True)
+box(59, 12, 28, 10, "MLP\n(each token on its own;\nstores factual information)", "#E9F6F0", GREEN, fs=9)
 arrow(73, 27, 73, 22.6)
 ax.text(73, 9.8, "Each step ADDS to the vector", ha="center", fontsize=8.5, color=RED, fontweight="bold")
-ax.text(43.5, 20, "This series\nfocuses on the\nattention box  →", ha="center", va="center",
+ax.text(43.5, 20, "This series\nfocuses on the\nself-attention box  ->", ha="center", va="center",
         fontsize=9, color=ORANGE, fontweight="bold")
 
 # output side
@@ -118,23 +118,21 @@ ax.text(52, 3.0, "add the new token to the text, then repeat", ha="center", font
 plt.show()
 ```
 
-The symbols we will use are in @tbl-symbols.
-
 | Symbol | Meaning |
 |:--|:----------------------------|
 | $n$ | number of tokens in the sequence (3 in our example) |
 | $d_{\text{model}}$ | length of each token's main vector (for example 512) |
-| $d_k,\ d_v$ | length of the query/key vectors and of the value vectors inside one attention head |
+| $d_k,\ d_v$ | length of the query/key vectors and of the value vectors inside one self-attention head |
 | $x_i$ | the vector for token $i$, written as a row of numbers |
 | $W_Q,\ W_K,\ W_V$ | learned matrices (tables of numbers adjusted during training) |
 
-: Symbols used in Part 1. Part 2 adds $h$ (number of heads) and $W_O$. {#tbl-symbols}
+: Symbols used in Part 1. 
 
 ::: {.callout-note title="A note on notation"}
 We write vectors as **rows** and multiply matrices on the **right** ($x\,W$). Many textbooks use columns instead ($W x$). The two are equivalent up to transposes. Nothing below changes except where the matrices sit.
 :::
 
-## Two geometric tools: arrows and matrices {#sec-tools}
+## Two Geometric Tools: Dot Products for Alignment, Matrices for Projections {#sec-tools}
 
 ### The dot product measures alignment
 
@@ -160,9 +158,9 @@ Suppose a matrix has size $d_{\text{model}} \times d_k$, with $d_k$ smaller than
 
 The matrices in a transformer are **learned**. Training gradually adjusts their entries until the projections become useful.
 
-## Step 1: Score relevance with queries and keys {#sec-qk}
+## Step 1: Scoring Relevance with Queries and Keys {#sec-qk}
 
-Attention works in two steps.
+Self-attention works in two steps.
 
 1. **Score.** For the current token, score how relevant each earlier token is.
 2. **Mix.** Use those scores to blend information from the earlier tokens.
@@ -180,6 +178,8 @@ The **query** $q_i$ is a helpful stand-in for *what token $i$ is looking for*. T
 $$
 s_{ij} = q_i \cdot k_j = q_i\,k_j^{\top}
 $$ {#eq-score}
+
+The key helps determine whether information from a token is relevant, while its **value** determines *what information is actually passed along*.
 
 Go back to ["The cat chased the mouse because it"]{.ex}. The query for ["it"]{.ex} is scored against the key of every earlier token. The keys for ["cat"]{.ex} and ["mouse"]{.ex} are the two strong candidates. The scores decide which one wins.
 
@@ -238,6 +238,8 @@ plt.show()
 
 In @fig-qk, the query for ["on"]{.ex} points up and to the right. The key for ["sat"]{.ex} points nearly the same way and is long. So its score is the highest (2.10). The key for ["Cat"]{.ex} points the opposite way. So its score is negative (−0.70).
 
+Those numbers come from multiplying matching coordinates of $q_3 = (1.0, 1.0)$ and each key and adding them. For example, $(1.0 \times 1.5) + (1.0 \times 0.6) = 2.10$ for ["sat"]{.ex}.
+
 ### Why two matrices, and why the relationship is lopsided
 
 $W_Q$ and $W_K$ are different matrices. So the model can learn *which aspects* of the tokens to compare. It also means attention is **asymmetric**. In general, $q_i \cdot k_j$ is not equal to $q_j \cdot k_i$. A verb may attend strongly to its subject. The subject need not attend to the verb.
@@ -246,7 +248,7 @@ Only the product $W_Q W_K^{\top}$ matters for the scores. You can think of the p
 
 ### From scores to weights: scaling, softmax, and masking
 
-**Scale.** In high dimensions, dot products tend to get bigger. There are simply more numbers to add up. For vectors with random entries of size about 1, the typical size of $q \cdot k$ (its standard deviation) grows like $\sqrt{d_k}$. A quick experiment shows it:
+**Scale:** In high dimensions, dot products tend to get bigger. There are simply more numbers to add up. For vectors with random entries of size about 1, the typical size of $q \cdot k$ (its standard deviation) grows like $\sqrt{d_k}$. A quick experiment shows it:
 
 ```{python}
 #| label: scale-demo
@@ -264,21 +266,30 @@ In a real model, $d_k$ is fixed. We vary it here only to show why the scaling fa
 
 The middle column grows like $\sqrt{d_k}$ (about 2, 4, 8, 16). Dividing by $\sqrt{d_k}$ keeps the spread near 1. Very large scores would make the next step too extreme. So we divide every score by $\sqrt{d_k}$.
 
-**Softmax.** This turns a row of scores into **weights**. The weights are positive and add up to 1. A bigger score gets a bigger share:
+**Softmax:** This turns a row of scores into **weights**. The weights are positive and add up to 1. A bigger score gets a bigger share:
 
 $$
 w_{ij} \;=\; \frac{\exp\!\big(s_{ij}/\sqrt{d_k}\big)}{\sum_{l}\exp\!\big(s_{il}/\sqrt{d_k}\big)}
 $$ {#eq-softmax}
 
-**Mask.** Text generators may look only at the current token and *earlier* ones. Otherwise a token could peek at the answer. So the sum in @eq-softmax runs only over positions $l \le i$. Equivalently, we set the scores of future positions to $-\infty$ before the softmax. Their weights then become exactly 0. @fig-weights shows the result.
+**Scores versus weights: What's the difference?**
 
-Not every model uses this mask. BERT-style models let every token see both sides [@alammar2024hands, p. 97].
+It is important not to confuse attention scores with attention weights. They are related, but they serve different purposes.
 
-::: {.callout-warning title="A caution about the metaphor"}
-The "looking for / offering" picture is a teaching metaphor. Real networks spread features across many overlapping directions. So no single query or key coordinate has a tidy label like "find my subject". We come back to this in [Part 2](../attention-geometry-2/index.qmd#sec-caveats).
-:::
+| Attention scores | Attention weights |
+|:--|:--|
+| Calculated using query-key dot products | Calculated using softmax |
+| Can be positive, negative or zero | Between 0 and 1 |
+| Do not necessarily sum to 1 | Sum to 1 for each query |
+| Indicate relative compatibility | Determine how much information to mix |
 
-## Step 2: Mix information with values {#sec-values}
+**In simple terms:** Scores tell us how strongly tokens are related according to the learned projections. Weights tell us how much each token contributes to the final output.
+
+Think of scores as the raw measurements and weights as the normalised proportions used to combine information.
+
+**Mask:** Text generators may look only at the current token and *earlier* ones. Otherwise a token could peek at the answer. So the sum in @eq-softmax runs only over positions $l \le i$. Equivalently, we set the scores of future positions to $-\infty$ (causal mask) before the softmax. Their weights then become exactly 0. @fig-weights shows the result.
+
+## Step 2: Mixing Value Vectors Inside a Convex Hull {#sec-values}
 
 Weights say *whom* to listen to. The **value** vectors say *what to take* from them. A third learned matrix makes them:
 
@@ -293,6 +304,8 @@ o_i \;=\; \sum_{j} w_{ij}\, v_j
 $$ {#eq-out}
 
 Here is the geometric payoff. The weights are positive and sum to 1. So $o_i$ is a **weighted average**. A weighted average of points always lies *inside the shape formed by those points*. Mathematicians call that shape the convex hull.
+
+This weighted average is the output of the attention head, not the token's updated vector for the rest of the layer. In a transformer layer, it is added back to the token's existing vector via a residual connection (covered in Part 2).
 
 The softmax weights slide the output around inside that shape. Put nearly all the weight on one token, and the output lands close to that token's value.
 
@@ -328,7 +341,7 @@ hide_frame(ax)
 plt.show()
 ```
 
-For all tokens at once, attention is one line of matrix algebra. The matrix $M$ is the mask: 0 for allowed positions and $-\infty$ for forbidden ones.
+For all tokens at once, self-attention is one line of matrix algebra. The matrix $M$ is the mask: 0 for allowed positions and $-\infty$ for forbidden ones.
 
 $$
 \mathrm{Attention}(Q, K, V) \;=\; \mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}} + M\right) V
@@ -337,11 +350,11 @@ $$ {#eq-attention}
 Two clarifications:
 
 - Attention does not copy whole embeddings. $W_V$ chooses which directions of each token's vector are passed along. The weights decide how much of each token to take.
-- One attention step does not "understand" a sentence. Grammar and meaning build up gradually across many heads, MLP steps, and layers.
+- One self-attention step does not "understand" a sentence. Grammar and meaning build up gradually across many heads, MLP steps, and layers.
 
-## A worked example: "Cat sat on" {#sec-example}
+## Worked Example: Computing Attention by Hand on "Cat sat on" {#sec-example}
 
-We use the toy vectors from @sec-qk. Here is single-head attention in a few lines of code. Slicing with `[:n]` is the causal mask. Token $n$ sees only tokens $1$ to $n$.
+We use the toy vectors from @sec-qk. Here is single-head self-attention in a few lines of code. Slicing with `[:n]` is the causal mask. Token $n$ sees only tokens $1$ to $n$.
 
 ```{python}
 #| label: worked-example
@@ -441,15 +454,15 @@ assert np.allclose(W.sum(axis=1), 1.0)
 
 In a real model, the same computation runs for every token at once as matrix multiplications. That is @eq-attention.
 
-## Summary of Part 1 {#sec-summary}
+## Key Takeaways Before Moving to Multi-Head Attention {#sec-summary}
 
-1. An embedding knows nothing about context. **Attention lets each token update its vector using the other tokens.**
-2. **Step 1, score:** queries and keys are two learned projections. Their dot product scores how relevant token $j$ is to token $i$. Scaling, masking, and softmax turn the scores into weights.
-3. **Step 2, mix:** values carry the content. The output is a *weighted average* of value vectors, so it lies inside the shape they form.
+1. A token embedding knows nothing about context. **Self-attention lets each token update its vector using the other tokens.**
+2. Queries and keys are two learned projections. Their dot product scores how relevant token $j$ is to token $i$. Scaling, masking, and softmax turn the scores into weights.
+3. Values carry the content. The output is a *weighted average* of value vectors, so it lies inside the shape they form.
 
-That is one attention head. Real models run many in parallel and add the results into a running vector called the *residual stream*. Part 2 also shows how the last token's vector becomes the next word. Continue with **[Part 2: Heads, the Output Matrix, and the Residual Stream →](../attention-geometry-2/index.qmd)**
+That is one attention head. Real models run many in parallel and add the results into a running vector called the *residual stream*. Part 2 also shows how the last token's vector becomes the next word. Continue with **[Part 2: Heads, the Output Matrix, and the Residual Stream ->](../attention-geometry-2/index.qmd)**
 
-::: {.callout-note collapse="true" title="Glossary (Part 1)"}
+::: {.callout-note collapse="true" title="Glossary"}
 | Term | Plain-language meaning |
 |:--|:----------------------------------------------|
 | Token | A small chunk of text (a word or part of a word) that the model reads as one unit. |
@@ -458,7 +471,7 @@ That is one attention head. Real models run many in parallel and add the results
 | Dimension | How many numbers are in a vector (512 numbers = 512 dimensions). |
 | Matrix | A table of numbers that transforms vectors when multiplied with them. |
 | Projection | A transformation that maps a vector to another space, often a smaller one, keeping some information and dropping the rest. |
-| Query, key, value | Three different projections of each token's vector: what it looks for, what it offers, and what it hands over. |
+| Query, key, value | Three different self-attention projections of each token's vector: what it looks for, what it offers, and what it hands over. |
 | Softmax | A function that turns any list of scores into positive weights that sum to 1. |
 | Mask | A rule that blocks attention to some positions, such as future tokens. |
 | LM head | The final layer that turns the last token's vector into a score for every token in the vocabulary. |

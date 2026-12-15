@@ -1,5 +1,5 @@
 ---
-title: "Learning Notes on GenAI for Curious Beginners."
+title: "Learning Notes on GenAI, Evals, and Model Mechanics for Curious Beginners"
 # description: "Technical notes and explainers on GenAI for curious beginners."
 # description: "By Nisha Dileep"
 page-layout: full
@@ -16,6 +16,6 @@ listing:
   image-height: 130px
 ---
 
-Welcome! This is my notebook for learning GenAI from the ground up, written for curious beginners. I always try to start with intuition, pictures, and small worked examples before bringing in the maths, and I share the code behind each figure so you can run it, break it, and see how it works.
+Welcome! Here I share visual, worked-example guides to GenAI, LLM evaluation, and model mechanics for curious readers. I start with intuition, diagrams, and small concrete examples before introducing the maths, and include the code behind each figure so you can run it, break it, and see how it behaves.
 
 <!-- **Current series: Transformers, Geometrically.** An intuitive introduction to attention. Start with [Part 1](posts/attention-geometry-1/index.qmd), then continue to [Part 2](posts/attention-geometry-2/index.qmd). -->

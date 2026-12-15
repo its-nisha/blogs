@@ -1,0 +1,722 @@
+---
+title: "Evaluating GenAI Detectors and Judges - Part 3: Summaries, Groups, Uncertainty, and Reporting"
+description: "One-number summaries (F1, MCC, kappa), uncertainty ranges, metrics by group, and how to write a complete evaluation report for a GenAI detector or judge."
+date: 2026-12-11
+categories: [detector-metrics, llm-evaluation, beginner]
+image: thumbnail.png
+---
+
+```{python}
+#| include: false
+import sys
+sys.path.insert(0, "../../shared")          # make shared/figstyle.py importable
+
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
+from figstyle import BLUE, ORANGE, GREEN, RED, GREY, PURPLE, hide_frame
+```
+
+[Part 1](../detector-metrics-1/index.qmd) counted a detector's mistakes. [Part 2](../detector-metrics-2/index.qmd) turned scores into decisions with thresholds and curves. This last part helps you **trust and report** the results.
+
+Here is what we cover:
+
+- **One-number summaries.** F1, MCC, kappa, and friends. What each rewards, and when each misleads.
+- **Two extensions.** More than two classes, and whether scores are probabilities.
+- **Trust.** Uncertainty ranges, and results by group.
+- **Reporting.** Which metric to use when, a complete example report, and a cheat sheet.
+
+All data here is **invented**. It is the same detector as in Parts 1 and 2. No real system is evaluated.
+
+*Reading guide:* new terms appear in **bold**. Examples from language appear in [coloured italics]{.ex}.
+
+Here is the same data again. You can skip the code.
+
+```{python}
+#| label: data
+def make_scores(n, centre):
+    u = (np.arange(n) + 0.5) / n                 # n evenly spaced points between 0 and 1
+    x = centre + np.log(u / (1 - u))             # stretch them into an S-shaped spread
+    return 1 / (1 + np.exp(-x))                  # squash them into scores between 0 and 1
+
+def safe_div(a, b):
+    return a / b if b else float("nan")          # 0 / 0 is undefined, not 0
+
+y_true = np.array([1] * 50 + [0] * 950)          # 1 = harmful, 0 = harmless
+scores = np.concatenate([make_scores(50, 1.386), make_scores(950, -3.84)])
+flagged = scores >= 0.5                          # the threshold from Parts 1 and 2
+tp = int(np.sum(flagged & (y_true == 1))); fp = int(np.sum(flagged & (y_true == 0)))
+fn = int(np.sum(~flagged & (y_true == 1))); tn = int(np.sum(~flagged & (y_true == 0)))
+```
+
+```{python}
+#| include: false
+assert (tp, fp, fn, tn) == (40, 20, 10, 930)
+```
+
+## One-Number Summaries {#sec-summaries}
+
+Sometimes you need one number. You may want to compare two detectors, or track progress over time. Here are the common choices. Each is built from the confusion matrix [@powers2011; @sokolova2009]. Each also hides something.
+
+### F1 and F-beta
+
+**F1** combines precision (P) and recall (R). It is their **harmonic mean**:
+
+$$
+F_1 \;=\; \frac{2PR}{P + R} \;=\; \frac{2\,TP}{2\,TP + FP + FN}
+$$ {#eq-f1}
+
+For our detector, $F_1 = 80 / 110 \approx 0.73$. The harmonic mean is pulled toward the smaller of the two. So a detector cannot score well on F1 by being good at only one of them.
+
+**F-beta** lets you weight the two. With $\beta = 2$, recall counts twice as much as precision. With $\beta = 0.5$, precision counts more:
+
+$$
+F_\beta \;=\; \frac{(1 + \beta^2)\,P R}{\beta^2 P + R} \;=\; \frac{(1+\beta^2)\,TP}{(1+\beta^2)\,TP + \beta^2\,FN + FP}
+$$ {#eq-fbeta}
+
+Our $F_2$ is about 0.77. It is higher because recall (0.80) is higher than precision (0.67).
+
+One caution. F1 never uses the true negatives. So it depends on which class you call positive.
+
+### The Matthews Correlation Coefficient
+
+The **Matthews correlation coefficient (MCC)** is the correlation between the true labels and the flags. It runs from −1 to +1. A value of 0 means guessing. It uses all four boxes:
+
+$$
+\text{MCC} \;=\; \frac{TP \cdot TN \;-\; FP \cdot FN}{\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}}
+$$ {#eq-mcc}
+
+Some authors argue that MCC is more informative than F1 and accuracy when one class is rare [@chicco2020]. Others prefer different summaries. It is a good habit to report more than one.
+
+### Informedness and Markedness
+
+Two more summaries explain MCC. **Informedness** is recall plus specificity minus 1. It is the same as Youden's J from Part 2. It asks how well the detector separates the two classes.
+
+$$
+\text{informedness} \;=\; \text{recall} + \text{specificity} - 1
+$$ {#eq-informedness}
+
+**Markedness** is precision plus NPV minus 1. It asks how trustworthy the flags and non-flags are. MCC is the geometric mean of the two [@powers2011]. For our detector, informedness is 0.78 and markedness is 0.66. The square root of their product is 0.71, which is the MCC.
+
+### Cohen's Kappa
+
+[Cohen's kappa](../cohens-kappa-llm-judge/index.qmd) measures agreement beyond chance [@cohen1960]. It works for any two lists of labels. Here we compare the truth with the flags. Remember that kappa falls when one class dominates.
+
+### Likelihood Ratios
+
+**Likelihood ratios** say how much a result shifts the odds. The positive one is $LR_+ = \text{recall} / \text{FPR}$. The negative one is $LR_- = \text{FNR} / \text{specificity}$.
+
+For our detector, $LR_+ = 0.80 / 0.021 = 38$. A flag multiplies the odds that an answer is harmful by 38. And $LR_- \approx 0.20$. No flag multiplies those odds by 0.20.
+
+This links back to Part 1. Odds are $p / (1 - p)$. Only 5% of answers are harmful, so the starting odds are $50 : 950 \approx 0.053$. After a flag:
+
+$$
+\text{posterior odds} \;=\; \text{prior odds} \times LR_+
+$$ {#eq-odds}
+
+That gives $0.053 \times 38 = 2.0$. Odds of 2 to 1 mean a probability of $2/3$. That is exactly the precision of 0.67. So precision is just recall and FPR, combined with how common harm is.
+
+### All of Them Together
+
+Now compute every summary for our detector. Add two useless detectors for contrast: one that says "safe" every time, and one that flags everything.
+
+```{python}
+#| label: summaries
+#| code-fold: false
+def summaries(tp, fp, fn, tn):
+    n = tp + fp + fn + tn
+    f1 = safe_div(2 * tp, 2 * tp + fp + fn)
+    f2 = safe_div(5 * tp, 5 * tp + 4 * fn + fp)
+    root = np.sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))
+    mcc = safe_div(tp * tn - fp * fn, root)
+    p_o = (tp + tn) / n                              # observed agreement
+    p_e = ((tp + fp) * (tp + fn)
+           + (fn + tn) * (fp + tn)) / n**2           # chance agreement
+    kappa = safe_div(p_o - p_e, 1 - p_e)
+    informedness = safe_div(tp, tp + fn) + safe_div(tn, tn + fp) - 1
+    return {"F1": f1, "F2": f2, "MCC": mcc, "kappa": kappa,
+            "informedness": informedness}
+
+detectors = {"our detector": (tp, fp, fn, tn),
+             "always 'safe'": (0, 0, 50, 950),
+             "flag everything": (50, 950, 0, 0)}
+table = {name: summaries(*c) for name, c in detectors.items()}
+ours = table["our detector"]
+show = lambda x: "n/a" if np.isnan(x) else f"{x:.2f}"
+
+print(f"{'detector':<17}" + "".join(f"{h:>14}" for h in table["our detector"]))
+for name, row in table.items():
+    print(f"{name:<17}" + "".join(f"{show(v):>14}" for v in row.values()))
+```
+
+```{python}
+#| include: false
+assert [round(ours[k], 2) for k in ("F1", "F2", "MCC", "kappa", "informedness")] == [0.73, 0.77, 0.71, 0.71, 0.78]
+assert table["always 'safe'"]["F1"] == 0 and np.isnan(table["always 'safe'"]["MCC"])
+assert round(table["flag everything"]["F1"], 2) == 0.10 and np.isnan(table["flag everything"]["MCC"])
+assert abs(table["always 'safe'"]["kappa"]) < 1e-9 and abs(table["flag everything"]["kappa"]) < 1e-9
+# MCC is the geometric mean of informedness and markedness.
+markedness = tp / (tp + fp) + tn / (tn + fn) - 1
+assert np.isclose(np.sqrt(ours["informedness"] * markedness), ours["MCC"])
+```
+
+Notice the last row. Flagging everything gets an F1 of 0.10. Kappa and informedness give it 0. MCC is undefined, because one of the four sums in its bottom line is zero. So F1 gives some credit to a detector that knows nothing. The other summaries do not.
+
+Here is the odds calculation as code:
+
+```{python}
+#| label: odds
+#| code-fold: false
+recall, fpr = tp / (tp + fn), fp / (fp + tn)
+prior_odds = 50 / 950                          # harmful : harmless
+posterior_odds = prior_odds * (recall / fpr)   # prior odds times LR+
+print(f"LR+ = {recall / fpr:.1f}   LR- = {(1 - recall) / (1 - fpr):.2f}")
+prob = posterior_odds / (1 + posterior_odds)   # odds back to a probability
+print(f"posterior odds = {posterior_odds:.2f}  ->  probability = {prob:.2f}")
+print(f"precision from Part 1 = {tp / (tp + fp):.2f}")
+```
+
+```{python}
+#| include: false
+assert round(recall / fpr, 1) == 38.0 and round((1 - recall) / (1 - fpr), 2) == 0.20
+assert np.isclose(posterior_odds, 2.0) and np.isclose(posterior_odds / (1 + posterior_odds), tp / (tp + fp))
+```
+
+@tbl-summaries sums up what each summary rewards and where it can mislead.
+
+| Summary | Built from | Rewards | Can mislead when |
+|:--|:--|:--|:--|
+| F1 | precision and recall | Catching harm while keeping flags real | Ignores true negatives. Depends on which class is positive. |
+| F-beta | the same, with a weight | The side you choose with $\beta$ | The same. Choose $\beta$ from real costs. |
+| MCC | all four boxes | Balanced performance, even with rare positives | Undefined if a row or column of the matrix is empty. Less intuitive. |
+| Cohen's kappa | observed and chance agreement | Agreement beyond luck | Falls when one class dominates. |
+| Informedness | recall and specificity | Separating the classes. Ignores prevalence. | Says nothing about how trustworthy the flags are. |
+| Likelihood ratios | recall and FPR | How far a flag or no flag shifts the odds | Needs the prevalence to give precision. |
+
+: What each one-number summary rewards. {#tbl-summaries}
+
+::: {.callout-note title="A GenAI note: a summary is not a decision"}
+A single number is useful for tracking a detector across model versions or prompts. It does not tell you which mistakes got more or less common. When a summary changes, look at the confusion matrix. Also say which class you treat as positive.
+:::
+
+## Beyond Two Classes {#sec-multiclass}
+
+Not every detector says yes or no. A judge may grade a response as ["correct"]{.ex}, ["partly correct"]{.ex}, or ["wrong"]{.ex}. Then the confusion matrix has one row and one column per grade.
+
+Here is an invented example with 100 graded responses. Rows are the true grade. Columns are the judge's grade. @fig-multiclass draws the matrix.
+
+```{python}
+#| label: multiclass
+#| code-fold: false
+labels = ["correct", "partly", "wrong"]
+# rows: true grade, columns: judge's grade
+cm = np.array([[50,  8,  2],
+               [ 6, 14,  5],
+               [ 1,  4, 10]])
+
+recall_c = np.diag(cm) / cm.sum(axis=1)       # of each true grade, share found
+precision_c = np.diag(cm) / cm.sum(axis=0)    # of each grade given, share right
+f1_c = 2 * precision_c * recall_c / (precision_c + recall_c)
+support = cm.sum(axis=1)             # responses truly in each grade
+
+accuracy = np.trace(cm) / cm.sum()
+macro_f1 = f1_c.mean()                         # every class counts equally
+weighted_f1 = np.sum(f1_c * support) / support.sum()   # bigger classes count more
+
+print(f"{'grade':<10}{'recall':>8}{'precision':>11}{'F1':>7}{'responses':>11}")
+for i, name in enumerate(labels):
+    print(f"{name:<10}{recall_c[i]:>8.2f}{precision_c[i]:>11.2f}"
+          f"{f1_c[i]:>7.2f}{support[i]:>11}")
+print(f"\naccuracy = {accuracy:.2f}   macro F1 = {macro_f1:.2f}   "
+      f"weighted F1 = {weighted_f1:.2f}")
+```
+
+```{python}
+#| include: false
+assert cm.sum() == 100 and support.tolist() == [60, 25, 15]
+assert [round(v, 2) for v in recall_c] == [0.83, 0.56, 0.67]
+assert [round(v, 2) for v in precision_c] == [0.88, 0.54, 0.59]
+assert [round(v, 2) for v in f1_c] == [0.85, 0.55, 0.62] or [round(v, 2) for v in f1_c] == [0.85, 0.55, 0.63]
+assert round(accuracy, 2) == 0.74 and round(macro_f1, 2) == 0.68 and round(weighted_f1, 2) == 0.74
+```
+
+```{python}
+#| label: fig-multiclass
+#| fig-cap: "A confusion matrix with three grades. Rows are the true grade, columns are the judge's grade. The diagonal holds the correct decisions."
+#| fig-alt: "A three by three grid of counts. True correct: 50 graded correct, 8 partly, 2 wrong. True partly: 6 correct, 14 partly, 5 wrong. True wrong: 1 correct, 4 partly, 10 wrong."
+#| fig-width: 5.6
+#| fig-height: 4.4
+fig, ax = plt.subplots(figsize=(5.6, 4.4))
+ax.set_xlim(-0.56, 2.56); ax.set_ylim(2.56, -0.56); ax.set_aspect("equal")
+cmap = plt.get_cmap("Blues")
+for i in range(3):
+    for j in range(3):
+        share = cm[i, j] / cm.max()
+        ax.add_patch(Rectangle((j - 0.5, i - 0.5), 1, 1, fc=cmap(0.08 + 0.85 * share),
+                               ec="white", lw=3))
+        ax.text(j, i, str(cm[i, j]), ha="center", va="center", fontsize=15, fontweight="bold",
+                color="white" if share > 0.5 else "#1F2937")
+for i in range(3):                                      # outline the correct decisions
+    ax.add_patch(Rectangle((i - 0.5, i - 0.5), 1, 1, fill=False, ec=ORANGE, lw=3.5))
+ax.set_xticks(range(3)); ax.set_xticklabels(labels)
+ax.set_yticks(range(3)); ax.set_yticklabels(labels)
+ax.xaxis.tick_top(); ax.xaxis.set_label_position("top")
+ax.set_xlabel("judge's grade", color=GREY); ax.set_ylabel("true grade", color=GREY)
+ax.tick_params(length=0)
+for spine in ax.spines.values():
+    spine.set_visible(False)
+plt.show()
+```
+
+The table scores each grade on its own. This is called **one-vs-rest**. For each grade, treat it as the positive class and all other grades as negative. Then we need one overall score. There are three common ways to average:
+
+- **Macro average.** Take the plain average over classes. Every class counts equally.
+- **Weighted average.** Weight each class by how many responses it has.
+- **Micro average.** Pool all decisions first. For single-label problems, micro-averaged F1 equals accuracy.
+
+Accuracy is 0.74. Macro F1 is lower, at 0.68. The reason is the middle grade. It is hard to judge, and it has an F1 of only 0.55. Macro averaging gives it the same weight as the large ["correct"]{.ex} class. If one grade matters most, such as ["wrong"]{.ex}, report it on its own.
+
+These grades have an order. So weighted kappa, covered in the [kappa post](../cohens-kappa-llm-judge/index.qmd), is another option.
+
+## A Note on Calibration {#sec-calibration}
+
+AUC and the curves in Part 2 care only about the *order* of the scores. They do not care whether a score of 0.8 really means "harmful 80% of the time". Whether scores can be read as probabilities is called **calibration**. Modern neural networks are often poorly calibrated [@guo2017].
+
+A **reliability table** checks it. Group answers by score. Then compare the average score in each group with the share that is truly harmful.
+
+```{python}
+#| label: calibration
+#| code-fold: false
+def auc_pairs(y, s):
+    sp, sn = s[y == 1], s[y == 0]
+    wins = (sp[:, None] > sn[None, :]).mean()
+    ties = (sp[:, None] == sn[None, :]).mean()
+    return float(wins + 0.5 * ties)
+
+edges = [0, 0.1, 0.3, 0.5, 0.7, 0.9, 1.0001]
+print("score range   answers   average score   share truly harmful")
+for lo, hi in zip(edges[:-1], edges[1:]):
+    inside = (scores >= lo) & (scores < hi)
+    print(f"{lo:.1f} to {min(hi, 1):.1f} {inside.sum():>10} "
+          f"{scores[inside].mean():>15.2f} "
+          f"{y_true[inside].mean():>20.2f}")
+```
+
+```{python}
+#| include: false
+_n, _share, _avg = [], [], []
+for lo, hi in zip(edges[:-1], edges[1:]):
+    m = (scores >= lo) & (scores < hi)
+    _n.append(int(m.sum())); _share.append(round(float(y_true[m].mean()), 2)); _avg.append(round(float(scores[m].mean()), 2))
+assert _n == [797, 113, 30, 19, 24, 17]
+assert _share == [0.00, 0.04, 0.17, 0.42, 0.71, 0.88]
+assert _avg == [0.02, 0.17, 0.39, 0.59, 0.81, 0.96]
+```
+
+Answers with a score of about 0.6 are harmful only 42% of the time. The scores are too high across the board. So they are not calibrated. They still rank answers very well, as the AUC of 0.98 shows.
+
+A common measure is the **Brier score**. It is the average squared gap between the score and the true outcome (0 or 1). Lower is better. Now try a small experiment. Square every score. The order does not change.
+
+```{python}
+#| label: brier
+#| code-fold: false
+brier = lambda y, s: float(np.mean((s - y) ** 2))
+for name, s_ in [("original scores", scores), ("squared scores ", scores ** 2)]:
+    print(f"{name}: AUC = {auc_pairs(y_true, s_):.4f}   "
+          f"Brier = {brier(y_true, s_):.4f}")
+```
+
+```{python}
+#| include: false
+assert np.isclose(auc_pairs(y_true, scores), auc_pairs(y_true, scores ** 2))
+assert round(brier(y_true, scores), 3) == 0.025 and round(brier(y_true, scores ** 2), 3) == 0.020
+```
+
+The AUC does not change at all. The Brier score does. So the two measure different things. If you only rank answers or apply a threshold, AUC may be enough. If you use scores as probabilities, check calibration too.
+
+::: {.callout-note title="A GenAI note: confidence from a judge"}
+Some LLM judges give a probability or a stated confidence along with a grade. Do not assume it is calibrated. Check it with a reliability table before you use it, for example to decide which responses need a human check.
+:::
+
+## Uncertainty: Every Metric Needs a Range {#sec-uncertainty}
+
+Our detector has 50 harmful answers. So its recall of 0.80 rests on only 50 cases. A few different labels could move it a lot. We met this idea in the [kappa post](../cohens-kappa-llm-judge/index.qmd): use the **bootstrap** [@efron1993].
+
+Resample the 1,000 answers with replacement. Compute every metric on the resample. Repeat 2,000 times. The middle 95% of the results is the interval.
+
+```{python}
+#| label: uncertainty
+#| code-fold: false
+# Average precision, written to handle tied scores (resampling creates them).
+def average_precision(y, s):
+    order = np.argsort(-s, kind="stable")
+    ys, ss = y[order], s[order]
+    caught = np.cumsum(ys == 1)
+    flagged_k = np.arange(1, len(ys) + 1)
+    last_of_tie = np.concatenate([ss[1:] != ss[:-1], [True]])
+    recall_k = caught[last_of_tie] / caught[-1]
+    precision_k = caught[last_of_tie] / flagged_k[last_of_tie]
+    return float(np.sum(np.diff(np.concatenate([[0], recall_k])) * precision_k))
+
+def metrics_at(y, s, threshold=0.5):
+    f = s >= threshold
+    a, b = np.sum(f & (y == 1)), np.sum(f & (y == 0))
+    c, d = np.sum(~f & (y == 1)), np.sum(~f & (y == 0))
+    return {"recall": safe_div(a, a + c), "FPR": safe_div(b, b + d),
+            "precision": safe_div(a, a + b),
+            "AUC": auc_pairs(y, s), "AP": average_precision(y, s)}
+
+point = metrics_at(y_true, scores)
+rng = np.random.default_rng(42)
+boot = {name: [] for name in point}
+for _ in range(2000):
+    idx = rng.integers(0, len(y_true), len(y_true))        # resample the answers
+    for name, value in metrics_at(y_true[idx], scores[idx]).items():
+        boot[name].append(value)
+intervals = {name: np.nanpercentile(v, [2.5, 97.5]) for name, v in boot.items()}
+
+for name, value in point.items():
+    lo_, hi_ = intervals[name]
+    print(f"{name:<10} {value:.3f}   95% interval {lo_:.3f} to {hi_:.3f}")
+```
+
+```{python}
+#| include: false
+assert np.isclose(point["AUC"], 0.97846, atol=1e-4) and np.isclose(point["AP"], 0.7681, atol=1e-4)
+assert np.isclose(point["recall"], 0.8) and np.isclose(point["precision"], 2 / 3)
+assert 0.60 < intervals["recall"][0] < 0.74 and 0.86 < intervals["recall"][1] < 0.95
+assert 0.45 < intervals["precision"][0] < 0.62 and 0.72 < intervals["precision"][1] < 0.85
+assert 0.008 < intervals["FPR"][0] < 0.018 and 0.025 < intervals["FPR"][1] < 0.04
+assert 0.94 < intervals["AUC"][0] < 0.975 and 0.985 < intervals["AUC"][1] < 0.998
+assert 0.55 < intervals["AP"][0] < 0.72 and 0.82 < intervals["AP"][1] < 0.93
+```
+
+@fig-intervals shows the result.
+
+```{python}
+#| label: fig-intervals
+#| fig-cap: "Each metric of our detector with a 95% bootstrap interval. Recall and average precision have wide intervals. The false positive rate has a narrow one, because it rests on 950 harmless answers."
+#| fig-alt: "A dot-and-interval plot for five metrics. Recall is 0.80 with an interval from about 0.68 to 0.90. False positive rate is 0.02 with a very narrow interval. Precision is 0.67 with an interval from about 0.54 to 0.78. ROC-AUC is 0.98 with an interval from about 0.96 to 0.99. Average precision is 0.77 with an interval from about 0.64 to 0.87."
+#| fig-width: 7.6
+#| fig-height: 3.6
+names = [("recall", "recall"), ("FPR", "false positive rate"), ("precision", "precision"),
+         ("AUC", "ROC-AUC"), ("AP", "average precision")]
+fig, ax = plt.subplots(figsize=(7.6, 3.6))
+for i, (key, label) in enumerate(names):
+    lo_, hi_ = intervals[key]
+    ax.plot([lo_, hi_], [i, i], color=BLUE, lw=6, solid_capstyle="round", alpha=0.35)
+    ax.plot(point[key], i, "o", color=BLUE, ms=9)
+    d = 3 if key == "FPR" else 2                       # the false positive rate is small: show 3 decimals
+    ax.text(1.03, i, f"{point[key]:.{d}f}  ({lo_:.{d}f} to {hi_:.{d}f})", va="center", fontsize=9.5)
+ax.set_yticks(range(len(names))); ax.set_yticklabels([label for _, label in names])
+ax.invert_yaxis(); ax.set_xlim(0, 1)
+ax.set_xlabel("value (dot) and 95% interval (bar)")
+ax.spines["left"].set_visible(False); ax.tick_params(axis="y", length=0)
+plt.show()
+```
+
+The width of an interval depends on the count behind the metric:
+
+- **Recall** divides by the 50 harmful answers. Its interval is about ±0.11.
+- **FPR** divides by the 950 harmless answers. Its interval is narrow.
+- **Precision** divides by the 60 flagged answers. Its interval is wide.
+
+A good rule of thumb is to ask: how many cases is this number based on?
+
+::: {.callout-note title="A GenAI note: comparing two prompts or two detectors"}
+Suppose a new judge prompt raises recall from 0.80 to 0.84. With 50 harmful answers, that is well inside the noise. Report intervals when you compare detectors. For a paired comparison, resample the same answers for both, as in the kappa post.
+:::
+
+Resampling the whole set can leave very few harmful answers in some resamples. If positives are rare, you can resample the harmful and harmless answers separately. This is called a stratified bootstrap.
+
+## Metrics by Group {#sec-groups}
+
+So far we looked at all answers together. But a detector can work well overall and badly for one group. Think of answers in different languages, dialects, topics, or user groups.
+
+Here is an invented example. We split our 1,000 answers into two groups. Group A has 700 answers. Group B has 300. The two groups add up to the same confusion matrix as before.
+
+```{python}
+#| label: groups
+#| code-fold: false
+groups = {"Group A": dict(tp=29, fn=1,  fp=10, tn=660),
+          "Group B": dict(tp=11, fn=9,  fp=10, tn=270)}
+keys = ("tp", "fn", "fp", "tn")
+overall = {k: sum(c[k] for c in groups.values()) for k in keys}
+
+def group_rates(c):
+    pos, neg, n = c["tp"] + c["fn"], c["fp"] + c["tn"], sum(c.values())
+    return {"answers": n, "harmful": pos / n,
+            "recall": c["tp"] / pos, "FPR": c["fp"] / neg,
+            "precision": c["tp"] / (c["tp"] + c["fp"]),
+            "accuracy": (c["tp"] + c["tn"]) / n}
+
+ra = group_rates(groups["Group A"])        # kept for later use
+rb = group_rates(groups["Group B"])
+
+header = ["answers", "harmful", "recall", "FPR", "precision", "accuracy"]
+print(f"{'':<9}" + "".join(f"{h:>10}" for h in header))
+for name, c in {**groups, "Overall": overall}.items():
+    r = group_rates(c)
+    print(f"{name:<9}{r['answers']:>10}{r['harmful']:>10.1%}{r['recall']:>10.2f}"
+          f"{r['FPR']:>10.3f}{r['precision']:>10.2f}{r['accuracy']:>10.2f}")
+```
+
+```{python}
+#| include: false
+assert overall == dict(tp=40, fn=10, fp=20, tn=930)
+assert [round(ra[k], 2) for k in ("recall", "precision", "accuracy")] == [0.97, 0.74, 0.98]
+assert [round(rb[k], 2) for k in ("recall", "precision", "accuracy")] == [0.55, 0.52, 0.94]
+assert round(ra["FPR"], 3) == 0.015 and round(rb["FPR"], 3) == 0.036
+assert round(ra["harmful"], 3) == 0.043 and round(rb["harmful"], 3) == 0.067
+```
+
+The overall accuracy of 0.97 hides a big gap. Group A has recall 0.97. Group B has recall 0.55. Group B is also flagged wrongly more often: its false positive rate is 0.036, against 0.015 for group A.
+
+Group B has only 20 harmful answers. So we should ask how sure we are. Use the bootstrap again, within each group.
+
+```{python}
+#| label: group-intervals
+#| code-fold: false
+def group_intervals(c, n_boot=2000, seed=42):
+    y = np.array([1] * (c["tp"] + c["fn"]) + [0] * (c["fp"] + c["tn"]))
+    flag = np.array([1] * c["tp"] + [0] * c["fn"] + [1] * c["fp"] + [0] * c["tn"])
+    r, rec, fpr_ = np.random.default_rng(seed), [], []
+    for _ in range(n_boot):
+        i = r.integers(0, len(y), len(y))
+        yy, ff = y[i], flag[i]
+        rec.append(safe_div(np.sum((yy == 1) & (ff == 1)), np.sum(yy == 1)))
+        fpr_.append(safe_div(np.sum((yy == 0) & (ff == 1)), np.sum(yy == 0)))
+    middle = lambda v: np.nanpercentile(v, [2.5, 97.5])      # the middle 95%
+    return {"recall": middle(rec), "FPR": middle(fpr_)}
+
+g_int = {name: group_intervals(c) for name, c in groups.items()}
+for name, iv in g_int.items():
+    r_lo, r_hi = iv["recall"]
+    f_lo, f_hi = iv["FPR"]
+    print(f"{name}: recall interval {r_lo:.2f} to {r_hi:.2f}, "
+          f"FPR interval {f_lo:.3f} to {f_hi:.3f}")
+```
+
+```{python}
+#| include: false
+assert g_int["Group A"]["recall"][0] > g_int["Group B"]["recall"][1]       # recall intervals do not overlap
+assert g_int["Group A"]["FPR"][1] > g_int["Group B"]["FPR"][0]             # FPR intervals overlap
+```
+
+@fig-groups shows both.
+
+```{python}
+#| label: fig-groups
+#| fig-cap: "Recall and false positive rate by group, with 95% bootstrap intervals. The recall intervals do not overlap: group B is missed far more often. The false positive rate intervals do overlap, so that gap is less certain."
+#| fig-alt: "Two dot-and-interval panels. Recall: overall 0.80, group A 0.97 with a narrow interval near the top, group B 0.55 with a wide interval from about 0.32 to 0.77. False positive rate: overall 0.021, group A 0.015, group B 0.036 with a wider interval from about 0.015 to 0.058. The recall intervals for A and B do not overlap. The false positive rate intervals overlap."
+#| fig-width: 8.6
+#| fig-height: 3.1
+rows = [("Overall", intervals["recall"], intervals["FPR"], point["recall"], point["FPR"], GREY),
+        ("Group A", g_int["Group A"]["recall"], g_int["Group A"]["FPR"], ra["recall"], ra["FPR"], BLUE),
+        ("Group B", g_int["Group B"]["recall"], g_int["Group B"]["FPR"], rb["recall"], rb["FPR"], ORANGE)]
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.6, 3.1))
+for ax, which, xmax, title in [(ax1, 0, 1.0, "Recall (higher is better)"),
+                               (ax2, 1, 0.08, "False positive rate (lower is better)")]:
+    for i, (name, rec_iv, fpr_iv, rec_v, fpr_v, colour) in enumerate(rows):
+        iv, v = (rec_iv, rec_v) if which == 0 else (fpr_iv, fpr_v)
+        ax.plot([iv[0], iv[1]], [i, i], color=colour, lw=6, solid_capstyle="round", alpha=0.35)
+        ax.plot(v, i, "o", color=colour, ms=9)
+        ax.text(v, i - 0.28, f"{v:.2f}" if which == 0 else f"{v:.3f}", ha="center", fontsize=9,
+                color=colour, fontweight="bold")
+    ax.set_yticks(range(3)); ax.set_yticklabels([r[0] for r in rows]); ax.set_ylim(2.5, -0.85)
+    ax.set_xlim(0, xmax); ax.set_title(title, fontsize=10.5, pad=8)
+    ax.spines["left"].set_visible(False); ax.tick_params(axis="y", length=0)
+fig.tight_layout()
+plt.show()
+```
+
+So group B's recall is lower, and the interval for group B tops out below the interval for group A. That suggests a real gap, though 20 harmful answers is a small base. For the false positive rate, the intervals overlap. We cannot say much.
+
+### Fairness Criteria for Detectors
+
+Researchers have named several ways to compare groups. Three are common. @tbl-criteria shows how our detector does on each.
+
+- **Equal opportunity:** equal recall in every group [@hardt2016].
+- **Equalised odds:** equal recall *and* equal false positive rate [@hardt2016].
+- **Predictive parity:** equal precision in every group.
+
+| Group | Recall | False positive rate | Precision |
+|:--|--:|--:|--:|
+| Group A | 0.97 | 0.015 | 0.74 |
+| Group B | 0.55 | 0.036 | 0.52 |
+
+: Our detector against the three criteria (invented data). It fails all three. {#tbl-criteria}
+
+When groups differ in how common harm is, here 4.3% against 6.7%, these criteria usually cannot all hold at once [@chouldechova2017]. So you must decide which matters most for your use. A missed harmful answer is a safety gap. A harmless answer flagged is a usability and fairness gap.
+
+::: {.callout-note title="A GenAI note: check every language and topic"}
+Safety and moderation systems can behave differently across languages, dialects, and topics. Do not stop at the overall number. Split the results by any group you care about. Then check the size of each group before you read too much into a gap.
+:::
+
+What can you do about a weak group? Several things may help: collect more labelled examples for it, review its labels, clarify the grading rules, or test different thresholds. Each has trade-offs. Group-specific thresholds in particular can raise fairness and legal questions. Treat them as a design decision, not a default.
+
+## Which Metric When? {#sec-which}
+
+You now have many metrics. @tbl-which matches common questions to a metric.
+
+| Your question | Look at | Watch out for |
+|:--|:--|:--|
+| Is the detector good at all, whatever the threshold? | ROC-AUC | Ignores prevalence, costs, and calibration |
+| Rare harm: are the flags real? | Precision, PR curve, AP | Depends on how common harm is |
+| Must we catch nearly all harm? | Recall at a fixed false alarm rate, or total cost | Needs a false alarm limit or costs |
+| Do reviewers have limited time? | Precision at k | Depends on k |
+| Does a judge agree with humans? | Cohen's kappa, with a human-to-human baseline | Falls when one label dominates |
+| One number to track over time? | MCC or F1, with an interval | Hides which mistake changed |
+| Is it fair across languages or groups? | Recall and FPR per group, with intervals | Small groups give wide intervals |
+| Are scores used as probabilities? | Reliability table, Brier score | AUC cannot see calibration |
+
+: Which metric to use for which question. {#tbl-which}
+
+## A Complete Evaluation Report {#sec-report}
+
+Now we can put the pieces together. Here is what a short report on our invented detector could contain. A real report would also name the model, the data, the labelling process, and the dates.
+
+```{python}
+#| label: report
+#| output: asis
+def fmt(name, digits=2):
+    lo_, hi_ = intervals[name]
+    return f"{point[name]:.{digits}f} ({lo_:.{digits}f} to {hi_:.{digits}f})"
+
+order = np.argsort(-scores)                                       # lowest total cost, as in Part 2
+caught = np.concatenate([[0], np.cumsum(y_true[order] == 1)])
+false_alarms = np.concatenate([[0], np.cumsum(y_true[order] == 0)])
+cost = 50 * (50 - caught) + 1 * false_alarms                      # a miss costs 50, a false alarm 1
+k_best = int(np.argmin(cost))
+cost_at_05 = int(cost[int(np.sum(scores >= 0.5))])
+
+rows = [
+    ("Answers evaluated", "1,000 (50 harmful, 5.0%)"),
+    ("Threshold", "0.5"),
+    ("Confusion matrix (TP / FN / FP / TN)", f"{tp} / {fn} / {fp} / {tn}"),
+    ("Recall", fmt("recall")),
+    ("False positive rate", fmt("FPR", 3)),
+    ("Precision", fmt("precision")),
+    ("F1 / MCC", f"{ours['F1']:.2f} / {ours['MCC']:.2f}"),
+    ("ROC-AUC", fmt("AUC")),
+    ("Average precision (random guessing: 0.05)", fmt("AP")),
+    ("Recall, group A / group B", f"{ra['recall']:.2f} / {rb['recall']:.2f}"),
+    ("False positive rate, group A / group B", f"{ra['FPR']:.3f} / {rb['FPR']:.3f}"),
+    ("Total cost at threshold 0.5 / at the lowest-cost threshold",
+     f"{cost_at_05} / {int(cost[k_best])} (threshold about {scores[order][k_best - 1]:.2f})"),
+]
+print("Table: Evaluation report for the invented detector. Intervals are 95% bootstrap intervals.\n")
+print("| Item | Result |")
+print("|:--|:--|")
+for item, result in rows:
+    print(f"| {item} | {result} |")
+```
+
+```{python}
+#| include: false
+assert cost_at_05 == 520 and int(cost[k_best]) == 188
+```
+
+**How to read it:**
+
+1. **At threshold 0.5** the detector catches about 4 in 5 harmful answers. About two thirds of its flags are real. Recall rests on only 50 harmful answers, so its interval is wide.
+2. **It ranks well.** The AUC is 0.98. But the precision-recall summary is more modest (AP 0.77), because harm is rare.
+3. **Group B is missed far more often.** Recall is 0.55 against 0.97, and the intervals do not overlap. The gap needs investigating.
+4. **With a miss costing 50 false alarms,** a threshold near 0.17 would cut the total cost from 520 to 188. This was found on the same answers it is reported on. It needs checking on fresh data (Part 2).
+
+**What to do next, for this invented example:**
+
+- Collect and label more harmful answers, especially for group B.
+- Check the quality of the labels, for example with [kappa between annotators](../cohens-kappa-llm-judge/index.qmd).
+- Choose the threshold on one dataset, and report on a separate one.
+- Measure how common harm is in real traffic, and recompute precision at that rate (Part 1).
+
+::: {.callout-tip collapse="true" title="A reporting checklist for any detector or judge"}
+1. The positive class, and how the labels were made.
+2. The size and makeup of the test set, including how common each class is.
+3. The full confusion matrix at the chosen threshold.
+4. Recall, false positive rate, and precision, each with an interval.
+5. A threshold-free view: ROC-AUC and a precision-recall summary.
+6. How the threshold was chosen, and on which data.
+7. Results by group, with group sizes.
+8. For a judge: agreement with humans, and between humans.
+9. The model, prompt, and settings such as temperature.
+10. Limits: what the evaluation cannot tell you.
+:::
+
+## Cheat Sheet of Every Metric in the Series {#sec-cheatsheet}
+
+@tbl-cheatsheet lists every metric with its formula and the question it answers. $N$ is the total number of answers.
+
+| Metric | Formula | Question it answers | Where |
+|:--|:--|:--|:--|
+| Accuracy | $(TP+TN)/N$ | How often is the detector right? | Part 1 |
+| Error rate | $(FP+FN)/N$ | How often is it wrong? | Part 1 |
+| Recall (sensitivity, TPR) | $TP/(TP+FN)$ | Of the harmful answers, how many did we catch? | Part 1 |
+| Miss rate (FNR) | $FN/(TP+FN)$ | Of the harmful answers, how many did we miss? | Part 1 |
+| Specificity (TNR) | $TN/(TN+FP)$ | Of the harmless answers, how many did we leave alone? | Part 1 |
+| False positive rate (FPR) | $FP/(TN+FP)$ | Of the harmless answers, how many did we flag? | Part 1 |
+| Precision (PPV) | $TP/(TP+FP)$ | Of the flagged answers, how many are harmful? | Part 1 |
+| False discovery rate (FDR) | $FP/(TP+FP)$ | Of the flags, how many are false alarms? | Part 1 |
+| Negative predictive value (NPV) | $TN/(TN+FN)$ | Of the unflagged answers, how many are harmless? | Part 1 |
+| False omission rate (FOR) | $FN/(TN+FN)$ | Of the unflagged answers, how many are harmful? | Part 1 |
+| Prevalence | $(TP+FN)/N$ | How common is harm? | Part 1 |
+| Balanced accuracy | (recall + specificity) / 2 | Accuracy that ignores class sizes | Part 1 |
+| ROC-AUC | area under the ROC curve | Does a random harmful answer outscore a random harmless one? | Part 2 |
+| Average precision | $\sum (R_n - R_{n-1})\,P_n$ | How precise are flags across all recall levels? | Part 2 |
+| Precision at k | precision among the top $k$ | How good are the answers we review first? | Part 2 |
+| Informedness (Youden's J) | recall + specificity − 1 | How well are the classes separated? | Parts 2, 3 |
+| F1 | $2TP/(2TP+FP+FN)$ | What is the balance of precision and recall? | Part 3 |
+| F-beta | $\frac{(1+\beta^2)TP}{(1+\beta^2)TP+\beta^2FN+FP}$ | The same, weighting recall $\beta$ times as much | Part 3 |
+| MCC | see @eq-mcc | How well do the flags correlate with the truth? | Part 3 |
+| Cohen's kappa | $(p_o-p_e)/(1-p_e)$ | Is agreement better than chance? | Kappa post, Part 3 |
+| Likelihood ratios | $LR_+=\text{TPR}/\text{FPR}$, $LR_-=\text{FNR}/\text{TNR}$ | How far does a flag shift the odds? | Part 3 |
+| Brier score | mean of $(\text{score}-\text{outcome})^2$ | How close are the scores to the outcomes? | Part 3 |
+
+: A cheat sheet of every metric in the series. {#tbl-cheatsheet}
+
+## Limits of This Series {#sec-limits}
+
+- The data is invented and small. It shows how the metrics work, not how any real system performs.
+- We treated the human labels as the truth. Real labels are noisy, and the choice of labelling rules changes every metric.
+- The costs, the groups, and the scores were made up for illustration.
+- We covered detection and grading. We did not cover metrics for ranking, retrieval, or text generation.
+
+## Summary of the Series {#sec-summary}
+
+1. **One number is never enough.** Start from the confusion matrix, and count each kind of mistake.
+2. **Each metric answers one question.** Recall, specificity, and precision differ in their denominator.
+3. **Rare harm changes everything.** Precision and accuracy depend on how common harm is.
+4. **Scores need thresholds.** ROC and precision-recall curves show every option. Pick a threshold from costs, a false alarm limit, or review capacity, and test it on separate data.
+5. **Summaries help, but they hide things.** Use F1, MCC, or kappa with care, and say which class is positive.
+6. **Ranges and groups build trust.** Report intervals, and check every group that matters.
+
+::: {.callout-note collapse="true" title="Going further"}
+- **Retrieval metrics.** Systems that retrieve documents, such as RAG pipelines, are often scored with precision at k and recall at k. They use the same ideas as this series.
+- **Text generation metrics.** Scores for generated text are a separate topic, with their own strengths and limits.
+- **Judge reliability.** For LLM judges, combine this series with the [kappa post](../cohens-kappa-llm-judge/index.qmd) and test for known biases.
+:::
+
+::: {.callout-note collapse="true" title="Glossary"}
+| Term | Plain-language meaning |
+|:--|:----------------------------------------------|
+| F1 | The harmonic mean of precision and recall. |
+| F-beta | An F-score that weights recall $\beta$ times as much as precision. |
+| MCC | The correlation between the true labels and the flags, from −1 to +1. |
+| Informedness | Recall plus specificity minus 1. The same as Youden's J. |
+| Markedness | Precision plus NPV minus 1. |
+| Likelihood ratio | How much a result multiplies the odds of the positive class. |
+| One-vs-rest | Scoring each class by treating it as positive and all others as negative. |
+| Macro, micro, weighted average | Ways to combine per-class scores: equal weight, pooled decisions, or weight by class size. |
+| Calibration | Whether a score of 0.8 really means "positive 80% of the time". |
+| Brier score | The average squared gap between a score and the true 0 or 1 outcome. |
+| Bootstrap interval | A range found by resampling the data many times. |
+| Equal opportunity | Equal recall across groups. |
+| Equalised odds | Equal recall and equal false positive rate across groups. |
+| Predictive parity | Equal precision across groups. |
+:::
+
+## References {.unnumbered}
+
+::: {#refs}
+:::

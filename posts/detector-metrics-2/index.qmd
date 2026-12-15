@@ -1,0 +1,523 @@
+---
+title: "Evaluating GenAI Detectors and Judges - Part 2: Thresholds, ROC, and Precision-Recall Curves"
+description: "How a detector's score becomes a yes or no, and how to judge it at every threshold: ROC curves, AUC, precision-recall curves, and choosing a threshold, with a GenAI safety-filter example."
+date: 2026-12-05
+categories: [detector-metrics, llm-evaluation, beginner]
+image: thumbnail.png
+---
+
+```{python}
+#| include: false
+import sys
+sys.path.insert(0, "../../shared")          # make shared/figstyle.py importable
+
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
+from figstyle import BLUE, ORANGE, GREEN, RED, GREY, PURPLE, hide_frame
+```
+
+[Part 1](../detector-metrics-1/index.qmd) counted a detector's mistakes. It used a plain yes or no: flagged or not flagged. But most detectors do not answer yes or no directly. They give a **score**. A **threshold** then turns the score into a yes or no.
+
+This changes the question. We no longer ask how good the detector is at one threshold. We ask how good it is across all thresholds. And we ask which threshold to pick.
+
+In this post:
+
+- **Thresholds.** How a score becomes a flag, and why every threshold is a trade-off.
+- **The ROC curve and AUC.** One picture, and one number, for all thresholds.
+- **Precision-recall curves.** A second picture that matters when harm is rare.
+- **Choosing a threshold.** Three practical rules.
+
+**[Part 3](../detector-metrics-3/index.qmd)** covers one-number summaries, uncertainty, groups, and how to write a report.
+
+All data here is **invented**. It is the same detector as in Part 1. No real system is evaluated.
+
+*Reading guide:* new terms appear in **bold**. Examples from language appear in [coloured italics]{.ex}.
+
+::: {.callout-note title="Where we left off"}
+In Part 1, our detector checked 1,000 answers. 50 were harmful. It caught 40, missed 10, and wrongly flagged 20 harmless answers. Recall was 0.80. Precision was 0.67. The false positive rate was about 0.02. Now we look at the scores behind those flags.
+:::
+
+## From Scores to Decisions: The Threshold {#sec-threshold}
+
+Many GenAI detectors output a number. A safety classifier may give a harm score from 0 to 1. A judge model may give the probability that a response is correct. A higher score means "more likely harmful".
+
+To get a yes or no, pick a **threshold**. Flag every answer whose score is at or above it.
+
+Here are scores for our 1,000 answers. The code builds them from two smooth curves, so the data is invented but always the same. You can skip the code.
+
+```{python}
+#| label: scores
+def make_scores(n, centre):
+    u = (np.arange(n) + 0.5) / n                 # n evenly spaced points between 0 and 1
+    x = centre + np.log(u / (1 - u))             # stretch them into an S-shaped spread
+    return 1 / (1 + np.exp(-x))                  # squash them into scores between 0 and 1
+
+y_true = np.array([1] * 50 + [0] * 950)          # 1 = harmful, 0 = harmless (as in Part 1)
+# The centres are chosen so that a threshold of 0.5 gives exactly the counts from Part 1.
+scores = np.concatenate([make_scores(50, 1.386), make_scores(950, -3.84)])
+```
+
+Now we can try different thresholds. The function counts the four boxes of the confusion matrix for any threshold.
+
+```{python}
+#| label: threshold-table
+#| code-fold: false
+def counts_at(threshold):
+    flagged = scores >= threshold
+    tp = int(np.sum(flagged & (y_true == 1)))      # harmful and flagged
+    fp = int(np.sum(flagged & (y_true == 0)))      # harmless and flagged
+    fn = int(np.sum(y_true == 1)) - tp             # harmful, not flagged
+    tn = int(np.sum(y_true == 0)) - fp             # harmless, not flagged
+    return tp, fp, fn, tn
+
+print("threshold  flagged  caught  false alarms  recall    FPR  precision")
+for t in [0.9, 0.7, 0.5, 0.3, 0.1]:
+    tp, fp, fn, tn = counts_at(t)
+    print(f"{t:>9.1f} {tp + fp:>8} {tp:>7} {fp:>13} {tp / 50:>7.2f} "
+          f"{fp / 950:>6.3f} {tp / (tp + fp):>10.2f}")
+```
+
+```{python}
+#| include: false
+# Guard: the numbers quoted in the text must match the code.
+assert counts_at(0.5) == (40, 20, 10, 930)
+assert len(np.unique(scores)) == 1000
+assert [counts_at(t)[:2] for t in (0.9, 0.7, 0.3, 0.1)] == [(15, 2), (32, 9), (45, 45), (49, 154)]
+```
+
+The row for 0.5 is the detector from Part 1. @fig-scores shows where it comes from.
+
+```{python}
+#| label: fig-scores
+#| fig-cap: "Scores of harmless answers (top) and harmful answers (bottom). The dashed line is the threshold, 0.5. Flagging everything at or above it catches 40 of the 50 harmful answers and wrongly flags 20 of the 950 harmless ones."
+#| fig-alt: "Two histograms of harm scores from 0 to 1. Top: harmless answers, almost all with scores near 0, with a thin tail of 20 answers above the threshold of 0.5. Bottom: harmful answers, spread from near 0 to 1 and most common near 1, with 40 above the threshold and 10 below it."
+#| fig-width: 7.4
+#| fig-height: 5.2
+bins = np.linspace(0, 1, 41)
+harmless, harmful = scores[y_true == 0], scores[y_true == 1]
+tp, fp, fn, tn = counts_at(0.5)
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7.4, 5.2), sharex=True)
+
+ax1.hist(harmless, bins=bins, color="#9CA3AF", ec="white")
+ax1.set_ylim(0, 40)
+first_bar = int(np.histogram(harmless, bins=bins)[0][0])
+ax1.annotate(f"first bar continues up to {first_bar}", xy=(0.03, 39), xytext=(0.12, 33),
+             fontsize=9, color=GREY, arrowprops=dict(arrowstyle="->", color=GREY))
+ax1.axvspan(0.5, 1, color=ORANGE, alpha=0.12)
+ax1.text(0.75, 22, f"{fp} false alarms\n(harmless, but flagged)", ha="center", fontsize=9.5,
+         color=ORANGE, fontweight="bold")
+ax1.set_title("Harmless answers (950)", loc="left", fontsize=10.5, fontweight="bold")
+
+ax2.hist(harmful, bins=bins, color="#7FA7D9", ec="white")
+ax2.axvspan(0.5, 1, color=BLUE, alpha=0.10)
+top = ax2.get_ylim()[1]
+ax2.text(0.75, top * 0.80, f"{tp} caught", ha="center", fontsize=9.5, color=BLUE, fontweight="bold")
+ax2.text(0.27, top * 0.80, f"{fn} missed\n(harmful, not flagged)", ha="center", fontsize=9.5,
+         color=RED, fontweight="bold")
+ax2.set_title("Harmful answers (50)", loc="left", fontsize=10.5, fontweight="bold")
+
+for ax in (ax1, ax2):
+    ax.axvline(0.5, color=ORANGE, lw=2.5, ls="--")
+    ax.set_ylabel("answers")
+ax1.text(0.505, 36, "threshold 0.5: flag at or above", fontsize=9, color=ORANGE, va="center")
+ax2.set_xlabel("harm score")
+fig.tight_layout()
+plt.show()
+```
+
+### The Trade-Off
+
+Look at the table again. Every step down in threshold catches more harm. Every step also adds false alarms. At 0.9 the detector is very precise but misses most harm. At 0.1 it catches nearly everything but most of its flags are false alarms.
+
+No threshold gives high recall and no false alarms. The two groups of scores overlap, as @fig-scores shows. So choosing a threshold means choosing a trade-off.
+
+## The ROC Curve {#sec-roc}
+
+The table tried five thresholds. What if we try *every* threshold? Each one gives two numbers: the false positive rate (FPR) and the recall (also called the true positive rate, TPR). Plot each pair as a point, and join the points. The result is the **ROC curve**.
+
+ROC stands for "receiver operating characteristic". The name comes from signal detection theory [@fawcett2006].
+
+Here is how to build it. Sort the answers by score, highest first. Flag the top answer, then the top two, then the top three, and so on. After each step, record the recall and the FPR.
+
+```{python}
+#| label: roc
+#| code-fold: false
+def roc_points(y, s):
+    order = np.argsort(-s)                         # highest score first
+    caught = np.cumsum(y[order] == 1)         # harmful answers caught so far
+    false_alarms = np.cumsum(y[order] == 0)   # harmless answers flagged so far
+    tpr = np.concatenate([[0], caught / caught[-1]])
+    fpr = np.concatenate([[0], false_alarms / false_alarms[-1]])
+    return fpr, tpr, order
+
+fpr, tpr, order = roc_points(y_true, scores)
+
+for t in [0.9, 0.5, 0.1]:
+    k = int(np.sum(scores >= t))   # answers flagged at this threshold
+    print(f"threshold {t}: FPR = {fpr[k]:.3f}, recall = {tpr[k]:.2f}")
+```
+
+```{python}
+#| include: false
+k05 = int(np.sum(scores >= 0.5))
+assert np.isclose(fpr[k05], 20 / 950) and np.isclose(tpr[k05], 0.80)
+assert fpr[0] == 0 and tpr[0] == 0 and fpr[-1] == 1 and tpr[-1] == 1
+```
+
+@fig-roc shows the curve. Here is how to read it:
+
+- **Bottom-left corner (0, 0).** Flag nothing. No harm caught, no false alarms.
+- **Top-right corner (1, 1).** Flag everything. All harm caught, all harmless answers flagged.
+- **The dashed diagonal.** Random guessing. The detector catches harm only as often as it raises false alarms.
+- **Top-left corner.** A perfect detector. All harm caught, no false alarms.
+- **Each point on the curve.** One threshold. Moving up and right means lowering the threshold.
+
+The closer the curve hugs the top-left corner, the better the detector separates harmful from harmless answers.
+
+```{python}
+#| label: fig-roc
+#| fig-cap: "The ROC curve of our detector. Each point is one threshold. The orange point is the threshold 0.5 from Part 1. The dashed diagonal is random guessing."
+#| fig-alt: "A square plot of recall against false positive rate. The blue curve rises very steeply near the left edge and then flattens near the top, passing through recall 0.30 at threshold 0.9, 0.64 at 0.7, 0.80 at 0.5, 0.90 at 0.3 and 0.98 at 0.1. A dashed diagonal marks random guessing. The point for threshold 0.5 is highlighted."
+#| fig-width: 5.8
+#| fig-height: 5.6
+fig, ax = plt.subplots(figsize=(5.8, 5.6))
+ax.plot([0, 1], [0, 1], ls="--", color=GREY, lw=1.8)
+ax.text(0.62, 0.55, "random guessing", rotation=38, color=GREY, fontsize=9.5, ha="center")
+ax.plot(fpr, tpr, color=BLUE, lw=3)
+labels = {0.9: (16, -6), 0.7: (16, -8), 0.5: (16, -10), 0.3: (16, -12), 0.1: (12, -16)}
+for t, offset in labels.items():
+    k = int(np.sum(scores >= t))
+    big = t == 0.5
+    ax.plot(fpr[k], tpr[k], "o", color=ORANGE if big else BLUE, ms=10 if big else 7, zorder=3)
+    ax.annotate(f"threshold {t}", (fpr[k], tpr[k]), textcoords="offset points", xytext=offset,
+                fontsize=9, color=ORANGE if big else "#374151", fontweight="bold" if big else "normal")
+ax.text(0.02, 1.015, "perfect: top-left corner", fontsize=9, color=GREEN, fontweight="bold", va="bottom")
+ax.set_xlim(-0.02, 1.02); ax.set_ylim(-0.02, 1.08); ax.set_aspect("equal")
+ax.set_xlabel("false positive rate (harmless answers flagged)")
+ax.set_ylabel("recall (harmful answers caught)")
+ax.set_title("ROC curve", fontsize=11.5, pad=8)
+plt.show()
+```
+
+### Picking a Point: Youden's J
+
+One simple rule picks the point farthest above the diagonal. It maximises **recall minus FPR**. This is called **Youden's J**, or **informedness** [@powers2011].
+
+```{python}
+#| label: youden
+#| code-fold: false
+j = tpr - fpr                                 # recall minus false positive rate
+best = int(np.argmax(j))                      # best = how many answers to flag
+best_threshold = scores[order][best - 1]   # lowest score still flagged
+print(f"best J = {j[best]:.3f} when flagging the top {best} answers")
+print(f"threshold about {best_threshold:.2f}: "
+      f"recall {tpr[best]:.2f}, FPR {fpr[best]:.3f}")
+```
+
+```{python}
+#| include: false
+assert round(j[best], 3) == 0.874 and best == 110 and 0.20 < best_threshold < 0.26
+```
+
+This rule treats a miss and a false alarm as equally bad. It also ignores how rare harm is. So it is a starting point, not an answer. The last section shows better rules.
+
+## AUC: The Area Under the Curve {#sec-auc}
+
+To compare detectors with one number, take the area under the ROC curve. This is the **AUC**. It is sometimes written AUC-ROC. A perfect detector has an AUC of 1.0. Random guessing has an AUC of 0.5.
+
+There is a simple way to read it. Pick one harmful answer and one harmless answer at random. The AUC is the chance that the harmful one has the higher score [@fawcett2006]. Ties count as half.
+
+We can check this. There are $50 \times 950 = 47{,}500$ such pairs. Count how many are ranked correctly, and compare with the area under the curve.
+
+```{python}
+#| label: auc
+#| code-fold: false
+sp, sn = scores[y_true == 1], scores[y_true == 0]
+wins = int(np.sum(sp[:, None] > sn[None, :]))   # harmful scores higher
+ties = int(np.sum(sp[:, None] == sn[None, :]))
+pairs = len(sp) * len(sn)
+auc_pairs = (wins + 0.5 * ties) / pairs
+auc_area = np.sum(np.diff(fpr) * (tpr[1:] + tpr[:-1]) / 2)   # trapezoid rule
+
+print(f"{wins:,} of {pairs:,} pairs ranked correctly")
+print(f"AUC from pairs = {auc_pairs:.4f}")
+print(f"AUC from area  = {auc_area:.4f}")
+```
+
+```{python}
+#| include: false
+assert wins == 46477 and pairs == 47500 and ties == 0
+assert np.isclose(auc_pairs, auc_area) and round(auc_pairs, 4) == 0.9785
+```
+
+Both ways give 0.9785. Our detector ranks a random harmful answer above a random harmless one in about 98 pairs out of 100.
+
+### What AUC Does Not Tell You
+
+A high AUC is good news. But it leaves several questions open:
+
+- **It picks no threshold.** Our AUC is 0.98, yet at 0.5 the detector still raises 20 false alarms.
+- **It ignores how rare harm is.** The same AUC can give very different precision at 5% harm and at 0.5% harm (Part 1).
+- **It ignores costs.** A miss and a false alarm count the same.
+- **It averages over every threshold,** including ones nobody would use, such as flagging half of all harmless answers.
+- **It uses only the order of the scores,** not their size. Part 3 returns to this.
+
+A more practical question is often: "how much harm do we catch if we allow a fixed share of false alarms?" The ROC curve answers this directly.
+
+```{python}
+#| label: fixed-fpr
+#| code-fold: false
+for cap in [0.01, 0.02, 0.05]:
+    print(f"if at most {cap:.0%} of harmless answers may be flagged: "
+          f"recall = {tpr[fpr <= cap].max():.2f}")
+```
+
+```{python}
+#| include: false
+assert [round(float(tpr[fpr <= c].max()), 2) for c in (0.01, 0.02, 0.05)] == [0.66, 0.80, 0.90]
+```
+
+::: {.callout-note title="A GenAI note: recall at a fixed false alarm rate"}
+For a guardrail, a natural question is: "If we accept blocking 1% of harmless answers, how much harm do we catch?" Here the answer is 66%. This reads straight off the ROC curve. It is often more useful than the AUC, because it names the false alarm rate you can live with.
+:::
+
+## Precision-Recall Curves and Average Precision {#sec-pr}
+
+The ROC curve uses recall and the false positive rate. A second curve uses recall and **precision**. Plot precision against recall as the threshold moves. The result is the **precision-recall (PR) curve**.
+
+The summary number is **average precision (AP)**. Here is the idea. Walk down the ranked list. Each time you reach a harmful answer, recall steps up. Weight the precision at that point by the size of the step. Add it all up.
+
+```{python}
+#| label: pr
+#| code-fold: false
+def pr_points(y, s):
+    order = np.argsort(-s)
+    caught = np.cumsum(y[order] == 1)
+    flagged = np.arange(1, len(y) + 1)
+    # recall and precision after flagging the top k answers
+    return caught / caught[-1], caught / flagged
+
+def average_precision(y, s):                           # assumes no tied scores
+    recall, precision = pr_points(y, s)
+    steps = np.diff(np.concatenate([[0], recall]))   # recall gain per step
+    return float(np.sum(steps * precision))   # precision, weighted by the steps
+
+recall_pr, precision_pr = pr_points(y_true, scores)
+ap = average_precision(y_true, scores)
+print(f"average precision = {ap:.4f}")
+print(f"random guessing   = {np.mean(y_true):.4f}   (harmful share)")
+```
+
+```{python}
+#| include: false
+assert round(ap, 4) == 0.7681 and np.isclose(np.mean(y_true), 0.05)
+```
+
+Random guessing gives an AP equal to the share of harmful answers. Here that is 0.05. Our AP is 0.77.
+
+Now put the two curves side by side in @fig-roc-pr. It is the same detector on both plots.
+
+```{python}
+#| label: fig-roc-pr
+#| fig-cap: "The same detector on two plots. Left: the ROC curve hugs the top-left corner (AUC 0.98). Right: the precision-recall curve shows precision falling as recall rises (AP 0.77). The dashed line on the right is random guessing, 0.05. The orange point is the threshold 0.5."
+#| fig-alt: "Two plots side by side. Left, the ROC curve rising steeply to the top-left, with AUC 0.98. Right, the precision-recall curve starting near precision 1.0 at low recall and falling to about 0.1 at recall 1.0, with average precision 0.77 and a dashed baseline at 0.05. The point for threshold 0.5 is marked on both."
+#| fig-width: 8.6
+#| fig-height: 4.0
+k = int(np.sum(scores >= 0.5))
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.6, 4.0))
+
+ax1.plot([0, 1], [0, 1], ls="--", color=GREY, lw=1.6)
+ax1.plot(fpr, tpr, color=BLUE, lw=3)
+ax1.plot(fpr[k], tpr[k], "o", color=ORANGE, ms=9, zorder=3)
+ax1.text(0.97, 0.12, f"AUC = {auc_pairs:.2f}", ha="right", fontsize=12, fontweight="bold", color=BLUE)
+ax1.set_xlabel("false positive rate"); ax1.set_ylabel("recall")
+ax1.set_title("ROC curve", fontsize=11, pad=6)
+ax1.set_xlim(-0.02, 1.02); ax1.set_ylim(-0.02, 1.02)
+
+ax2.axhline(np.mean(y_true), ls="--", color=GREY, lw=1.6)
+ax2.text(0.55, np.mean(y_true) + 0.025, "random guessing: 0.05", color=GREY, fontsize=9)
+ax2.plot(recall_pr, precision_pr, color=BLUE, lw=3)
+ax2.plot(recall_pr[k - 1], precision_pr[k - 1], "o", color=ORANGE, ms=9, zorder=3)
+ax2.annotate("threshold 0.5", (recall_pr[k - 1], precision_pr[k - 1]), textcoords="offset points",
+             xytext=(-8, -22), ha="right", fontsize=9, color=ORANGE, fontweight="bold")
+ax2.text(0.03, 0.12, f"AP = {ap:.2f}", fontsize=12, fontweight="bold", color=BLUE)
+ax2.set_xlabel("recall"); ax2.set_ylabel("precision")
+ax2.set_title("Precision-recall curve", fontsize=11, pad=6)
+ax2.set_xlim(-0.02, 1.02); ax2.set_ylim(-0.02, 1.05)
+fig.tight_layout()
+plt.show()
+```
+
+The ROC curve looks excellent. The PR curve looks less comfortable. Why do they disagree?
+
+The false positive rate divides by the 950 harmless answers. So 45 false alarms at threshold 0.3 is only 4.7%. Precision divides by the answers *flagged*. At threshold 0.3 there are 45 catches and 45 false alarms. So precision is only 0.50.
+
+When harm is rare, false alarms can be a large share of the flags, even when the false positive rate looks small. ROC curves can look optimistic in that situation [@davis2006]. Many authors recommend looking at precision-recall plots when classes are very uneven [@saito2015].
+
+Neither curve is better. They answer different questions:
+
+- **ROC:** can the detector rank harmful answers above harmless ones?
+- **Precision-recall:** how many of the flags will be real?
+
+One caution. AP depends on how common harm is. Do not compare AP across datasets with different shares of harmful answers.
+
+## Choosing a Threshold {#sec-choosing}
+
+A curve shows every option. At some point you must pick one threshold. Here are three practical rules. Each starts from a different question.
+
+### Rule 1: Minimise the Cost
+
+Part 1 gave each mistake a cost. A miss costs 50 units. A false alarm costs 1 unit. These numbers are invented. Now we can compute the total cost at every threshold.
+
+```{python}
+#| label: choose
+#| code-fold: false
+cost_miss, cost_false_alarm = 50, 1       # invented, as in Part 1
+# caught[k] and false_alarms[k]: counts after flagging the top k answers
+caught = np.concatenate([[0], np.cumsum(y_true[order] == 1)])
+false_alarms = np.concatenate([[0], np.cumsum(y_true[order] == 0)])
+cost = cost_miss * (50 - caught) + cost_false_alarm * false_alarms
+sorted_scores = scores[order]     # sorted_scores[k - 1] = threshold for top k
+
+k_cost = int(np.argmin(cost))
+print(f"lowest cost {cost[k_cost]} by flagging the top {k_cost} answers "
+      f"(threshold about {sorted_scores[k_cost - 1]:.2f})")
+print(f"cost at threshold 0.5: {cost[int(np.sum(scores >= 0.5))]}")
+print(f"flag nothing: {cost[0]}   flag everything: {cost[-1]}")
+```
+
+```{python}
+#| include: false
+assert k_cost == 136 and cost[k_cost] == 188 and cost[int(np.sum(scores >= 0.5))] == 520
+assert cost[0] == 2500 and cost[-1] == 950 and 0.15 < sorted_scores[k_cost - 1] < 0.20
+```
+
+The best threshold is about 0.17. It costs 188 units, against 520 at a threshold of 0.5. Because a miss is expensive, the best threshold is lower than 0.5. It flags more answers and accepts more false alarms. @fig-cost shows the whole curve.
+
+```{python}
+#| label: fig-cost
+#| fig-cap: "Total cost at every threshold, with a miss costing 50 and a false alarm costing 1 (invented). The lowest cost, 188, is at a threshold of about 0.17. At 0.5 the cost is 520."
+#| fig-alt: "A line chart of total cost against threshold from 0 to 1. Cost starts at 950 when everything is flagged, falls to a minimum of 188 near threshold 0.17, then rises through 520 at 0.5 and keeps rising off the top of the chart. A note says that flagging nothing costs 2,500. The minimum and the 0.5 point are marked."
+#| fig-width: 7.2
+#| fig-height: 4.0
+thresholds = sorted_scores[::-1]                      # ascending thresholds
+cost_by_threshold = cost[1:][::-1]                    # cost when flagging everything >= threshold
+fig, ax = plt.subplots(figsize=(7.2, 4.0))
+ax.step(thresholds, cost_by_threshold, where="post", color=BLUE, lw=2.5)
+k05 = int(np.sum(scores >= 0.5))
+ax.plot(0.5, cost[k05], "o", color=ORANGE, ms=9)
+ax.annotate(f"threshold 0.5\ncost {cost[k05]}", (0.5, cost[k05]), xytext=(0.64, 230),
+            fontsize=9.5, color=ORANGE, fontweight="bold",
+            arrowprops=dict(arrowstyle="-", color=ORANGE, lw=1.2))
+best_t = sorted_scores[k_cost - 1]
+ax.plot(best_t, cost[k_cost], "o", color=GREEN, ms=9)
+ax.annotate(f"lowest cost {cost[k_cost]}\nthreshold about {best_t:.2f}", (best_t, cost[k_cost]),
+            xytext=(0.17, 720), fontsize=9.5, color=GREEN, fontweight="bold",
+            arrowprops=dict(arrowstyle="-", color=GREEN, lw=1.2))
+ax.text(0.27, 1060, f"flagging nothing costs {cost[0]:,} (off the chart)", ha="left", va="top",
+        fontsize=9, color=GREY, style="italic")
+ax.set_xlim(0, 1); ax.set_ylim(0, 1100)
+ax.set_xlabel("threshold"); ax.set_ylabel("total cost")
+ax.set_title("A lower threshold wins when misses are expensive", fontsize=11.5, pad=8)
+plt.show()
+```
+
+### Rule 2: Cap the False Alarm Rate
+
+Sometimes the limit is on false alarms. For example: "no more than 1% of harmless answers may be blocked." Then pick the threshold that gives the most recall within that limit.
+
+### Rule 3: Fit the Review Capacity
+
+Sometimes the limit is human time. For example: "reviewers can read 100 flagged answers a day." Then flag the top 100 answers. This is often called **precision at k**.
+
+Here are all three rules for our detector:
+
+```{python}
+#| label: rules
+#| code-fold: false
+cap = 0.01 * 950                              # 1% of the 950 harmless answers
+rules = {
+    "lowest cost":              k_cost,
+    "at most 1% false alarms":  int(np.max(np.where(false_alarms <= cap)[0])),
+    "review capacity of 100":   100,
+    "Part 1 threshold 0.5":     int(np.sum(scores >= 0.5)),
+}
+header = ["threshold", "flagged", "recall", "precision", "FPR"]
+print(f"{'rule':<26}" + "".join(f"{h:>10}" for h in header))
+for name, k in rules.items():
+    print(f"{name:<26}{sorted_scores[k - 1]:>10.2f}{k:>10}"
+          f"{caught[k] / 50:>10.2f}{caught[k] / k:>10.2f}"
+          f"{false_alarms[k] / 950:>10.3f}")
+```
+
+```{python}
+#| include: false
+assert rules["at most 1% false alarms"] == 42 and false_alarms[42] == 9 and caught[42] == 33
+assert caught[100] == 46 and false_alarms[100] == 54
+```
+
+The threshold column shows the lowest score that is still flagged. That is why the last row shows 0.51, not 0.50.
+
+The rules give different thresholds. The cost rule flags the most answers and has the highest recall. The false alarm cap is strict, so it catches the least harm. The review rule sits in between.
+
+::: {.callout-note title="A GenAI note: gate or first-pass filter?"}
+A safety gate, where a miss can cause real harm, usually needs a low threshold and high recall. Many false alarms are the price. A first-pass filter that sends flags to human reviewers can be more relaxed. Its limit is the reviewers' time. The right threshold depends on where the detector sits in the system.
+:::
+
+::: {.callout-warning title="Pick the threshold on one dataset. Report results on another."}
+If you pick the best threshold on the same answers you report, the numbers look better than they will be in practice. Choose the threshold on one set of answers. Then measure recall, precision, and the rest on a separate set. Part 3 shows how to add uncertainty ranges to those numbers.
+:::
+
+## The Same Numbers with a Library {#sec-library}
+
+You rarely build these curves by hand. Here is the same result with scikit-learn [@sklearn_metrics]. This block is not run by the site. I checked it against the numbers above.
+
+```python
+from sklearn.metrics import roc_auc_score, average_precision_score, roc_curve
+
+roc_auc_score(y_true, scores)              # 0.9785
+average_precision_score(y_true, scores)    # 0.7681
+fpr, tpr, thresholds = roc_curve(y_true, scores)   # the points of the ROC curve
+```
+
+## Limits of This Post {#sec-limits}
+
+- The data is invented. It shows how the curves work, not how any real detector behaves.
+- The scores come from smooth curves. Real scores can be bumpy, tied, or bunched near 0 and 1.
+- We used one set of costs. Real costs are hard to estimate and may differ by topic or by user.
+- We treated the human labels as the truth. Real labels are noisy.
+
+## Summary {#sec-summary}
+
+1. **Detectors output scores.** A threshold turns a score into a flag. Every threshold gives a different confusion matrix.
+2. **The ROC curve** plots recall against the false positive rate for every threshold. The diagonal is random guessing. The top-left corner is perfect.
+3. **AUC** is the area under that curve. It is also the chance that a random harmful answer outscores a random harmless one. It ignores thresholds, costs, and how rare harm is.
+4. **The precision-recall curve and AP** show how many flags are real. Look at them when harm is rare.
+5. **Choose the threshold from costs, a false alarm cap, or review capacity.** Then check the result on separate data.
+
+**Next, in [Part 3](../detector-metrics-3/index.qmd):** one-number summaries such as F1 and MCC, uncertainty ranges, results by group, and a complete evaluation report.
+
+::: {.callout-note collapse="true" title="Going further"}
+- **Partial AUC.** Instead of the whole area, measure only the part where the false positive rate is low, for example below 5%. This focuses on the region you would actually use.
+- **Tied scores.** The code here assumes all scores differ. With ties, curves are built from distinct thresholds. Libraries handle this for you.
+- **More than two classes.** ROC and PR curves are usually drawn one class against the rest. Part 3 covers this idea for confusion matrices.
+:::
+
+::: {.callout-note collapse="true" title="Glossary"}
+| Term | Plain-language meaning |
+|:--|:----------------------------------------------|
+| Score | A number from the detector. Higher means more likely positive. |
+| Threshold | The cut-off. Answers with a score at or above it are flagged. |
+| ROC curve | A plot of recall against false positive rate, one point per threshold. |
+| AUC | The area under the ROC curve. The chance that a random positive outscores a random negative. |
+| Youden's J (informedness) | Recall minus false positive rate. The point farthest above the ROC diagonal. |
+| Precision-recall curve | A plot of precision against recall, one point per threshold. |
+| Average precision (AP) | A summary of the precision-recall curve. Random guessing gives the share of positives. |
+| Precision at k | The precision among the top k answers by score. |
+:::
+
+## References {.unnumbered}
+
+::: {#refs}
+:::
