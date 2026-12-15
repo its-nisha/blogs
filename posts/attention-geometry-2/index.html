@@ -490,7 +490,7 @@ window.Quarto = {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>In <a href="../../posts/attention-geometry-1/index.html">Part 1</a> we built a <strong>single attention head</strong>. Each token vector <span class="math inline">x_i</span> becomes a query, a key, and a value. Scaled dot products between queries and keys give scores. A softmax turns the scores into weights <span class="math inline">w_{ij}</span>. The head’s output for token <span class="math inline">i</span> is the weighted average of the value vectors:</p>
+<p>In <a href="../../posts/attention-geometry-1/index.html">Part 1</a> we discussed about <strong>single attention head</strong>. Each token vector <span class="math inline">x_i</span> becomes a query, a key, and a value. Scaled dot products between queries and keys give scores. A softmax turns the scores into weights <span class="math inline">w_{ij}</span>. The head’s output for token <span class="math inline">i</span> is the weighted average of the value vectors:</p>
 <p><span id="eq-recap"><span class="math display">
 o_i = \sum_j w_{ij}\, v_j
 \tag{1}</span></span></p>
@@ -507,14 +507,14 @@ o_i = \sum_j w_{ij}\, v_j
 \tag{2}</span></span></p>
 <p>A common setup comes from the original Transformer paper <span class="citation" data-cites="vaswani2017">(<a href="#ref-vaswani2017" role="doc-biblioref">Vaswani et al. 2017</a>)</span>. It uses <span class="math inline">d_{\text{model}} = 512</span> and <span class="math inline">h = 8</span> heads of size <span class="math inline">d_k = d_v = 64</span>.</p>
 <p>Each head is a learned projection from 512 dimensions down to 64. It is like casting a shadow of the same object from a different direction. Different heads can therefore attend to different aspects of the tokens. The shadows may overlap. Heads do not each get a private slice of the vector.</p>
-<p>Since <span class="math inline">8 \times 64 = 512</span>, several small heads cost about the same as one full-width head.</p>
+<p>The cost of running several small heads (<span class="math inline">8 \times 64</span>), is same as the cost of running one full-width (<span class="math inline">512</span>) head.</p>
 </section>
 <section id="sec-wo" class="level2" data-number="2">
 <h2 data-number="2" class="anchored" data-anchor-id="sec-wo"><span class="header-section-number">2</span> Writing the result back: the output matrix</h2>
 <p>Each head outputs a vector of length <span class="math inline">d_v</span> for every token. The model joins these end to end. The joined vector has length <span class="math inline">h \cdot d_v</span>. It is then multiplied by an <strong>output matrix</strong> <span class="math inline">W_O</span> of size <span class="math inline">h\,d_v \times d_{\text{model}}</span>. This maps it back to the model’s width.</p>
 <p>There is an equivalent view. Split <span class="math inline">W_O</span> into <span class="math inline">h</span> blocks of <span class="math inline">d_v</span> rows, called <span class="math inline">W_O^{(m)}</span>. Multiply each head’s output by <em>its own block</em>. Then <strong>add</strong> the results:</p>
 <p><span id="eq-mha"><span class="math display">
-\mathrm{MHA}(X) \;=\; \big[\mathrm{head}_1 \,\Vert\, \cdots \,\Vert\, \mathrm{head}_h\big]\,W_O \;=\; \sum_{m=1}^{h} \mathrm{head}_m\, W_O^{(m)}
+\mathrm{Multi Head Attention}(X) \;=\; \big[\mathrm{head}_1 \,\Vert\, \cdots \,\Vert\, \mathrm{head}_h\big]\,W_O \;=\; \sum_{m=1}^{h} \mathrm{head}_m\, W_O^{(m)}
 \tag{3}</span></span></p>
 <p>So each head writes a small update into the token’s full vector. The update is limited to <span class="math inline">d_v</span> directions. <a href="#fig-heads" class="quarto-xref">Figure&nbsp;1</a> shows the data flow.</p>
 <div id="cell-fig-heads" class="cell" data-fig-height="4" data-fig-width="8.4" data-execution_count="2">
@@ -655,8 +655,7 @@ Figure&nbsp;2: Each token has its own lane. Attention (orange) is the only place
 <p><span id="eq-residual"><span class="math display">
 x \;\leftarrow\; x + \Delta_{\text{attn}}, \qquad\qquad x \;\leftarrow\; x + \Delta_{\text{MLP}}
 \tag{4}</span></span></p>
-<p>Here <span class="math inline">\Delta_{\text{attn}}</span> is the multi-head attention output from <a href="#eq-mha" class="quarto-xref">Equation&nbsp;3</a>. <span class="math inline">\Delta_{\text{MLP}}</span> is the output of the layer’s MLP. Attention gathers context. The MLP likely stores much of the model’s learned knowledge.</p>
-<p>Geometrically, the token’s arrow is <strong>nudged</strong> by each step, as in <a href="#fig-residual" class="quarto-xref">Figure&nbsp;3</a>.</p>
+<p>Here <span class="math inline">\Delta_{\text{attn}}</span> is the multi-head attention output from <a href="#eq-mha" class="quarto-xref">Equation&nbsp;3</a>, and <span class="math inline">\Delta_{\text{MLP}}</span> is the output of the layer’s MLP. Self-attention gathers context across tokens, while the MLP transforms features inside each token’s lane and is often associated with storing factual patterns. Geometrically, the token’s arrow is <strong>nudged</strong> by each step, as in <a href="#fig-residual" class="quarto-xref">Figure&nbsp;3</a>.</p>
 <div id="cell-fig-residual" class="cell" data-fig-height="4.2" data-fig-width="7.4" data-execution_count="5">
 <details class="code-fold">
 <summary>Show code</summary>
@@ -701,12 +700,32 @@ Figure&nbsp;3: Each sub-layer nudges the token’s vector. Earlier information i
 </div>
 </div>
 </div>
-<p>This design has two benefits.</p>
+<p>This design has three benefits.</p>
 <ul>
 <li>Information from earlier layers is preserved, unless a later update cancels it.</li>
 <li>The stream works like a shared workspace. Every later layer can read from it and write to it.</li>
+<li>Because the <code>+</code> skip path gives gradients a direct route backward across layers, residual connections also help ease vanishing gradients in deep networks, even though normalisation and careful training setups are still needed.</li>
 </ul>
 <p>It also makes very deep networks much easier to train <span class="citation" data-cites="he2016resnet">(<a href="#ref-he2016resnet" role="doc-biblioref">He et al. 2016</a>)</span>.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Residual connection vs.&nbsp;residual stream
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>People often use two closely related phrases here: * <strong>Residual connection (skip connection):</strong> The bypass path and <code>+</code> addition around a single sub-layer (such as self-attention or an MLP). It is the + that adds the sub-layer’s output back to its input. * <strong>Residual stream:</strong> The running token vector itself that carries accumulated updates from layer to layer.</p>
+<p>For example, starting from <span class="math inline">[0.2, 0.8]</span>:</p>
+<ol type="1">
+<li>Adding a self-attention update of <span class="math inline">[0.7, -0.2]</span> gives <span class="math inline">[0.9, 0.6]</span>.</li>
+<li>Adding an MLP update of <span class="math inline">[0.2, -0.16]</span> gives <span class="math inline">[1.10, 0.44]</span>.</li>
+</ol>
+<p>Each <code>+</code> step is a <strong>residual connection</strong>, while the evolving vector <span class="math inline">[0.2, 0.8] \to [0.9, 0.6] \to [1.10, 0.44]</span> is the <strong>residual stream</strong>.</p>
+</div>
+</div>
 </section>
 </section>
 <section id="sec-norm" class="level2" data-number="4">
@@ -797,7 +816,7 @@ p_k \;=\; \mathrm{softmax}\!\left(\frac{z_k}{T}\right)
 <li><strong>Real models are bigger and more varied.</strong> Typical sizes are thousands of dimensions and dozens of layers. Some use grouped-query attention <span class="citation" data-cites="ainslie2023gqa">(<a href="#ref-ainslie2023gqa" role="doc-biblioref"><span class="nocase">Ainslie et al.</span> 2023</a>)</span>. In it, groups of heads share keys and values. This makes the KV cache smaller. We also skipped the MLP’s internals and training.</li>
 </ul>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -806,7 +825,7 @@ p_k \;=\; \mathrm{softmax}\!\left(\frac{z_k}{T}\right)
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ul>
 <li>The original paper: <span class="citation" data-cites="vaswani2017">Vaswani et al. (<a href="#ref-vaswani2017" role="doc-biblioref">2017</a>)</span>.</li>
@@ -830,16 +849,16 @@ p_k \;=\; \mathrm{softmax}\!\left(\frac{z_k}{T}\right)
 <li>At the end, the <strong>LM head</strong> turns the last token’s vector into probabilities. A decoding step picks the next token, and the loop repeats.</li>
 </ol>
 <div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Glossary (Part 2)
+<span class="screen-reader-only">Note</span>Glossary
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <table class="caption-top table">
 <colgroup>
@@ -901,9 +920,12 @@ p_k \;=\; \mathrm{softmax}\!\left(\frac{z_k}{T}\right)
 <td style="text-align: left;">Superposition</td>
 <td style="text-align: left;">Features stored in overlapping directions rather than one per coordinate.</td>
 </tr>
+<tr class="odd">
+<td style="text-align: left;">Residual connection</td>
+<td style="text-align: left;">The bypass path and <code>+</code> addition that adds one sub-layer’s output back to its input.</td>
+</tr>
 </tbody>
 </table>
-<p>Terms from Part 1 (token, embedding, vector, softmax, and so on) are in the <a href="../../posts/attention-geometry-1/index.html#sec-summary">Part 1 glossary</a>.</p>
 </div>
 </div>
 </div>

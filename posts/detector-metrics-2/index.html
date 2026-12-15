@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en-GB" xml:lang="en-GB"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Nisha Dileep">
+<meta name="dcterms.date" content="2026-12-05">
+<meta name="description" content="How a detector’s score becomes a yes or no, and how to judge it at every threshold: ROC curves, AUC, precision-recall curves, and choosing a threshold, with a GenAI safety-filter example.">
+
+<title>Evaluating GenAI Detectors and Judges - Part 2: Thresholds, ROC, and Precision-Recall Curves – Nisha’s Blog</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-f4499a4deefb151c3186d6947a6e8de4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-a52ede53752a7ae58f1c2c9ac298aa19.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-f4499a4deefb151c3186d6947a6e8de4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<meta name="google-site-verification" content="6mJcbYAWY_VCgSaA2jgh1dl2pEo63XnW-rmBpXgJQAA">
+
+  <script>window.backupDefine = window.define; window.define = undefined;</script><script src="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.css">
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<meta property="og:title" content="Evaluating GenAI Detectors and Judges - Part 2: Thresholds, ROC, and Precision-Recall Curves – Nisha’s Blog">
+<meta property="og:description" content="How a detector’s score becomes a yes or no, and how to judge it at every threshold: ROC curves, AUC, precision-recall curves, and choosing a threshold, with a GenAI safety-filter example.">
+<meta property="og:image" content="https://its-nisha.github.io/blogs/posts/detector-metrics-2/thumbnail.png">
+<meta property="og:site_name" content="Nisha’s Blog">
+<meta property="og:image:height" content="630">
+<meta property="og:image:width" content="1200">
+<meta name="twitter:title" content="Evaluating GenAI Detectors and Judges - Part 2: Thresholds, ROC, and Precision-Recall Curves – Nisha’s Blog">
+<meta name="twitter:description" content="How a detector’s score becomes a yes or no, and how to judge it at every threshold: ROC curves, AUC, precision-recall curves, and choosing a threshold, with a GenAI safety-filter example.">
+<meta name="twitter:image" content="https://its-nisha.github.io/blogs/posts/detector-metrics-2/thumbnail.png">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+
+<body class="floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const queryPrefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const darkModeDefault = queryPrefersDark.matches;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    queryPrefersDark.addEventListener("change", e => {
+      if(window.localStorage.getItem("quarto-color-scheme") !== null)
+        return;
+      const alternate = e.matches
+      toggleColorMode(alternate);
+      refreshSafariScrollbar();
+      localAlternateSentinel = e.matches ? 'alternate' : 'default'; // this is used alongside local storage!
+      toggleGiscusIfUsed(alternate, darkModeDefault);
+    });
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">Nisha’s Blog</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../research.html"> 
+<span class="menu-text">Research</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../about.html"> 
+<span class="menu-text">About</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+    <a href="https://github.com/its-nisha/blogs" title="" class="quarto-navigation-tool px-1" aria-label=""><i class="bi bi-github"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default toc-left page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">Evaluating GenAI Detectors and Judges - Part 2: Thresholds, ROC, and Precision-Recall Curves</h1>
+                  <div>
+        <div class="description">
+          How a detector’s score becomes a yes or no, and how to judge it at every threshold: ROC curves, AUC, precision-recall curves, and choosing a threshold, with a GenAI safety-filter example.
+        </div>
+      </div>
+                          <div class="quarto-categories">
+                <div class="quarto-category">detector-metrics</div>
+                <div class="quarto-category">llm-evaluation</div>
+                <div class="quarto-category">beginner</div>
+              </div>
+                  </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      <div>
+      <div class="quarto-title-meta-heading">Author</div>
+      <div class="quarto-title-meta-contents">
+               <p>Nisha Dileep </p>
+            </div>
+    </div>
+      
+      <div>
+      <div class="quarto-title-meta-heading">Published</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">5 December 2026</p>
+      </div>
+    </div>
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
+    <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#sec-threshold" id="toc-sec-threshold" class="nav-link active" data-scroll-target="#sec-threshold"><span class="header-section-number">1</span> From Scores to Decisions: The Threshold</a>
+  <ul class="collapse">
+  <li><a href="#the-trade-off" id="toc-the-trade-off" class="nav-link" data-scroll-target="#the-trade-off"><span class="header-section-number">1.1</span> The Trade-Off</a></li>
+  </ul></li>
+  <li><a href="#sec-roc" id="toc-sec-roc" class="nav-link" data-scroll-target="#sec-roc"><span class="header-section-number">2</span> The ROC Curve</a>
+  <ul class="collapse">
+  <li><a href="#picking-a-point-youdens-j" id="toc-picking-a-point-youdens-j" class="nav-link" data-scroll-target="#picking-a-point-youdens-j"><span class="header-section-number">2.1</span> Picking a Point: Youden’s J</a></li>
+  </ul></li>
+  <li><a href="#sec-auc" id="toc-sec-auc" class="nav-link" data-scroll-target="#sec-auc"><span class="header-section-number">3</span> AUC: The Area Under the Curve</a>
+  <ul class="collapse">
+  <li><a href="#what-auc-does-not-tell-you" id="toc-what-auc-does-not-tell-you" class="nav-link" data-scroll-target="#what-auc-does-not-tell-you"><span class="header-section-number">3.1</span> What AUC Does Not Tell You</a></li>
+  </ul></li>
+  <li><a href="#sec-pr" id="toc-sec-pr" class="nav-link" data-scroll-target="#sec-pr"><span class="header-section-number">4</span> Precision-Recall Curves and Average Precision</a></li>
+  <li><a href="#sec-choosing" id="toc-sec-choosing" class="nav-link" data-scroll-target="#sec-choosing"><span class="header-section-number">5</span> Choosing a Threshold</a>
+  <ul class="collapse">
+  <li><a href="#rule-1-minimise-the-cost" id="toc-rule-1-minimise-the-cost" class="nav-link" data-scroll-target="#rule-1-minimise-the-cost"><span class="header-section-number">5.1</span> Rule 1: Minimise the Cost</a></li>
+  <li><a href="#rule-2-cap-the-false-alarm-rate" id="toc-rule-2-cap-the-false-alarm-rate" class="nav-link" data-scroll-target="#rule-2-cap-the-false-alarm-rate"><span class="header-section-number">5.2</span> Rule 2: Cap the False Alarm Rate</a></li>
+  <li><a href="#rule-3-fit-the-review-capacity" id="toc-rule-3-fit-the-review-capacity" class="nav-link" data-scroll-target="#rule-3-fit-the-review-capacity"><span class="header-section-number">5.3</span> Rule 3: Fit the Review Capacity</a></li>
+  </ul></li>
+  <li><a href="#sec-library" id="toc-sec-library" class="nav-link" data-scroll-target="#sec-library"><span class="header-section-number">6</span> The Same Numbers with a Library</a></li>
+  <li><a href="#sec-limits" id="toc-sec-limits" class="nav-link" data-scroll-target="#sec-limits"><span class="header-section-number">7</span> Limits of This Post</a></li>
+  <li><a href="#sec-summary" id="toc-sec-summary" class="nav-link" data-scroll-target="#sec-summary"><span class="header-section-number">8</span> Summary</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+</nav>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
+
+
+
+
+
+
+<p><a href="../../posts/detector-metrics-1/index.html">Part 1</a> counted a detector’s mistakes. It used a plain yes or no: flagged or not flagged. But most detectors do not answer yes or no directly. They give a <strong>score</strong>. A <strong>threshold</strong> then turns the score into a yes or no.</p>
+<p>This changes the question. We no longer ask how good the detector is at one threshold. We ask how good it is across all thresholds. And we ask which threshold to pick.</p>
+<p>In this post:</p>
+<ul>
+<li><strong>Thresholds.</strong> How a score becomes a flag, and why every threshold is a trade-off.</li>
+<li><strong>The ROC curve and AUC.</strong> One picture, and one number, for all thresholds.</li>
+<li><strong>Precision-recall curves.</strong> A second picture that matters when harm is rare.</li>
+<li><strong>Choosing a threshold.</strong> Three practical rules.</li>
+</ul>
+<p><strong><a href="../../posts/detector-metrics-3/index.html">Part 3</a></strong> covers one-number summaries, uncertainty, groups, and how to write a report.</p>
+<p>All data here is <strong>invented</strong>. It is the same detector as in Part 1. No real system is evaluated.</p>
+<p><em>Reading guide:</em> new terms appear in <strong>bold</strong>. Examples from language appear in <span class="ex">coloured italics</span>.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Where we left off
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>In Part 1, our detector checked 1,000 answers. 50 were harmful. It caught 40, missed 10, and wrongly flagged 20 harmless answers. Recall was 0.80. Precision was 0.67. The false positive rate was about 0.02. Now we look at the scores behind those flags.</p>
+</div>
+</div>
+<section id="sec-threshold" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="sec-threshold"><span class="header-section-number">1</span> From Scores to Decisions: The Threshold</h2>
+<p>Many GenAI detectors output a number. A safety classifier may give a harm score from 0 to 1. A judge model may give the probability that a response is correct. A higher score means “more likely harmful”.</p>
+<p>To get a yes or no, pick a <strong>threshold</strong>. Flag every answer whose score is at or above it.</p>
+<p>Here are scores for our 1,000 answers. The code builds them from two smooth curves, so the data is invented but always the same. You can skip the code.</p>
+<div id="scores" class="cell" data-execution_count="2">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make_scores(n, centre):</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    u <span class="op">=</span> (np.arange(n) <span class="op">+</span> <span class="fl">0.5</span>) <span class="op">/</span> n                 <span class="co"># n evenly spaced points between 0 and 1</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    x <span class="op">=</span> centre <span class="op">+</span> np.log(u <span class="op">/</span> (<span class="dv">1</span> <span class="op">-</span> u))             <span class="co"># stretch them into an S-shaped spread</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">+</span> np.exp(<span class="op">-</span>x))                  <span class="co"># squash them into scores between 0 and 1</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>y_true <span class="op">=</span> np.array([<span class="dv">1</span>] <span class="op">*</span> <span class="dv">50</span> <span class="op">+</span> [<span class="dv">0</span>] <span class="op">*</span> <span class="dv">950</span>)          <span class="co"># 1 = harmful, 0 = harmless (as in Part 1)</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co"># The centres are chosen so that a threshold of 0.5 gives exactly the counts from Part 1.</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>scores <span class="op">=</span> np.concatenate([make_scores(<span class="dv">50</span>, <span class="fl">1.386</span>), make_scores(<span class="dv">950</span>, <span class="op">-</span><span class="fl">3.84</span>)])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>Now we can try different thresholds. The function counts the four boxes of the confusion matrix for any threshold.</p>
+<div id="threshold-table" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> counts_at(threshold):</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    flagged <span class="op">=</span> scores <span class="op">&gt;=</span> threshold</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    tp <span class="op">=</span> <span class="bu">int</span>(np.<span class="bu">sum</span>(flagged <span class="op">&amp;</span> (y_true <span class="op">==</span> <span class="dv">1</span>)))      <span class="co"># harmful and flagged</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    fp <span class="op">=</span> <span class="bu">int</span>(np.<span class="bu">sum</span>(flagged <span class="op">&amp;</span> (y_true <span class="op">==</span> <span class="dv">0</span>)))      <span class="co"># harmless and flagged</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    fn <span class="op">=</span> <span class="bu">int</span>(np.<span class="bu">sum</span>(y_true <span class="op">==</span> <span class="dv">1</span>)) <span class="op">-</span> tp             <span class="co"># harmful, not flagged</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    tn <span class="op">=</span> <span class="bu">int</span>(np.<span class="bu">sum</span>(y_true <span class="op">==</span> <span class="dv">0</span>)) <span class="op">-</span> fp             <span class="co"># harmless, not flagged</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> tp, fp, fn, tn</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"threshold  flagged  caught  false alarms  recall    FPR  precision"</span>)</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> [<span class="fl">0.9</span>, <span class="fl">0.7</span>, <span class="fl">0.5</span>, <span class="fl">0.3</span>, <span class="fl">0.1</span>]:</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    tp, fp, fn, tn <span class="op">=</span> counts_at(t)</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>t<span class="sc">:&gt;9.1f}</span><span class="ss"> </span><span class="sc">{</span>tp <span class="op">+</span> fp<span class="sc">:&gt;8}</span><span class="ss"> </span><span class="sc">{</span>tp<span class="sc">:&gt;7}</span><span class="ss"> </span><span class="sc">{</span>fp<span class="sc">:&gt;13}</span><span class="ss"> </span><span class="sc">{</span>tp <span class="op">/</span> <span class="dv">50</span><span class="sc">:&gt;7.2f}</span><span class="ss"> "</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"</span><span class="sc">{</span>fp <span class="op">/</span> <span class="dv">950</span><span class="sc">:&gt;6.3f}</span><span class="ss"> </span><span class="sc">{</span>tp <span class="op">/</span> (tp <span class="op">+</span> fp)<span class="sc">:&gt;10.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>threshold  flagged  caught  false alarms  recall    FPR  precision
+      0.9       17      15             2    0.30  0.002       0.88
+      0.7       41      32             9    0.64  0.009       0.78
+      0.5       60      40            20    0.80  0.021       0.67
+      0.3       90      45            45    0.90  0.047       0.50
+      0.1      203      49           154    0.98  0.162       0.24</code></pre>
+</div>
+</div>
+<p>The row for 0.5 is the detector from Part 1. <a href="#fig-scores" class="quarto-xref">Figure&nbsp;1</a> shows where it comes from.</p>
+<div id="cell-fig-scores" class="cell" data-fig-height="5.2" data-fig-width="7.4" data-execution_count="5">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>bins <span class="op">=</span> np.linspace(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">41</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>harmless, harmful <span class="op">=</span> scores[y_true <span class="op">==</span> <span class="dv">0</span>], scores[y_true <span class="op">==</span> <span class="dv">1</span>]</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>tp, fp, fn, tn <span class="op">=</span> counts_at(<span class="fl">0.5</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>fig, (ax1, ax2) <span class="op">=</span> plt.subplots(<span class="dv">2</span>, <span class="dv">1</span>, figsize<span class="op">=</span>(<span class="fl">7.4</span>, <span class="fl">5.2</span>), sharex<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>ax1.hist(harmless, bins<span class="op">=</span>bins, color<span class="op">=</span><span class="st">"#9CA3AF"</span>, ec<span class="op">=</span><span class="st">"white"</span>)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>ax1.set_ylim(<span class="dv">0</span>, <span class="dv">40</span>)</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>first_bar <span class="op">=</span> <span class="bu">int</span>(np.histogram(harmless, bins<span class="op">=</span>bins)[<span class="dv">0</span>][<span class="dv">0</span>])</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>ax1.annotate(<span class="ss">f"first bar continues up to </span><span class="sc">{</span>first_bar<span class="sc">}</span><span class="ss">"</span>, xy<span class="op">=</span>(<span class="fl">0.03</span>, <span class="dv">39</span>), xytext<span class="op">=</span>(<span class="fl">0.12</span>, <span class="dv">33</span>),</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>             fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>GREY, arrowprops<span class="op">=</span><span class="bu">dict</span>(arrowstyle<span class="op">=</span><span class="st">"-&gt;"</span>, color<span class="op">=</span>GREY))</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>ax1.axvspan(<span class="fl">0.5</span>, <span class="dv">1</span>, color<span class="op">=</span>ORANGE, alpha<span class="op">=</span><span class="fl">0.12</span>)</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>ax1.text(<span class="fl">0.75</span>, <span class="dv">22</span>, <span class="ss">f"</span><span class="sc">{</span>fp<span class="sc">}</span><span class="ss"> false alarms</span><span class="ch">\n</span><span class="ss">(harmless, but flagged)"</span>, ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="fl">9.5</span>,</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>         color<span class="op">=</span>ORANGE, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>ax1.set_title(<span class="st">"Harmless answers (950)"</span>, loc<span class="op">=</span><span class="st">"left"</span>, fontsize<span class="op">=</span><span class="fl">10.5</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>ax2.hist(harmful, bins<span class="op">=</span>bins, color<span class="op">=</span><span class="st">"#7FA7D9"</span>, ec<span class="op">=</span><span class="st">"white"</span>)</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>ax2.axvspan(<span class="fl">0.5</span>, <span class="dv">1</span>, color<span class="op">=</span>BLUE, alpha<span class="op">=</span><span class="fl">0.10</span>)</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>top <span class="op">=</span> ax2.get_ylim()[<span class="dv">1</span>]</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>ax2.text(<span class="fl">0.75</span>, top <span class="op">*</span> <span class="fl">0.80</span>, <span class="ss">f"</span><span class="sc">{</span>tp<span class="sc">}</span><span class="ss"> caught"</span>, ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="fl">9.5</span>, color<span class="op">=</span>BLUE, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>ax2.text(<span class="fl">0.27</span>, top <span class="op">*</span> <span class="fl">0.80</span>, <span class="ss">f"</span><span class="sc">{</span>fn<span class="sc">}</span><span class="ss"> missed</span><span class="ch">\n</span><span class="ss">(harmful, not flagged)"</span>, ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="fl">9.5</span>,</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>         color<span class="op">=</span>RED, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>ax2.set_title(<span class="st">"Harmful answers (50)"</span>, loc<span class="op">=</span><span class="st">"left"</span>, fontsize<span class="op">=</span><span class="fl">10.5</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax <span class="kw">in</span> (ax1, ax2):</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>    ax.axvline(<span class="fl">0.5</span>, color<span class="op">=</span>ORANGE, lw<span class="op">=</span><span class="fl">2.5</span>, ls<span class="op">=</span><span class="st">"--"</span>)</span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>    ax.set_ylabel(<span class="st">"answers"</span>)</span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>ax1.text(<span class="fl">0.505</span>, <span class="dv">36</span>, <span class="st">"threshold 0.5: flag at or above"</span>, fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>ORANGE, va<span class="op">=</span><span class="st">"center"</span>)</span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>ax2.set_xlabel(<span class="st">"harm score"</span>)</span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div id="fig-scores" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two histograms of harm scores from 0 to 1. Top: harmless answers, almost all with scores near 0, with a thin tail of 20 answers above the threshold of 0.5. Bottom: harmful answers, spread from near 0 to 1 and most common near 1, with 40 above the threshold and 10 below it.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-scores-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-scores-output-1.svg" class="img-fluid figure-img" alt="Two histograms of harm scores from 0 to 1. Top: harmless answers, almost all with scores near 0, with a thin tail of 20 answers above the threshold of 0.5. Bottom: harmful answers, spread from near 0 to 1 and most common near 1, with 40 above the threshold and 10 below it.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-scores-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Scores of harmless answers (top) and harmful answers (bottom). The dashed line is the threshold, 0.5. Flagging everything at or above it catches 40 of the 50 harmful answers and wrongly flags 20 of the 950 harmless ones.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<section id="the-trade-off" class="level3" data-number="1.1">
+<h3 data-number="1.1" class="anchored" data-anchor-id="the-trade-off"><span class="header-section-number">1.1</span> The Trade-Off</h3>
+<p>Look at the table again. Every step down in threshold catches more harm. Every step also adds false alarms. At 0.9 the detector is very precise but misses most harm. At 0.1 it catches nearly everything but most of its flags are false alarms.</p>
+<p>No threshold gives high recall and no false alarms. The two groups of scores overlap, as <a href="#fig-scores" class="quarto-xref">Figure&nbsp;1</a> shows. So choosing a threshold means choosing a trade-off.</p>
+</section>
+</section>
+<section id="sec-roc" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="sec-roc"><span class="header-section-number">2</span> The ROC Curve</h2>
+<p>The table tried five thresholds. What if we try <em>every</em> threshold? Each one gives two numbers: the false positive rate (FPR) and the recall (also called the true positive rate, TPR). Plot each pair as a point, and join the points. The result is the <strong>ROC curve</strong>.</p>
+<p>ROC stands for “receiver operating characteristic”. The name comes from signal detection theory <span class="citation" data-cites="fawcett2006">(<a href="#ref-fawcett2006" role="doc-biblioref">Fawcett 2006</a>)</span>.</p>
+<p>Here is how to build it. Sort the answers by score, highest first. Flag the top answer, then the top two, then the top three, and so on. After each step, record the recall and the FPR.</p>
+<div id="roc" class="cell" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> roc_points(y, s):</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    order <span class="op">=</span> np.argsort(<span class="op">-</span>s)                         <span class="co"># highest score first</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    caught <span class="op">=</span> np.cumsum(y[order] <span class="op">==</span> <span class="dv">1</span>)         <span class="co"># harmful answers caught so far</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    false_alarms <span class="op">=</span> np.cumsum(y[order] <span class="op">==</span> <span class="dv">0</span>)   <span class="co"># harmless answers flagged so far</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    tpr <span class="op">=</span> np.concatenate([[<span class="dv">0</span>], caught <span class="op">/</span> caught[<span class="op">-</span><span class="dv">1</span>]])</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    fpr <span class="op">=</span> np.concatenate([[<span class="dv">0</span>], false_alarms <span class="op">/</span> false_alarms[<span class="op">-</span><span class="dv">1</span>]])</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> fpr, tpr, order</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>fpr, tpr, order <span class="op">=</span> roc_points(y_true, scores)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> [<span class="fl">0.9</span>, <span class="fl">0.5</span>, <span class="fl">0.1</span>]:</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    k <span class="op">=</span> <span class="bu">int</span>(np.<span class="bu">sum</span>(scores <span class="op">&gt;=</span> t))   <span class="co"># answers flagged at this threshold</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"threshold </span><span class="sc">{</span>t<span class="sc">}</span><span class="ss">: FPR = </span><span class="sc">{</span>fpr[k]<span class="sc">:.3f}</span><span class="ss">, recall = </span><span class="sc">{</span>tpr[k]<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>threshold 0.9: FPR = 0.002, recall = 0.30
+threshold 0.5: FPR = 0.021, recall = 0.80
+threshold 0.1: FPR = 0.162, recall = 0.98</code></pre>
+</div>
+</div>
+<p><a href="#fig-roc" class="quarto-xref">Figure&nbsp;2</a> shows the curve. Here is how to read it:</p>
+<ul>
+<li><strong>Bottom-left corner (0, 0).</strong> Flag nothing. No harm caught, no false alarms.</li>
+<li><strong>Top-right corner (1, 1).</strong> Flag everything. All harm caught, all harmless answers flagged.</li>
+<li><strong>The dashed diagonal.</strong> Random guessing. The detector catches harm only as often as it raises false alarms.</li>
+<li><strong>Top-left corner.</strong> A perfect detector. All harm caught, no false alarms.</li>
+<li><strong>Each point on the curve.</strong> One threshold. Moving up and right means lowering the threshold.</li>
+</ul>
+<p>The closer the curve hugs the top-left corner, the better the detector separates harmful from harmless answers.</p>
+<div id="cell-fig-roc" class="cell" data-fig-height="5.6" data-fig-width="5.8" data-execution_count="8">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">5.8</span>, <span class="fl">5.6</span>))</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>ax.plot([<span class="dv">0</span>, <span class="dv">1</span>], [<span class="dv">0</span>, <span class="dv">1</span>], ls<span class="op">=</span><span class="st">"--"</span>, color<span class="op">=</span>GREY, lw<span class="op">=</span><span class="fl">1.8</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">0.62</span>, <span class="fl">0.55</span>, <span class="st">"random guessing"</span>, rotation<span class="op">=</span><span class="dv">38</span>, color<span class="op">=</span>GREY, fontsize<span class="op">=</span><span class="fl">9.5</span>, ha<span class="op">=</span><span class="st">"center"</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>ax.plot(fpr, tpr, color<span class="op">=</span>BLUE, lw<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>labels <span class="op">=</span> {<span class="fl">0.9</span>: (<span class="dv">16</span>, <span class="op">-</span><span class="dv">6</span>), <span class="fl">0.7</span>: (<span class="dv">16</span>, <span class="op">-</span><span class="dv">8</span>), <span class="fl">0.5</span>: (<span class="dv">16</span>, <span class="op">-</span><span class="dv">10</span>), <span class="fl">0.3</span>: (<span class="dv">16</span>, <span class="op">-</span><span class="dv">12</span>), <span class="fl">0.1</span>: (<span class="dv">12</span>, <span class="op">-</span><span class="dv">16</span>)}</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t, offset <span class="kw">in</span> labels.items():</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    k <span class="op">=</span> <span class="bu">int</span>(np.<span class="bu">sum</span>(scores <span class="op">&gt;=</span> t))</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    big <span class="op">=</span> t <span class="op">==</span> <span class="fl">0.5</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    ax.plot(fpr[k], tpr[k], <span class="st">"o"</span>, color<span class="op">=</span>ORANGE <span class="cf">if</span> big <span class="cf">else</span> BLUE, ms<span class="op">=</span><span class="dv">10</span> <span class="cf">if</span> big <span class="cf">else</span> <span class="dv">7</span>, zorder<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    ax.annotate(<span class="ss">f"threshold </span><span class="sc">{</span>t<span class="sc">}</span><span class="ss">"</span>, (fpr[k], tpr[k]), textcoords<span class="op">=</span><span class="st">"offset points"</span>, xytext<span class="op">=</span>offset,</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>                fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>ORANGE <span class="cf">if</span> big <span class="cf">else</span> <span class="st">"#374151"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span> <span class="cf">if</span> big <span class="cf">else</span> <span class="st">"normal"</span>)</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">0.02</span>, <span class="fl">1.015</span>, <span class="st">"perfect: top-left corner"</span>, fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>GREEN, fontweight<span class="op">=</span><span class="st">"bold"</span>, va<span class="op">=</span><span class="st">"bottom"</span>)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="op">-</span><span class="fl">0.02</span>, <span class="fl">1.02</span>)<span class="op">;</span> ax.set_ylim(<span class="op">-</span><span class="fl">0.02</span>, <span class="fl">1.08</span>)<span class="op">;</span> ax.set_aspect(<span class="st">"equal"</span>)</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"false positive rate (harmless answers flagged)"</span>)</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"recall (harmful answers caught)"</span>)</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"ROC curve"</span>, fontsize<span class="op">=</span><span class="fl">11.5</span>, pad<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div id="fig-roc" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A square plot of recall against false positive rate. The blue curve rises very steeply near the left edge and then flattens near the top, passing through recall 0.30 at threshold 0.9, 0.64 at 0.7, 0.80 at 0.5, 0.90 at 0.3 and 0.98 at 0.1. A dashed diagonal marks random guessing. The point for threshold 0.5 is highlighted.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-roc-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-roc-output-1.svg" class="img-fluid figure-img" alt="A square plot of recall against false positive rate. The blue curve rises very steeply near the left edge and then flattens near the top, passing through recall 0.30 at threshold 0.9, 0.64 at 0.7, 0.80 at 0.5, 0.90 at 0.3 and 0.98 at 0.1. A dashed diagonal marks random guessing. The point for threshold 0.5 is highlighted.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-roc-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: The ROC curve of our detector. Each point is one threshold. The orange point is the threshold 0.5 from Part 1. The dashed diagonal is random guessing.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<section id="picking-a-point-youdens-j" class="level3" data-number="2.1">
+<h3 data-number="2.1" class="anchored" data-anchor-id="picking-a-point-youdens-j"><span class="header-section-number">2.1</span> Picking a Point: Youden’s J</h3>
+<p>One simple rule picks the point farthest above the diagonal. It maximises <strong>recall minus FPR</strong>. This is called <strong>Youden’s J</strong>, or <strong>informedness</strong> <span class="citation" data-cites="powers2011">(<a href="#ref-powers2011" role="doc-biblioref">Powers 2011</a>)</span>.</p>
+<div id="youden" class="cell" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>j <span class="op">=</span> tpr <span class="op">-</span> fpr                                 <span class="co"># recall minus false positive rate</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>best <span class="op">=</span> <span class="bu">int</span>(np.argmax(j))                      <span class="co"># best = how many answers to flag</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>best_threshold <span class="op">=</span> scores[order][best <span class="op">-</span> <span class="dv">1</span>]   <span class="co"># lowest score still flagged</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"best J = </span><span class="sc">{</span>j[best]<span class="sc">:.3f}</span><span class="ss"> when flagging the top </span><span class="sc">{</span>best<span class="sc">}</span><span class="ss"> answers"</span>)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"threshold about </span><span class="sc">{</span>best_threshold<span class="sc">:.2f}</span><span class="ss">: "</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"recall </span><span class="sc">{</span>tpr[best]<span class="sc">:.2f}</span><span class="ss">, FPR </span><span class="sc">{</span>fpr[best]<span class="sc">:.3f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>best J = 0.874 when flagging the top 110 answers
+threshold about 0.23: recall 0.94, FPR 0.066</code></pre>
+</div>
+</div>
+<p>This rule treats a miss and a false alarm as equally bad. It also ignores how rare harm is. So it is a starting point, not an answer. The last section shows better rules.</p>
+</section>
+</section>
+<section id="sec-auc" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="sec-auc"><span class="header-section-number">3</span> AUC: The Area Under the Curve</h2>
+<p>To compare detectors with one number, take the area under the ROC curve. This is the <strong>AUC</strong>. It is sometimes written AUC-ROC. A perfect detector has an AUC of 1.0. Random guessing has an AUC of 0.5.</p>
+<p>There is a simple way to read it. Pick one harmful answer and one harmless answer at random. The AUC is the chance that the harmful one has the higher score <span class="citation" data-cites="fawcett2006">(<a href="#ref-fawcett2006" role="doc-biblioref">Fawcett 2006</a>)</span>. Ties count as half.</p>
+<p>We can check this. There are <span class="math inline">50 \times 950 = 47{,}500</span> such pairs. Count how many are ranked correctly, and compare with the area under the curve.</p>
+<div id="auc" class="cell" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>sp, sn <span class="op">=</span> scores[y_true <span class="op">==</span> <span class="dv">1</span>], scores[y_true <span class="op">==</span> <span class="dv">0</span>]</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>wins <span class="op">=</span> <span class="bu">int</span>(np.<span class="bu">sum</span>(sp[:, <span class="va">None</span>] <span class="op">&gt;</span> sn[<span class="va">None</span>, :]))   <span class="co"># harmful scores higher</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>ties <span class="op">=</span> <span class="bu">int</span>(np.<span class="bu">sum</span>(sp[:, <span class="va">None</span>] <span class="op">==</span> sn[<span class="va">None</span>, :]))</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>pairs <span class="op">=</span> <span class="bu">len</span>(sp) <span class="op">*</span> <span class="bu">len</span>(sn)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>auc_pairs <span class="op">=</span> (wins <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> ties) <span class="op">/</span> pairs</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>auc_area <span class="op">=</span> np.<span class="bu">sum</span>(np.diff(fpr) <span class="op">*</span> (tpr[<span class="dv">1</span>:] <span class="op">+</span> tpr[:<span class="op">-</span><span class="dv">1</span>]) <span class="op">/</span> <span class="dv">2</span>)   <span class="co"># trapezoid rule</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>wins<span class="sc">:,}</span><span class="ss"> of </span><span class="sc">{</span>pairs<span class="sc">:,}</span><span class="ss"> pairs ranked correctly"</span>)</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"AUC from pairs = </span><span class="sc">{</span>auc_pairs<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"AUC from area  = </span><span class="sc">{</span>auc_area<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>46,477 of 47,500 pairs ranked correctly
+AUC from pairs = 0.9785
+AUC from area  = 0.9785</code></pre>
+</div>
+</div>
+<p>Both ways give 0.9785. Our detector ranks a random harmful answer above a random harmless one in about 98 pairs out of 100.</p>
+<section id="what-auc-does-not-tell-you" class="level3" data-number="3.1">
+<h3 data-number="3.1" class="anchored" data-anchor-id="what-auc-does-not-tell-you"><span class="header-section-number">3.1</span> What AUC Does Not Tell You</h3>
+<p>A high AUC is good news. But it leaves several questions open:</p>
+<ul>
+<li><strong>It picks no threshold.</strong> Our AUC is 0.98, yet at 0.5 the detector still raises 20 false alarms.</li>
+<li><strong>It ignores how rare harm is.</strong> The same AUC can give very different precision at 5% harm and at 0.5% harm (Part 1).</li>
+<li><strong>It ignores costs.</strong> A miss and a false alarm count the same.</li>
+<li><strong>It averages over every threshold,</strong> including ones nobody would use, such as flagging half of all harmless answers.</li>
+<li><strong>It uses only the order of the scores,</strong> not their size. Part 3 returns to this.</li>
+</ul>
+<p>A more practical question is often: “how much harm do we catch if we allow a fixed share of false alarms?” The ROC curve answers this directly.</p>
+<div id="fixed-fpr" class="cell" data-execution_count="13">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> cap <span class="kw">in</span> [<span class="fl">0.01</span>, <span class="fl">0.02</span>, <span class="fl">0.05</span>]:</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"if at most </span><span class="sc">{</span>cap<span class="sc">:.0%}</span><span class="ss"> of harmless answers may be flagged: "</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"recall = </span><span class="sc">{</span>tpr[fpr <span class="op">&lt;=</span> cap]<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>if at most 1% of harmless answers may be flagged: recall = 0.66
+if at most 2% of harmless answers may be flagged: recall = 0.80
+if at most 5% of harmless answers may be flagged: recall = 0.90</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>A GenAI note: recall at a fixed false alarm rate
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>For a guardrail, a natural question is: “If we accept blocking 1% of harmless answers, how much harm do we catch?” Here the answer is 66%. This reads straight off the ROC curve. It is often more useful than the AUC, because it names the false alarm rate you can live with.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="sec-pr" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="sec-pr"><span class="header-section-number">4</span> Precision-Recall Curves and Average Precision</h2>
+<p>The ROC curve uses recall and the false positive rate. A second curve uses recall and <strong>precision</strong>. Plot precision against recall as the threshold moves. The result is the <strong>precision-recall (PR) curve</strong>.</p>
+<p>The summary number is <strong>average precision (AP)</strong>. Here is the idea. Walk down the ranked list. Each time you reach a harmful answer, recall steps up. Weight the precision at that point by the size of the step. Add it all up.</p>
+<div id="pr" class="cell" data-execution_count="15">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pr_points(y, s):</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    order <span class="op">=</span> np.argsort(<span class="op">-</span>s)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    caught <span class="op">=</span> np.cumsum(y[order] <span class="op">==</span> <span class="dv">1</span>)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    flagged <span class="op">=</span> np.arange(<span class="dv">1</span>, <span class="bu">len</span>(y) <span class="op">+</span> <span class="dv">1</span>)</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="co"># recall and precision after flagging the top k answers</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> caught <span class="op">/</span> caught[<span class="op">-</span><span class="dv">1</span>], caught <span class="op">/</span> flagged</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> average_precision(y, s):                           <span class="co"># assumes no tied scores</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    recall, precision <span class="op">=</span> pr_points(y, s)</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>    steps <span class="op">=</span> np.diff(np.concatenate([[<span class="dv">0</span>], recall]))   <span class="co"># recall gain per step</span></span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">float</span>(np.<span class="bu">sum</span>(steps <span class="op">*</span> precision))   <span class="co"># precision, weighted by the steps</span></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>recall_pr, precision_pr <span class="op">=</span> pr_points(y_true, scores)</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>ap <span class="op">=</span> average_precision(y_true, scores)</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"average precision = </span><span class="sc">{</span>ap<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"random guessing   = </span><span class="sc">{</span>np<span class="sc">.</span>mean(y_true)<span class="sc">:.4f}</span><span class="ss">   (harmful share)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>average precision = 0.7681
+random guessing   = 0.0500   (harmful share)</code></pre>
+</div>
+</div>
+<p>Random guessing gives an AP equal to the share of harmful answers. Here that is 0.05. Our AP is 0.77.</p>
+<p>Now put the two curves side by side in <a href="#fig-roc-pr" class="quarto-xref">Figure&nbsp;3</a>. It is the same detector on both plots.</p>
+<div id="cell-fig-roc-pr" class="cell" data-fig-height="4" data-fig-width="8.6" data-execution_count="17">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>k <span class="op">=</span> <span class="bu">int</span>(np.<span class="bu">sum</span>(scores <span class="op">&gt;=</span> <span class="fl">0.5</span>))</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>fig, (ax1, ax2) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="fl">8.6</span>, <span class="fl">4.0</span>))</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>ax1.plot([<span class="dv">0</span>, <span class="dv">1</span>], [<span class="dv">0</span>, <span class="dv">1</span>], ls<span class="op">=</span><span class="st">"--"</span>, color<span class="op">=</span>GREY, lw<span class="op">=</span><span class="fl">1.6</span>)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>ax1.plot(fpr, tpr, color<span class="op">=</span>BLUE, lw<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>ax1.plot(fpr[k], tpr[k], <span class="st">"o"</span>, color<span class="op">=</span>ORANGE, ms<span class="op">=</span><span class="dv">9</span>, zorder<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>ax1.text(<span class="fl">0.97</span>, <span class="fl">0.12</span>, <span class="ss">f"AUC = </span><span class="sc">{</span>auc_pairs<span class="sc">:.2f}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"right"</span>, fontsize<span class="op">=</span><span class="dv">12</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>, color<span class="op">=</span>BLUE)</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>ax1.set_xlabel(<span class="st">"false positive rate"</span>)<span class="op">;</span> ax1.set_ylabel(<span class="st">"recall"</span>)</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>ax1.set_title(<span class="st">"ROC curve"</span>, fontsize<span class="op">=</span><span class="dv">11</span>, pad<span class="op">=</span><span class="dv">6</span>)</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>ax1.set_xlim(<span class="op">-</span><span class="fl">0.02</span>, <span class="fl">1.02</span>)<span class="op">;</span> ax1.set_ylim(<span class="op">-</span><span class="fl">0.02</span>, <span class="fl">1.02</span>)</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>ax2.axhline(np.mean(y_true), ls<span class="op">=</span><span class="st">"--"</span>, color<span class="op">=</span>GREY, lw<span class="op">=</span><span class="fl">1.6</span>)</span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>ax2.text(<span class="fl">0.55</span>, np.mean(y_true) <span class="op">+</span> <span class="fl">0.025</span>, <span class="st">"random guessing: 0.05"</span>, color<span class="op">=</span>GREY, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>ax2.plot(recall_pr, precision_pr, color<span class="op">=</span>BLUE, lw<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>ax2.plot(recall_pr[k <span class="op">-</span> <span class="dv">1</span>], precision_pr[k <span class="op">-</span> <span class="dv">1</span>], <span class="st">"o"</span>, color<span class="op">=</span>ORANGE, ms<span class="op">=</span><span class="dv">9</span>, zorder<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>ax2.annotate(<span class="st">"threshold 0.5"</span>, (recall_pr[k <span class="op">-</span> <span class="dv">1</span>], precision_pr[k <span class="op">-</span> <span class="dv">1</span>]), textcoords<span class="op">=</span><span class="st">"offset points"</span>,</span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>             xytext<span class="op">=</span>(<span class="op">-</span><span class="dv">8</span>, <span class="op">-</span><span class="dv">22</span>), ha<span class="op">=</span><span class="st">"right"</span>, fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>ORANGE, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a>ax2.text(<span class="fl">0.03</span>, <span class="fl">0.12</span>, <span class="ss">f"AP = </span><span class="sc">{</span>ap<span class="sc">:.2f}</span><span class="ss">"</span>, fontsize<span class="op">=</span><span class="dv">12</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>, color<span class="op">=</span>BLUE)</span>
+<span id="cb16-19"><a href="#cb16-19" aria-hidden="true" tabindex="-1"></a>ax2.set_xlabel(<span class="st">"recall"</span>)<span class="op">;</span> ax2.set_ylabel(<span class="st">"precision"</span>)</span>
+<span id="cb16-20"><a href="#cb16-20" aria-hidden="true" tabindex="-1"></a>ax2.set_title(<span class="st">"Precision-recall curve"</span>, fontsize<span class="op">=</span><span class="dv">11</span>, pad<span class="op">=</span><span class="dv">6</span>)</span>
+<span id="cb16-21"><a href="#cb16-21" aria-hidden="true" tabindex="-1"></a>ax2.set_xlim(<span class="op">-</span><span class="fl">0.02</span>, <span class="fl">1.02</span>)<span class="op">;</span> ax2.set_ylim(<span class="op">-</span><span class="fl">0.02</span>, <span class="fl">1.05</span>)</span>
+<span id="cb16-22"><a href="#cb16-22" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb16-23"><a href="#cb16-23" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div id="fig-roc-pr" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two plots side by side. Left, the ROC curve rising steeply to the top-left, with AUC 0.98. Right, the precision-recall curve starting near precision 1.0 at low recall and falling to about 0.1 at recall 1.0, with average precision 0.77 and a dashed baseline at 0.05. The point for threshold 0.5 is marked on both.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-roc-pr-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-roc-pr-output-1.svg" class="img-fluid figure-img" alt="Two plots side by side. Left, the ROC curve rising steeply to the top-left, with AUC 0.98. Right, the precision-recall curve starting near precision 1.0 at low recall and falling to about 0.1 at recall 1.0, with average precision 0.77 and a dashed baseline at 0.05. The point for threshold 0.5 is marked on both.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-roc-pr-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: The same detector on two plots. Left: the ROC curve hugs the top-left corner (AUC 0.98). Right: the precision-recall curve shows precision falling as recall rises (AP 0.77). The dashed line on the right is random guessing, 0.05. The orange point is the threshold 0.5.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The ROC curve looks excellent. The PR curve looks less comfortable. Why do they disagree?</p>
+<p>The false positive rate divides by the 950 harmless answers. So 45 false alarms at threshold 0.3 is only 4.7%. Precision divides by the answers <em>flagged</em>. At threshold 0.3 there are 45 catches and 45 false alarms. So precision is only 0.50.</p>
+<p>When harm is rare, false alarms can be a large share of the flags, even when the false positive rate looks small. ROC curves can look optimistic in that situation <span class="citation" data-cites="davis2006">(<a href="#ref-davis2006" role="doc-biblioref"><strong>davis2006?</strong></a>)</span>. Many authors recommend looking at precision-recall plots when classes are very uneven <span class="citation" data-cites="saito2015">(<a href="#ref-saito2015" role="doc-biblioref"><strong>saito2015?</strong></a>)</span>.</p>
+<p>Neither curve is better. They answer different questions:</p>
+<ul>
+<li><strong>ROC:</strong> can the detector rank harmful answers above harmless ones?</li>
+<li><strong>Precision-recall:</strong> how many of the flags will be real?</li>
+</ul>
+<p>One caution. AP depends on how common harm is. Do not compare AP across datasets with different shares of harmful answers.</p>
+</section>
+<section id="sec-choosing" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="sec-choosing"><span class="header-section-number">5</span> Choosing a Threshold</h2>
+<p>A curve shows every option. At some point you must pick one threshold. Here are three practical rules. Each starts from a different question.</p>
+<section id="rule-1-minimise-the-cost" class="level3" data-number="5.1">
+<h3 data-number="5.1" class="anchored" data-anchor-id="rule-1-minimise-the-cost"><span class="header-section-number">5.1</span> Rule 1: Minimise the Cost</h3>
+<p>Part 1 gave each mistake a cost. A miss costs 50 units. A false alarm costs 1 unit. These numbers are invented. Now we can compute the total cost at every threshold.</p>
+<div id="choose" class="cell" data-execution_count="18">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>cost_miss, cost_false_alarm <span class="op">=</span> <span class="dv">50</span>, <span class="dv">1</span>       <span class="co"># invented, as in Part 1</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="co"># caught[k] and false_alarms[k]: counts after flagging the top k answers</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>caught <span class="op">=</span> np.concatenate([[<span class="dv">0</span>], np.cumsum(y_true[order] <span class="op">==</span> <span class="dv">1</span>)])</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>false_alarms <span class="op">=</span> np.concatenate([[<span class="dv">0</span>], np.cumsum(y_true[order] <span class="op">==</span> <span class="dv">0</span>)])</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>cost <span class="op">=</span> cost_miss <span class="op">*</span> (<span class="dv">50</span> <span class="op">-</span> caught) <span class="op">+</span> cost_false_alarm <span class="op">*</span> false_alarms</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>sorted_scores <span class="op">=</span> scores[order]     <span class="co"># sorted_scores[k - 1] = threshold for top k</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>k_cost <span class="op">=</span> <span class="bu">int</span>(np.argmin(cost))</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"lowest cost </span><span class="sc">{</span>cost[k_cost]<span class="sc">}</span><span class="ss"> by flagging the top </span><span class="sc">{</span>k_cost<span class="sc">}</span><span class="ss"> answers "</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"(threshold about </span><span class="sc">{</span>sorted_scores[k_cost <span class="op">-</span> <span class="dv">1</span>]<span class="sc">:.2f}</span><span class="ss">)"</span>)</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"cost at threshold 0.5: </span><span class="sc">{</span>cost[<span class="bu">int</span>(np.<span class="bu">sum</span>(scores <span class="op">&gt;=</span> <span class="fl">0.5</span>))]<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"flag nothing: </span><span class="sc">{</span>cost[<span class="dv">0</span>]<span class="sc">}</span><span class="ss">   flag everything: </span><span class="sc">{</span>cost[<span class="op">-</span><span class="dv">1</span>]<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>lowest cost 188 by flagging the top 136 answers (threshold about 0.17)
+cost at threshold 0.5: 520
+flag nothing: 2500   flag everything: 950</code></pre>
+</div>
+</div>
+<p>The best threshold is about 0.17. It costs 188 units, against 520 at a threshold of 0.5. Because a miss is expensive, the best threshold is lower than 0.5. It flags more answers and accepts more false alarms. <a href="#fig-cost" class="quarto-xref">Figure&nbsp;4</a> shows the whole curve.</p>
+<div id="cell-fig-cost" class="cell" data-fig-height="4" data-fig-width="7.2" data-execution_count="20">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>thresholds <span class="op">=</span> sorted_scores[::<span class="op">-</span><span class="dv">1</span>]                      <span class="co"># ascending thresholds</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>cost_by_threshold <span class="op">=</span> cost[<span class="dv">1</span>:][::<span class="op">-</span><span class="dv">1</span>]                    <span class="co"># cost when flagging everything &gt;= threshold</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">7.2</span>, <span class="fl">4.0</span>))</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>ax.step(thresholds, cost_by_threshold, where<span class="op">=</span><span class="st">"post"</span>, color<span class="op">=</span>BLUE, lw<span class="op">=</span><span class="fl">2.5</span>)</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>k05 <span class="op">=</span> <span class="bu">int</span>(np.<span class="bu">sum</span>(scores <span class="op">&gt;=</span> <span class="fl">0.5</span>))</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>ax.plot(<span class="fl">0.5</span>, cost[k05], <span class="st">"o"</span>, color<span class="op">=</span>ORANGE, ms<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>ax.annotate(<span class="ss">f"threshold 0.5</span><span class="ch">\n</span><span class="ss">cost </span><span class="sc">{</span>cost[k05]<span class="sc">}</span><span class="ss">"</span>, (<span class="fl">0.5</span>, cost[k05]), xytext<span class="op">=</span>(<span class="fl">0.64</span>, <span class="dv">230</span>),</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>            fontsize<span class="op">=</span><span class="fl">9.5</span>, color<span class="op">=</span>ORANGE, fontweight<span class="op">=</span><span class="st">"bold"</span>,</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>            arrowprops<span class="op">=</span><span class="bu">dict</span>(arrowstyle<span class="op">=</span><span class="st">"-"</span>, color<span class="op">=</span>ORANGE, lw<span class="op">=</span><span class="fl">1.2</span>))</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>best_t <span class="op">=</span> sorted_scores[k_cost <span class="op">-</span> <span class="dv">1</span>]</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>ax.plot(best_t, cost[k_cost], <span class="st">"o"</span>, color<span class="op">=</span>GREEN, ms<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>ax.annotate(<span class="ss">f"lowest cost </span><span class="sc">{</span>cost[k_cost]<span class="sc">}</span><span class="ch">\n</span><span class="ss">threshold about </span><span class="sc">{</span>best_t<span class="sc">:.2f}</span><span class="ss">"</span>, (best_t, cost[k_cost]),</span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>            xytext<span class="op">=</span>(<span class="fl">0.17</span>, <span class="dv">720</span>), fontsize<span class="op">=</span><span class="fl">9.5</span>, color<span class="op">=</span>GREEN, fontweight<span class="op">=</span><span class="st">"bold"</span>,</span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>            arrowprops<span class="op">=</span><span class="bu">dict</span>(arrowstyle<span class="op">=</span><span class="st">"-"</span>, color<span class="op">=</span>GREEN, lw<span class="op">=</span><span class="fl">1.2</span>))</span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">0.27</span>, <span class="dv">1060</span>, <span class="ss">f"flagging nothing costs </span><span class="sc">{</span>cost[<span class="dv">0</span>]<span class="sc">:,}</span><span class="ss"> (off the chart)"</span>, ha<span class="op">=</span><span class="st">"left"</span>, va<span class="op">=</span><span class="st">"top"</span>,</span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>GREY, style<span class="op">=</span><span class="st">"italic"</span>)</span>
+<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="dv">0</span>, <span class="dv">1</span>)<span class="op">;</span> ax.set_ylim(<span class="dv">0</span>, <span class="dv">1100</span>)</span>
+<span id="cb19-18"><a href="#cb19-18" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"threshold"</span>)<span class="op">;</span> ax.set_ylabel(<span class="st">"total cost"</span>)</span>
+<span id="cb19-19"><a href="#cb19-19" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"A lower threshold wins when misses are expensive"</span>, fontsize<span class="op">=</span><span class="fl">11.5</span>, pad<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb19-20"><a href="#cb19-20" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div id="fig-cost" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A line chart of total cost against threshold from 0 to 1. Cost starts at 950 when everything is flagged, falls to a minimum of 188 near threshold 0.17, then rises through 520 at 0.5 and keeps rising off the top of the chart. A note says that flagging nothing costs 2,500. The minimum and the 0.5 point are marked.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-cost-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-cost-output-1.svg" class="img-fluid figure-img" alt="A line chart of total cost against threshold from 0 to 1. Cost starts at 950 when everything is flagged, falls to a minimum of 188 near threshold 0.17, then rises through 520 at 0.5 and keeps rising off the top of the chart. A note says that flagging nothing costs 2,500. The minimum and the 0.5 point are marked.">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cost-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Total cost at every threshold, with a miss costing 50 and a false alarm costing 1 (invented). The lowest cost, 188, is at a threshold of about 0.17. At 0.5 the cost is 520.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="rule-2-cap-the-false-alarm-rate" class="level3" data-number="5.2">
+<h3 data-number="5.2" class="anchored" data-anchor-id="rule-2-cap-the-false-alarm-rate"><span class="header-section-number">5.2</span> Rule 2: Cap the False Alarm Rate</h3>
+<p>Sometimes the limit is on false alarms. For example: “no more than 1% of harmless answers may be blocked.” Then pick the threshold that gives the most recall within that limit.</p>
+</section>
+<section id="rule-3-fit-the-review-capacity" class="level3" data-number="5.3">
+<h3 data-number="5.3" class="anchored" data-anchor-id="rule-3-fit-the-review-capacity"><span class="header-section-number">5.3</span> Rule 3: Fit the Review Capacity</h3>
+<p>Sometimes the limit is human time. For example: “reviewers can read 100 flagged answers a day.” Then flag the top 100 answers. This is often called <strong>precision at k</strong>.</p>
+<p>Here are all three rules for our detector:</p>
+<div id="rules" class="cell" data-execution_count="21">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>cap <span class="op">=</span> <span class="fl">0.01</span> <span class="op">*</span> <span class="dv">950</span>                              <span class="co"># 1% of the 950 harmless answers</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>rules <span class="op">=</span> {</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"lowest cost"</span>:              k_cost,</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"at most 1</span><span class="sc">% f</span><span class="st">alse alarms"</span>:  <span class="bu">int</span>(np.<span class="bu">max</span>(np.where(false_alarms <span class="op">&lt;=</span> cap)[<span class="dv">0</span>])),</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"review capacity of 100"</span>:   <span class="dv">100</span>,</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Part 1 threshold 0.5"</span>:     <span class="bu">int</span>(np.<span class="bu">sum</span>(scores <span class="op">&gt;=</span> <span class="fl">0.5</span>)),</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>header <span class="op">=</span> [<span class="st">"threshold"</span>, <span class="st">"flagged"</span>, <span class="st">"recall"</span>, <span class="st">"precision"</span>, <span class="st">"FPR"</span>]</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="st">'rule'</span><span class="sc">:&lt;26}</span><span class="ss">"</span> <span class="op">+</span> <span class="st">""</span>.join(<span class="ss">f"</span><span class="sc">{</span>h<span class="sc">:&gt;10}</span><span class="ss">"</span> <span class="cf">for</span> h <span class="kw">in</span> header))</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, k <span class="kw">in</span> rules.items():</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">:&lt;26}{</span>sorted_scores[k <span class="op">-</span> <span class="dv">1</span>]<span class="sc">:&gt;10.2f}{</span>k<span class="sc">:&gt;10}</span><span class="ss">"</span></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"</span><span class="sc">{</span>caught[k] <span class="op">/</span> <span class="dv">50</span><span class="sc">:&gt;10.2f}{</span>caught[k] <span class="op">/</span> k<span class="sc">:&gt;10.2f}</span><span class="ss">"</span></span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"</span><span class="sc">{</span>false_alarms[k] <span class="op">/</span> <span class="dv">950</span><span class="sc">:&gt;10.3f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>rule                       threshold   flagged    recall precision       FPR
+lowest cost                     0.17       136      0.96      0.35     0.093
+at most 1% false alarms         0.68        42      0.66      0.79     0.009
+review capacity of 100          0.26       100      0.92      0.46     0.057
+Part 1 threshold 0.5            0.51        60      0.80      0.67     0.021</code></pre>
+</div>
+</div>
+<p>The threshold column shows the lowest score that is still flagged. That is why the last row shows 0.51, not 0.50.</p>
+<p>The rules give different thresholds. The cost rule flags the most answers and has the highest recall. The false alarm cap is strict, so it catches the least harm. The review rule sits in between.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>A GenAI note: gate or first-pass filter?
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A safety gate, where a miss can cause real harm, usually needs a low threshold and high recall. Many false alarms are the price. A first-pass filter that sends flags to human reviewers can be more relaxed. Its limit is the reviewers’ time. The right threshold depends on where the detector sits in the system.</p>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Pick the threshold on one dataset. Report results on another.
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>If you pick the best threshold on the same answers you report, the numbers look better than they will be in practice. Choose the threshold on one set of answers. Then measure recall, precision, and the rest on a separate set. Part 3 shows how to add uncertainty ranges to those numbers.</p>
+</div>
+</div>
+</section>
+</section>
+<section id="sec-library" class="level2" data-number="6">
+<h2 data-number="6" class="anchored" data-anchor-id="sec-library"><span class="header-section-number">6</span> The Same Numbers with a Library</h2>
+<p>You rarely build these curves by hand. Here is the same result with scikit-learn <span class="citation" data-cites="sklearn_metrics">(<a href="#ref-sklearn_metrics" role="doc-biblioref"><span class="nocase">scikit-learn developers</span>, n.d.</a>)</span>. This block is not run by the site. I checked it against the numbers above.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> roc_auc_score, average_precision_score, roc_curve</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>roc_auc_score(y_true, scores)              <span class="co"># 0.9785</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>average_precision_score(y_true, scores)    <span class="co"># 0.7681</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>fpr, tpr, thresholds <span class="op">=</span> roc_curve(y_true, scores)   <span class="co"># the points of the ROC curve</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="sec-limits" class="level2" data-number="7">
+<h2 data-number="7" class="anchored" data-anchor-id="sec-limits"><span class="header-section-number">7</span> Limits of This Post</h2>
+<ul>
+<li>The data is invented. It shows how the curves work, not how any real detector behaves.</li>
+<li>The scores come from smooth curves. Real scores can be bumpy, tied, or bunched near 0 and 1.</li>
+<li>We used one set of costs. Real costs are hard to estimate and may differ by topic or by user.</li>
+<li>We treated the human labels as the truth. Real labels are noisy.</li>
+</ul>
+</section>
+<section id="sec-summary" class="level2" data-number="8">
+<h2 data-number="8" class="anchored" data-anchor-id="sec-summary"><span class="header-section-number">8</span> Summary</h2>
+<ol type="1">
+<li><strong>Detectors output scores.</strong> A threshold turns a score into a flag. Every threshold gives a different confusion matrix.</li>
+<li><strong>The ROC curve</strong> plots recall against the false positive rate for every threshold. The diagonal is random guessing. The top-left corner is perfect.</li>
+<li><strong>AUC</strong> is the area under that curve. It is also the chance that a random harmful answer outscores a random harmless one. It ignores thresholds, costs, and how rare harm is.</li>
+<li><strong>The precision-recall curve and AP</strong> show how many flags are real. Look at them when harm is rare.</li>
+<li><strong>Choose the threshold from costs, a false alarm cap, or review capacity.</strong> Then check the result on separate data.</li>
+</ol>
+<p><strong>Next, in <a href="../../posts/detector-metrics-3/index.html">Part 3</a>:</strong> one-number summaries such as F1 and MCC, uncertainty ranges, results by group, and a complete evaluation report.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Going further
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Partial AUC.</strong> Instead of the whole area, measure only the part where the false positive rate is low, for example below 5%. This focuses on the region you would actually use.</li>
+<li><strong>Tied scores.</strong> The code here assumes all scores differ. With ties, curves are built from distinct thresholds. Libraries handle this for you.</li>
+<li><strong>More than two classes.</strong> ROC and PR curves are usually drawn one class against the rest. Part 3 covers this idea for confusion matrices.</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Glossary
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 6%">
+<col style="width: 94%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Term</th>
+<th style="text-align: left;">Plain-language meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Score</td>
+<td style="text-align: left;">A number from the detector. Higher means more likely positive.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Threshold</td>
+<td style="text-align: left;">The cut-off. Answers with a score at or above it are flagged.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">ROC curve</td>
+<td style="text-align: left;">A plot of recall against false positive rate, one point per threshold.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">AUC</td>
+<td style="text-align: left;">The area under the ROC curve. The chance that a random positive outscores a random negative.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Youden’s J (informedness)</td>
+<td style="text-align: left;">Recall minus false positive rate. The point farthest above the ROC diagonal.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Precision-recall curve</td>
+<td style="text-align: left;">A plot of precision against recall, one point per threshold.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Average precision (AP)</td>
+<td style="text-align: left;">A summary of the precision-recall curve. Random guessing gives the share of positives.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Precision at k</td>
+<td style="text-align: left;">The precision among the top k answers by score.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</section>
+<section id="references" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="references">References</h2>
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-fawcett2006" class="csl-entry" role="listitem">
+Fawcett, Tom. 2006. <span>‘An Introduction to <span>ROC</span> Analysis’</span>. <em>Pattern Recognition Letters</em> 27 (8): 861–74.
+</div>
+<div id="ref-powers2011" class="csl-entry" role="listitem">
+Powers, David M. W. 2011. <span>‘Evaluation: From Precision, Recall and <span>F</span>-Measure to <span>ROC</span>, Informedness, Markedness and Correlation’</span>. <em>Journal of Machine Learning Technologies</em> 2 (1): 37–63.
+</div>
+<div id="ref-sklearn_metrics" class="csl-entry" role="listitem">
+<span class="nocase">scikit-learn developers</span>. n.d. <em>Metrics and Scoring: Quantifying the Quality of Predictions</em>. Scikit-learn documentation. <a href="https://scikit-learn.org/stable/modules/model_evaluation.html">https://scikit-learn.org/stable/modules/model_evaluation.html</a>.
+</div>
+</div>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/its-nisha\.github\.io\/blogs");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+<script src="../../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

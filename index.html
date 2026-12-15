@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Learning Notes on GenAI for Curious Beginners. – Nisha’s Blog</title>
+<title>Learning Notes on GenAI, Evals, and Model Mechanics for Curious Beginners – Nisha’s Blog</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -150,15 +150,15 @@ window.Quarto = {
 };
 </script>
 
-<meta property="og:title" content="Learning Notes on GenAI for Curious Beginners. – Nisha’s Blog">
+<meta property="og:title" content="Learning Notes on GenAI, Evals, and Model Mechanics for Curious Beginners – Nisha’s Blog">
 <meta property="og:description" content="Picture-first explainers on how LLMs work and how to evaluate them, by Nisha Dileep.">
-<meta property="og:image" content="https://its-nisha.github.io/blogs/posts/detector-metrics-1/thumbnail.png">
+<meta property="og:image" content="https://its-nisha.github.io/blogs/posts/detector-metrics-3/thumbnail.png">
 <meta property="og:site_name" content="Nisha’s Blog">
 <meta property="og:image:height" content="630">
 <meta property="og:image:width" content="1200">
-<meta name="twitter:title" content="Learning Notes on GenAI for Curious Beginners. – Nisha’s Blog">
+<meta name="twitter:title" content="Learning Notes on GenAI, Evals, and Model Mechanics for Curious Beginners – Nisha’s Blog">
 <meta name="twitter:description" content="Picture-first explainers on how LLMs work and how to evaluate them, by Nisha Dileep.">
-<meta name="twitter:image" content="https://its-nisha.github.io/blogs/posts/detector-metrics-1/thumbnail.png">
+<meta name="twitter:image" content="https://its-nisha.github.io/blogs/posts/detector-metrics-3/thumbnail.png">
 <meta name="twitter:card" content="summary_large_image">
 </head>
 
@@ -384,7 +384,7 @@ window.Quarto = {
 <header id="title-block-header" class="quarto-title-block default toc-left page-columns page-full">
   <div class="quarto-title-banner page-columns page-full">
     <div class="quarto-title column-page-left">
-      <h1 class="title">Learning Notes on GenAI for Curious Beginners.</h1>
+      <h1 class="title">Learning Notes on GenAI, Evals, and Model Mechanics for Curious Beginners</h1>
                       </div>
   </div>
     
@@ -403,7 +403,7 @@ window.Quarto = {
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-    <h5 class="quarto-listing-category-title">Categories</h5><div class="quarto-listing-category category-default"><div class="category" data-category="">All <span class="quarto-category-count">(4)</span></div><div class="category" data-category="QXR0ZW50aW9u">Attention <span class="quarto-category-count">(2)</span></div><div class="category" data-category="QmVnaW5uZXI=">Beginner <span class="quarto-category-count">(4)</span></div><div class="category" data-category="RGV0ZWN0b3ItTWV0cmljcw==">Detector-Metrics <span class="quarto-category-count">(1)</span></div><div class="category" data-category="TExNLUV2YWx1YXRpb24=">LLM-Evaluation <span class="quarto-category-count">(2)</span></div><div class="category" data-category="U3RhdGlzdGljcw==">Statistics <span class="quarto-category-count">(1)</span></div><div class="category" data-category="VHJhbnNmb3JtZXItR2VvbWV0cnk=">Transformer-Geometry <span class="quarto-category-count">(2)</span></div></div></div>
+    <h5 class="quarto-listing-category-title">Categories</h5><div class="quarto-listing-category category-default"><div class="category" data-category="">All <span class="quarto-category-count">(6)</span></div><div class="category" data-category="QXR0ZW50aW9u">Attention <span class="quarto-category-count">(1)</span></div><div class="category" data-category="YmVnaW5uZXI=">beginner <span class="quarto-category-count">(2)</span></div><div class="category" data-category="QmVnaW5uZXI=">Beginner <span class="quarto-category-count">(4)</span></div><div class="category" data-category="ZGV0ZWN0b3ItbWV0cmljcw==">detector-metrics <span class="quarto-category-count">(2)</span></div><div class="category" data-category="RGV0ZWN0b3ItTWV0cmljcw==">Detector-Metrics <span class="quarto-category-count">(1)</span></div><div class="category" data-category="bGxtLWV2YWx1YXRpb24=">llm-evaluation <span class="quarto-category-count">(2)</span></div><div class="category" data-category="TExNLUV2YWx1YXRpb24=">LLM-Evaluation <span class="quarto-category-count">(2)</span></div><div class="category" data-category="c2VsZi1hdHRlbnRpb24=">self-attention <span class="quarto-category-count">(1)</span></div><div class="category" data-category="U3RhdGlzdGljcw==">Statistics <span class="quarto-category-count">(1)</span></div><div class="category" data-category="VHJhbnNmb3JtZXItR2VvbWV0cnk=">Transformer-Geometry <span class="quarto-category-count">(2)</span></div></div></div>
 <!-- main -->
 <main class="content quarto-banner-title-block column-page-left" id="quarto-document-content" tabindex="-1">
 
@@ -412,7 +412,7 @@ window.Quarto = {
 
 
 
-<p>Welcome! This is my notebook for learning GenAI from the ground up, written for curious beginners. I always try to start with intuition, pictures, and small worked examples before bringing in the maths, and I share the code behind each figure so you can run it, break it, and see how it works.</p>
+<p>Welcome! Here I share visual, worked-example guides to GenAI, LLM evaluation, and model mechanics for curious readers. I start with intuition, diagrams, and small concrete examples before introducing the maths, and include the code behind each figure so you can run it, break it, and see how it behaves.</p>
 <!-- **Current series: Transformers, Geometrically.** An intuitive introduction to attention. Start with [Part 1](posts/attention-geometry-1/index.qmd), then continue to [Part 2](posts/attention-geometry-2/index.qmd). -->
 
 
@@ -420,7 +420,55 @@ window.Quarto = {
 
 <div class="quarto-listing quarto-listing-container-default" id="listing-listing">
 <div class="list quarto-listing-default">
-<div class="quarto-post image-right" data-index="0" data-categories="RGV0ZWN0b3ItTWV0cmljcyUyQ0xMTS1FdmFsdWF0aW9uJTJDQmVnaW5uZXI=" data-listing-date-sort="1796688000000" data-listing-file-modified-sort="1796861115209" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="25" data-listing-word-count-sort="4884">
+<div class="quarto-post image-right" data-index="0" data-categories="ZGV0ZWN0b3ItbWV0cmljcyUyQ2xsbS1ldmFsdWF0aW9uJTJDYmVnaW5uZXI=" data-listing-date-sort="1796947200000" data-listing-file-modified-sort="1797301474230" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="33" data-listing-word-count-sort="6543">
+<div class="thumbnail"><a href="./posts/detector-metrics-3/index.html" class="no-external-icon">
+
+<img loading="lazy" src="./posts/detector-metrics-3/thumbnail.png" class="thumbnail-image" style="height: 130px;">
+
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a href="./posts/detector-metrics-3/index.html" class="no-external-icon">Evaluating GenAI Detectors and Judges - Part 3: Summaries, Groups, Uncertainty, and Reporting</a>
+</h3>
+<div class="listing-description">
+<a href="./posts/detector-metrics-3/index.html" class="no-external-icon">
+<p>One-number summaries (F1, MCC, kappa), uncertainty ranges, metrics by group, and how to write a complete evaluation report for a GenAI detector or judge.</p>
+</a>
+</div>
+</div>
+<div class="metadata">
+<a href="./posts/detector-metrics-3/index.html" class="no-external-icon">
+<div class="listing-date">
+Dec 11, 2026
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-index="1" data-categories="ZGV0ZWN0b3ItbWV0cmljcyUyQ2xsbS1ldmFsdWF0aW9uJTJDYmVnaW5uZXI=" data-listing-date-sort="1796428800000" data-listing-file-modified-sort="1797301474230" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="22" data-listing-word-count-sort="4341">
+<div class="thumbnail"><a href="./posts/detector-metrics-2/index.html" class="no-external-icon">
+
+<img loading="lazy" src="./posts/detector-metrics-2/thumbnail.png" class="thumbnail-image" style="height: 130px;">
+
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a href="./posts/detector-metrics-2/index.html" class="no-external-icon">Evaluating GenAI Detectors and Judges - Part 2: Thresholds, ROC, and Precision-Recall Curves</a>
+</h3>
+<div class="listing-description">
+<a href="./posts/detector-metrics-2/index.html" class="no-external-icon">
+<p>How a detector’s score becomes a yes or no, and how to judge it at every threshold: ROC curves, AUC, precision-recall curves, and choosing a threshold, with a GenAI safety-filter example.</p>
+</a>
+</div>
+</div>
+<div class="metadata">
+<a href="./posts/detector-metrics-2/index.html" class="no-external-icon">
+<div class="listing-date">
+Dec 5, 2026
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-index="2" data-categories="RGV0ZWN0b3ItTWV0cmljcyUyQ0xMTS1FdmFsdWF0aW9uJTJDQmVnaW5uZXI=" data-listing-date-sort="1796083200000" data-listing-file-modified-sort="1797301474229" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="25" data-listing-word-count-sort="4884">
 <div class="thumbnail"><a href="./posts/detector-metrics-1/index.html" class="no-external-icon">
 
 <img loading="lazy" src="./posts/detector-metrics-1/thumbnail.png" class="thumbnail-image" style="height: 130px;">
@@ -439,12 +487,12 @@ window.Quarto = {
 <div class="metadata">
 <a href="./posts/detector-metrics-1/index.html" class="no-external-icon">
 <div class="listing-date">
-Dec 8, 2026
+Dec 1, 2026
 </div>
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="1" data-categories="VHJhbnNmb3JtZXItR2VvbWV0cnklMkNBdHRlbnRpb24lMkNCZWdpbm5lcg==" data-listing-date-sort="1795651200000" data-listing-file-modified-sort="1796861115208" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="17" data-listing-word-count-sort="3312">
+<div class="quarto-post image-right" data-index="3" data-categories="VHJhbnNmb3JtZXItR2VvbWV0cnklMkNBdHRlbnRpb24lMkNCZWdpbm5lcg==" data-listing-date-sort="1795651200000" data-listing-file-modified-sort="1797301474229" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="18" data-listing-word-count-sort="3470">
 <div class="thumbnail"><a href="./posts/attention-geometry-2/index.html" class="no-external-icon">
 
 <img loading="lazy" src="./posts/attention-geometry-2/thumbnail.png" class="thumbnail-image" style="height: 130px;">
@@ -456,7 +504,7 @@ Dec 8, 2026
 </h3>
 <div class="listing-description">
 <a href="./posts/attention-geometry-2/index.html" class="no-external-icon">
-In Part 1 we built a <strong>single attention head</strong>. Each token vector <span class="math inline">x_i</span> becomes a query, a key, and a value. Scaled dot products between queries and keys give scores. A softmax…<span class="math inline"></span><span class="math inline"></span>
+In Part 1 we discussed about <strong>single attention head</strong>. Each token vector <span class="math inline">x_i</span> becomes a query, a key, and a value. Scaled dot products between queries and keys give scores. A…<span class="math inline"></span><span class="math inline"></span>
 </a>
 </div>
 </div>
@@ -468,7 +516,7 @@ Nov 26, 2026
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="2" data-categories="VHJhbnNmb3JtZXItR2VvbWV0cnklMkNBdHRlbnRpb24lMkNCZWdpbm5lcg==" data-listing-date-sort="1795046400000" data-listing-file-modified-sort="1796861115208" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="23" data-listing-word-count-sort="4482">
+<div class="quarto-post image-right" data-index="4" data-categories="VHJhbnNmb3JtZXItR2VvbWV0cnklMkNzZWxmLWF0dGVudGlvbiUyQ0JlZ2lubmVy" data-listing-date-sort="1795046400000" data-listing-file-modified-sort="1797301474228" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="24" data-listing-word-count-sort="4741">
 <div class="thumbnail"><a href="./posts/attention-geometry-1/index.html" class="no-external-icon">
 
 <img loading="lazy" src="./posts/attention-geometry-1/thumbnail.png" class="thumbnail-image" style="height: 130px;">
@@ -476,7 +524,7 @@ Nov 26, 2026
 </a></div>
 <div class="body">
 <h3 class="no-anchor listing-title">
-<a href="./posts/attention-geometry-1/index.html" class="no-external-icon">Self-Attention Explained Geometrically: Part 1: Queries, Keys, and Values</a>
+<a href="./posts/attention-geometry-1/index.html" class="no-external-icon">Self-Attention Explained Geometrically, Part 1: Queries, Keys, and Values</a>
 </h3>
 <div class="listing-description">
 <a href="./posts/attention-geometry-1/index.html" class="no-external-icon">
@@ -492,7 +540,7 @@ Nov 19, 2026
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="3" data-categories="TExNLUV2YWx1YXRpb24lMkNTdGF0aXN0aWNzJTJDQmVnaW5uZXI=" data-listing-date-sort="1794009600000" data-listing-file-modified-sort="1796861115209" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="29" data-listing-word-count-sort="5711">
+<div class="quarto-post image-right" data-index="5" data-categories="TExNLUV2YWx1YXRpb24lMkNTdGF0aXN0aWNzJTJDQmVnaW5uZXI=" data-listing-date-sort="1794009600000" data-listing-file-modified-sort="1797301474229" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="29" data-listing-word-count-sort="5711">
 <div class="thumbnail"><a href="./posts/cohens-kappa-llm-judge/index.html" class="no-external-icon">
 
 <img loading="lazy" src="./posts/cohens-kappa-llm-judge/thumbnail.png" class="thumbnail-image" style="height: 130px;">

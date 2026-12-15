@@ -9,7 +9,7 @@
 <meta name="author" content="Nisha Dileep">
 <meta name="dcterms.date" content="2026-11-19">
 
-<title>Self-Attention Explained Geometrically: Part 1: Queries, Keys, and Values – Nisha’s Blog</title>
+<title>Self-Attention Explained Geometrically, Part 1: Queries, Keys, and Values – Nisha’s Blog</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -181,13 +181,13 @@ window.Quarto = {
 };
 </script>
 
-<meta property="og:title" content="Self-Attention Explained Geometrically: Part 1: Queries, Keys, and Values – Nisha’s Blog">
+<meta property="og:title" content="Self-Attention Explained Geometrically, Part 1: Queries, Keys, and Values – Nisha’s Blog">
 <meta property="og:description" content="Picture-first explainers on how LLMs work and how to evaluate them, by Nisha Dileep.">
 <meta property="og:image" content="https://its-nisha.github.io/blogs/posts/attention-geometry-1/thumbnail.png">
 <meta property="og:site_name" content="Nisha’s Blog">
 <meta property="og:image:height" content="630">
 <meta property="og:image:width" content="1200">
-<meta name="twitter:title" content="Self-Attention Explained Geometrically: Part 1: Queries, Keys, and Values – Nisha’s Blog">
+<meta name="twitter:title" content="Self-Attention Explained Geometrically, Part 1: Queries, Keys, and Values – Nisha’s Blog">
 <meta name="twitter:description" content="Picture-first explainers on how LLMs work and how to evaluate them, by Nisha Dileep.">
 <meta name="twitter:image" content="https://its-nisha.github.io/blogs/posts/attention-geometry-1/thumbnail.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -415,10 +415,10 @@ window.Quarto = {
 <header id="title-block-header" class="quarto-title-block default toc-left page-columns page-full">
   <div class="quarto-title-banner page-columns page-full">
     <div class="quarto-title column-body">
-      <h1 class="title">Self-Attention Explained Geometrically: Part 1: Queries, Keys, and Values</h1>
+      <h1 class="title">Self-Attention Explained Geometrically, Part 1: Queries, Keys, and Values</h1>
                                 <div class="quarto-categories">
                 <div class="quarto-category">Transformer-Geometry</div>
-                <div class="quarto-category">Attention</div>
+                <div class="quarto-category">self-attention</div>
                 <div class="quarto-category">Beginner</div>
               </div>
                   </div>
@@ -452,21 +452,21 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#sec-problem" id="toc-sec-problem" class="nav-link active" data-scroll-target="#sec-problem"><span class="header-section-number">1</span> The Problem: A Word’s Meaning Depends on its Neighbours</a></li>
-  <li><a href="#sec-big-picture" id="toc-sec-big-picture" class="nav-link" data-scroll-target="#sec-big-picture"><span class="header-section-number">2</span> The big picture</a></li>
-  <li><a href="#sec-tools" id="toc-sec-tools" class="nav-link" data-scroll-target="#sec-tools"><span class="header-section-number">3</span> Two geometric tools: arrows and matrices</a>
+  <li><a href="#sec-problem" id="toc-sec-problem" class="nav-link active" data-scroll-target="#sec-problem"><span class="header-section-number">1</span> Why Fixed Embeddings Need Context from Neighbouring Tokens</a></li>
+  <li><a href="#sec-big-picture" id="toc-sec-big-picture" class="nav-link" data-scroll-target="#sec-big-picture"><span class="header-section-number">2</span> Where Self-Attention Fits Inside a Transformer Layer</a></li>
+  <li><a href="#sec-tools" id="toc-sec-tools" class="nav-link" data-scroll-target="#sec-tools"><span class="header-section-number">3</span> Two Geometric Tools: Dot Products for Alignment, Matrices for Projections</a>
   <ul class="collapse">
   <li><a href="#the-dot-product-measures-alignment" id="toc-the-dot-product-measures-alignment" class="nav-link" data-scroll-target="#the-dot-product-measures-alignment"><span class="header-section-number">3.1</span> The dot product measures alignment</a></li>
   <li><a href="#a-matrix-is-a-machine-that-moves-vectors" id="toc-a-matrix-is-a-machine-that-moves-vectors" class="nav-link" data-scroll-target="#a-matrix-is-a-machine-that-moves-vectors"><span class="header-section-number">3.2</span> A matrix is a machine that moves vectors</a></li>
   </ul></li>
-  <li><a href="#sec-qk" id="toc-sec-qk" class="nav-link" data-scroll-target="#sec-qk"><span class="header-section-number">4</span> Step 1: Score relevance with queries and keys</a>
+  <li><a href="#sec-qk" id="toc-sec-qk" class="nav-link" data-scroll-target="#sec-qk"><span class="header-section-number">4</span> Step 1: Scoring Relevance with Queries and Keys</a>
   <ul class="collapse">
   <li><a href="#why-two-matrices-and-why-the-relationship-is-lopsided" id="toc-why-two-matrices-and-why-the-relationship-is-lopsided" class="nav-link" data-scroll-target="#why-two-matrices-and-why-the-relationship-is-lopsided"><span class="header-section-number">4.1</span> Why two matrices, and why the relationship is lopsided</a></li>
   <li><a href="#from-scores-to-weights-scaling-softmax-and-masking" id="toc-from-scores-to-weights-scaling-softmax-and-masking" class="nav-link" data-scroll-target="#from-scores-to-weights-scaling-softmax-and-masking"><span class="header-section-number">4.2</span> From scores to weights: scaling, softmax, and masking</a></li>
   </ul></li>
-  <li><a href="#sec-values" id="toc-sec-values" class="nav-link" data-scroll-target="#sec-values"><span class="header-section-number">5</span> Step 2: Mix information with values</a></li>
-  <li><a href="#sec-example" id="toc-sec-example" class="nav-link" data-scroll-target="#sec-example"><span class="header-section-number">6</span> A worked example: “Cat sat on”</a></li>
-  <li><a href="#sec-summary" id="toc-sec-summary" class="nav-link" data-scroll-target="#sec-summary"><span class="header-section-number">7</span> Summary of Part 1</a></li>
+  <li><a href="#sec-values" id="toc-sec-values" class="nav-link" data-scroll-target="#sec-values"><span class="header-section-number">5</span> Step 2: Mixing Value Vectors Inside a Convex Hull</a></li>
+  <li><a href="#sec-example" id="toc-sec-example" class="nav-link" data-scroll-target="#sec-example"><span class="header-section-number">6</span> Worked Example: Computing Attention by Hand on “Cat sat on”</a></li>
+  <li><a href="#sec-summary" id="toc-sec-summary" class="nav-link" data-scroll-target="#sec-summary"><span class="header-section-number">7</span> Key Takeaways Before Moving to Multi-Head Attention</a></li>
   <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
   </ul>
 </nav>
@@ -483,18 +483,30 @@ window.Quarto = {
 
 
 
-<p>Transformers are the architecture behind today’s large language models <span class="citation" data-cites="vaswani2017">(<a href="#ref-vaswani2017" role="doc-biblioref">Vaswani et al. 2017</a>)</span>. Their central mechanism is <em>self-attention</em>. It is usually introduced as a pile of equations. This two-part series asks a different question: <strong>what is actually happening to the vectors?</strong> By the end, you should be able to picture attention as arrows being compared, averaged, and added together.</p>
+<p>Transformers are the architecture behind today’s large language models <span class="citation" data-cites="vaswani2017">(<a href="#ref-vaswani2017" role="doc-biblioref">Vaswani et al. 2017</a>)</span>. Their central mechanism is <em>self-attention</em>. It is usually introduced as a pile of equations. This two-part series asks a different question: <strong>what is actually happening to the vectors?</strong> By the end, you should be able to picture self-attention as vectors being compared, averaged, and added together.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>This article focuses on the causal self-attention mechanism found in autoregressive language models such as GPT, where a token can attend to itself and earlier tokens, but not future tokens. Other Transformer architectures, such as BERT, use bidirectional self-attention, allowing tokens to attend to both earlier and later tokens.</p>
+</div>
+</div>
+<p>That raises a basic question: what does “attention” actually mean here? Attention is what lets a token pull in relevant context from across the sequence. <strong>Self-attention</strong> applies that idea within a single sequence so each token can weigh the other tokens around it.</p>
 <ul>
 <li><strong>Part 1 (this article)</strong> builds a <em>single</em> attention head from scratch. It covers queries, keys, values, and a worked example you can check by hand.</li>
 <li><strong><a href="../../posts/attention-geometry-2/index.html">Part 2</a></strong> covers multiple heads, the output matrix, the residual stream, and how the model finally picks a word.</li>
 </ul>
-<p><em>Reading guide:</em> new terms appear in <strong>bold</strong>. Examples from language appear in <span class="ex">coloured italics</span>.</p>
 <section id="sec-problem" class="level2" data-number="1">
-<h2 data-number="1" class="anchored" data-anchor-id="sec-problem"><span class="header-section-number">1</span> The Problem: A Word’s Meaning Depends on its Neighbours</h2>
-<p>A language model reads text as <strong>tokens</strong>. A token is a small chunk of text. It is often a whole word, and sometimes only a piece of one. The model keeps a table with one vector for every token in its vocabulary. Real vocabularies hold tens of thousands of tokens.</p>
-<p>That vector is the token’s <strong>embedding</strong>. A vector is a list of numbers, for example 512 of them. You can picture it as an arrow, or as a point, in a space with 512 <em>dimensions</em>. We call the length of the list <span class="math inline">d_{\text{model}}</span>.</p>
-<p>There is a catch. An embedding is looked up from a table. The same token always starts with the same vector, whatever surrounds it. The word <span class="ex">“bank”</span> begins with one vector. That is true whether the sentence is about a <span class="ex">river bank</span> or a <span class="ex">bank account</span>.</p>
-<p>Context also decides what words refer to. Take <span class="ex">“The cat chased the mouse because it”</span>. Does <span class="ex">“it”</span> mean the cat or the mouse? The model must decide before it predicts the next word. Earlier sentences can tip the balance.</p>
+<h2 data-number="1" class="anchored" data-anchor-id="sec-problem"><span class="header-section-number">1</span> Why Fixed Embeddings Need Context from Neighbouring Tokens</h2>
+<p>A language model reads text as <strong>tokens</strong>. A token is a small chunk of text, often a whole word, or a subword. Each token has a corresponding vector called the <strong>embedding</strong>. <em>A vector is a list of numbers</em>, for example 512, 768 etc. You can picture it as an arrow, or as a point, in a space with that many <strong>dimensions</strong>. We call the dimension, <span class="math inline">d_{\text{model}}</span>.</p>
+<p>There is a catch. An embedding is looked up from a table. The same token always starts with the same vector, whatever surrounds it. The word <span class="ex">“bank”</span> has the same embedding, whether the sentence is about a <span class="ex">river bank</span> or a <span class="ex">bank account</span>.</p>
+<p>Context also decides what words refer to. Take <span class="ex">“The cat chased the mouse because it”</span>. Does <span class="ex">“it”</span> mean the <em>cat</em> or the <em>mouse</em>? The model must decide before it predicts the next word.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -505,7 +517,7 @@ window.Quarto = {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Each token must <strong>update its own vector using information from the other tokens</strong>. That is the job of attention. Everything below is machinery for three things:</p>
+<p>Each token must <strong>update its own vector using information from the other tokens</strong>. That is the job of self-attention. Everything below is machinery for three things:</p>
 <ol type="1">
 <li>Decide which other tokens are relevant.</li>
 <li>Gather information from them.</li>
@@ -513,9 +525,9 @@ window.Quarto = {
 </ol>
 </div>
 </div>
-<p>Attention by itself has no sense of word order. Position information is added separately. We return to it in <a href="../../posts/attention-geometry-2/index.html#sec-caveats">Part 2</a>.</p>
+<p>You should understand that, attention by itself has no sense of word order. Position information is added separately. We return to it in <a href="../../posts/attention-geometry-2/index.html#sec-caveats">Part 2</a>.</p>
 <div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -524,13 +536,13 @@ window.Quarto = {
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ul>
-<li>Early word embeddings gave every word one fixed vector.</li>
-<li>Recurrent networks read a sentence word by word. They squeezed it into one summary vector. Long sentences did not fit well.</li>
-<li>Attention (2014) fixed this for translation <span class="citation" data-cites="bahdanau2015">(<a href="#ref-bahdanau2015" role="doc-biblioref">Bahdanau et al. 2015</a>)</span>. When the model wrote a word, it could look back at every input word. For example, it would focus on “cats” while writing the French “chats”.</li>
-<li>The Transformer (2017) kept attention and dropped the recurrence. Training could then run in parallel <span class="citation" data-cites="vaswani2017">(<a href="#ref-vaswani2017" role="doc-biblioref">Vaswani et al. 2017</a>)</span>.</li>
+<li><strong>Fixed lookup embeddings:</strong> Early embeddings gave each word one static vector, ignoring context.</li>
+<li><strong>Sequential bottlenecks:</strong> Recurrent neural networks read text one token at a time and compressed history into a running state, which struggled across long sequences and slowed training.</li>
+<li><strong>Cross-attention (2014):</strong> Introduced for sequence-to-sequence translation so the decoder could look back at relevant source words while generating each output word, such as attending to “cats” when writing the French “chats” <span class="citation" data-cites="bahdanau2015">(<a href="#ref-bahdanau2015" role="doc-biblioref">Bahdanau et al. 2015</a>)</span>.</li>
+<li><strong>Self-attention and Transformers (2017):</strong> Replaced recurrence with self-attention across a sequence’s own tokens, enabling direct token-to-token interactions and parallel training <span class="citation" data-cites="vaswani2017">(<a href="#ref-vaswani2017" role="doc-biblioref">Vaswani et al. 2017</a>)</span>.</li>
 </ul>
 <p>For a fuller history, see <span class="citation" data-cites="alammar2024hands">Alammar and Grootendorst (<a href="#ref-alammar2024hands" role="doc-biblioref">2024, 10–17</a>)</span>.</p>
 </div>
@@ -538,15 +550,14 @@ window.Quarto = {
 </div>
 </section>
 <section id="sec-big-picture" class="level2" data-number="2">
-<h2 data-number="2" class="anchored" data-anchor-id="sec-big-picture"><span class="header-section-number">2</span> The big picture</h2>
+<h2 data-number="2" class="anchored" data-anchor-id="sec-big-picture"><span class="header-section-number">2</span> Where Self-Attention Fits Inside a Transformer Layer</h2>
 <p>A transformer is a stack of identical <strong>layers</strong>. Each layer has two steps.</p>
 <ul>
-<li>In the <em>attention</em> step, tokens exchange information.</li>
-<li>In the <em>MLP</em> step, a small neural network processes each token’s vector on its own.</li>
+<li><em>Self-attention</em> step</li>
+<li><em>Multi Layer Perceptorn (MLP)</em> step</li>
 </ul>
-<p>Attention moves information between tokens. The MLP likely stores much of what the model has learned, such as facts <span class="citation" data-cites="alammar2024hands">(<a href="#ref-alammar2024hands" role="doc-biblioref">Alammar and Grootendorst 2024, 86–88</a>)</span>. Both steps <strong>add</strong> their results to the token’s vector. They do not replace it.</p>
-<p>The model writes one token at a time. After the last layer, the vector of the <em>last</em> token goes to the <strong>language-modelling head</strong> (LM head). This simple layer scores every token in the vocabulary. A decoding step picks one token. That token is added to the text, and the loop repeats. <a href="#fig-pipeline" class="quarto-xref">Figure&nbsp;1</a> shows the flow.</p>
-<p>This series focuses on the attention box. Part 2 returns to the LM head.</p>
+<p>Self-attention moves information between tokens while a token’s representation is still taking shape across layers. A token’s representation is simply its current vector: the list of numbers holding what the model has captured about that token so far. The MLP then processes each token independently, expanding into a wider intermediate dimension, where it can capture richer patterns that are less distinct in the original width, applying a non-linear activation, and projecting back down. Geometrically, non-linearities bend and carve the representation space so features that stay tangled or linearly inseparable under purely linear steps can be separated and recombined at each layer. Both steps add their results to the token’s vector; they do not replace it.</p>
+<p>Each token passes through all the transformer layers. After the last layer, the vector of the <em>last</em> token goes to the <strong>language-modelling head</strong> (LM head). This simple layer scores every token in the vocabulary. A decoding step picks one token. That token is added to the text, and the loop repeats. <a href="#fig-pipeline" class="quarto-xref">Figure&nbsp;1</a> shows the flow.</p>
 <div id="cell-fig-pipeline" class="cell" data-fig-height="4.2" data-fig-width="9.6" data-execution_count="2">
 <details class="code-fold">
 <summary>Show code</summary>
@@ -573,11 +584,11 @@ window.Quarto = {
 <span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>ax.add_patch(FancyBboxPatch((<span class="dv">56</span>, <span class="dv">8</span>), <span class="dv">34</span>, <span class="dv">38</span>, boxstyle<span class="op">=</span><span class="st">"round,pad=0.4,rounding_size=2"</span>,</span>
 <span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>                            fc<span class="op">=</span><span class="st">"#FAFAFA"</span>, ec<span class="op">=</span>GREY, lw<span class="op">=</span><span class="fl">1.5</span>, ls<span class="op">=</span><span class="st">"--"</span>))</span>
 <span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="dv">73</span>, <span class="fl">43.2</span>, <span class="st">"One layer (repeated many times)"</span>, ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>GREY, style<span class="op">=</span><span class="st">"italic"</span>)</span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>box(<span class="dv">59</span>, <span class="dv">27</span>, <span class="dv">28</span>, <span class="dv">10</span>, <span class="st">"Attention</span><span class="ch">\n</span><span class="st">(tokens exchange</span><span class="ch">\n</span><span class="st">information)"</span>, <span class="st">"#FDF1E3"</span>, ORANGE, bold<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>box(<span class="dv">59</span>, <span class="dv">12</span>, <span class="dv">28</span>, <span class="dv">10</span>, <span class="st">"MLP</span><span class="ch">\n</span><span class="st">(each token on its own;</span><span class="ch">\n</span><span class="st">likely stores facts)"</span>, <span class="st">"#E9F6F0"</span>, GREEN, fs<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>box(<span class="dv">59</span>, <span class="dv">27</span>, <span class="dv">28</span>, <span class="dv">10</span>, <span class="st">"Self-attention</span><span class="ch">\n</span><span class="st">(tokens exchange</span><span class="ch">\n</span><span class="st">information)"</span>, <span class="st">"#FDF1E3"</span>, ORANGE, bold<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>box(<span class="dv">59</span>, <span class="dv">12</span>, <span class="dv">28</span>, <span class="dv">10</span>, <span class="st">"MLP</span><span class="ch">\n</span><span class="st">(each token on its own;</span><span class="ch">\n</span><span class="st">stores factual information)"</span>, <span class="st">"#E9F6F0"</span>, GREEN, fs<span class="op">=</span><span class="dv">9</span>)</span>
 <span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>arrow(<span class="dv">73</span>, <span class="dv">27</span>, <span class="dv">73</span>, <span class="fl">22.6</span>)</span>
 <span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="dv">73</span>, <span class="fl">9.8</span>, <span class="st">"Each step ADDS to the vector"</span>, ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="fl">8.5</span>, color<span class="op">=</span>RED, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">43.5</span>, <span class="dv">20</span>, <span class="st">"This series</span><span class="ch">\n</span><span class="st">focuses on the</span><span class="ch">\n</span><span class="st">attention box  →"</span>, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>,</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">43.5</span>, <span class="dv">20</span>, <span class="st">"This series</span><span class="ch">\n</span><span class="st">focuses on the</span><span class="ch">\n</span><span class="st">self-attention box  -&gt;"</span>, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>,</span>
 <span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>ORANGE, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
 <span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="co"># output side</span></span>
@@ -595,10 +606,10 @@ window.Quarto = {
 <span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
-<div id="fig-pipeline" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Flow diagram: text becomes tokens, then embedding vectors, then passes through repeated layers, each containing an attention step followed by an MLP step. The output goes to an LM head, then to probabilities for every token, then to a step that picks one token. A loop arrow returns the picked token to the start.">
+<div id="fig-pipeline" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Flow diagram: text becomes tokens, then embedding vectors, then passes through repeated layers, each containing a self-attention step followed by an MLP step. The output goes to an LM head, then to probabilities for every token, then to a step that picks one token. A loop arrow returns the picked token to the start.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-pipeline-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="index_files/figure-html/fig-pipeline-output-1.svg" class="img-fluid figure-img" alt="Flow diagram: text becomes tokens, then embedding vectors, then passes through repeated layers, each containing an attention step followed by an MLP step. The output goes to an LM head, then to probabilities for every token, then to a step that picks one token. A loop arrow returns the picked token to the start.">
+<img src="index_files/figure-html/fig-pipeline-output-1.svg" class="img-fluid figure-img" alt="Flow diagram: text becomes tokens, then embedding vectors, then passes through repeated layers, each containing a self-attention step followed by an MLP step. The output goes to an LM head, then to probabilities for every token, then to a step that picks one token. A loop arrow returns the picked token to the start.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pipeline-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;1: Data flow through a transformer. Each layer adds its results to each token’s vector. The last token’s vector is turned into a next-token choice, and the loop repeats.
@@ -607,14 +618,8 @@ Figure&nbsp;1: Data flow through a transformer. Each layer adds its results to e
 </div>
 </div>
 </div>
-<p>The symbols we will use are in <a href="#tbl-symbols" class="quarto-xref">Table&nbsp;1</a>.</p>
-<div id="tbl-symbols" class="quarto-float quarto-figure quarto-figure-center anchored">
-<figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-symbols-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;1: Symbols used in Part 1. Part 2 adds <span class="math inline">h</span> (number of heads) and <span class="math inline">W_O</span>.
-</figcaption>
-<div aria-describedby="tbl-symbols-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
+<caption>Symbols used in Part 1.</caption>
 <colgroup>
 <col style="width: 9%">
 <col style="width: 90%">
@@ -636,7 +641,7 @@ Table&nbsp;1: Symbols used in Part 1. Part 2 adds <span class="math inline">h</s
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><span class="math inline">d_k,\ d_v</span></td>
-<td style="text-align: left;">length of the query/key vectors and of the value vectors inside one attention head</td>
+<td style="text-align: left;">length of the query/key vectors and of the value vectors inside one self-attention head</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><span class="math inline">x_i</span></td>
@@ -648,9 +653,6 @@ Table&nbsp;1: Symbols used in Part 1. Part 2 adds <span class="math inline">h</s
 </tr>
 </tbody>
 </table>
-</div>
-</figure>
-</div>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -666,7 +668,7 @@ Table&nbsp;1: Symbols used in Part 1. Part 2 adds <span class="math inline">h</s
 </div>
 </section>
 <section id="sec-tools" class="level2" data-number="3">
-<h2 data-number="3" class="anchored" data-anchor-id="sec-tools"><span class="header-section-number">3</span> Two geometric tools: arrows and matrices</h2>
+<h2 data-number="3" class="anchored" data-anchor-id="sec-tools"><span class="header-section-number">3</span> Two Geometric Tools: Dot Products for Alignment, Matrices for Projections</h2>
 <section id="the-dot-product-measures-alignment" class="level3" data-number="3.1">
 <h3 data-number="3.1" class="anchored" data-anchor-id="the-dot-product-measures-alignment"><span class="header-section-number">3.1</span> The dot product measures alignment</h3>
 <p>For two arrows <span class="math inline">a</span> and <span class="math inline">b</span>, the <strong>dot product</strong> is a single number:</p>
@@ -689,8 +691,8 @@ a \cdot b \;=\; \lVert a \rVert\,\lVert b \rVert \cos\theta
 </section>
 </section>
 <section id="sec-qk" class="level2" data-number="4">
-<h2 data-number="4" class="anchored" data-anchor-id="sec-qk"><span class="header-section-number">4</span> Step 1: Score relevance with queries and keys</h2>
-<p>Attention works in two steps.</p>
+<h2 data-number="4" class="anchored" data-anchor-id="sec-qk"><span class="header-section-number">4</span> Step 1: Scoring Relevance with Queries and Keys</h2>
+<p>Self-attention works in two steps.</p>
 <ol type="1">
 <li><strong>Score.</strong> For the current token, score how relevant each earlier token is.</li>
 <li><strong>Mix.</strong> Use those scores to blend information from the earlier tokens.</li>
@@ -704,6 +706,7 @@ q_i = x_i W_Q, \qquad k_j = x_j W_K
 <p><span id="eq-score"><span class="math display">
 s_{ij} = q_i \cdot k_j = q_i\,k_j^{\top}
 \tag{3}</span></span></p>
+<p>The key helps determine whether information from a token is relevant, while its <strong>value</strong> determines <em>what information is actually passed along</em>.</p>
 <p>Go back to <span class="ex">“The cat chased the mouse because it”</span>. The query for <span class="ex">“it”</span> is scored against the key of every earlier token. The keys for <span class="ex">“cat”</span> and <span class="ex">“mouse”</span> are the two strong candidates. The scores decide which one wins.</p>
 <p>Stack all tokens as the rows of a matrix <span class="math inline">X</span>. Then <span class="math inline">Q = XW_Q</span> and <span class="math inline">K = XW_K</span>. The full <span class="math inline">n \times n</span> table of scores is <span class="math inline">S = QK^{\top}</span>. Row <span class="math inline">i</span> says how interested token <span class="math inline">i</span> is in each token <span class="math inline">j</span>.</p>
 <p>To keep the arithmetic readable, our toy example uses a different sentence: <span class="ex">“Cat sat on”</span>. It has three tokens. We pretend the vectors have <em>already</em> been projected down to two dimensions (<span class="math inline">d_k = d_v = 2</span>). The numbers are invented for illustration. They are not taken from a trained model.</p>
@@ -762,6 +765,7 @@ Figure&nbsp;2: A toy query for “on” compared with the keys of “Cat”, “
 </div>
 </div>
 <p>In <a href="#fig-qk" class="quarto-xref">Figure&nbsp;2</a>, the query for <span class="ex">“on”</span> points up and to the right. The key for <span class="ex">“sat”</span> points nearly the same way and is long. So its score is the highest (2.10). The key for <span class="ex">“Cat”</span> points the opposite way. So its score is negative (−0.70).</p>
+<p>Those numbers come from multiplying matching coordinates of <span class="math inline">q_3 = (1.0, 1.0)</span> and each key and adding them. For example, <span class="math inline">(1.0 \times 1.5) + (1.0 \times 0.6) = 2.10</span> for <span class="ex">“sat”</span>.</p>
 <section id="why-two-matrices-and-why-the-relationship-is-lopsided" class="level3" data-number="4.1">
 <h3 data-number="4.1" class="anchored" data-anchor-id="why-two-matrices-and-why-the-relationship-is-lopsided"><span class="header-section-number">4.1</span> Why two matrices, and why the relationship is lopsided</h3>
 <p><span class="math inline">W_Q</span> and <span class="math inline">W_K</span> are different matrices. So the model can learn <em>which aspects</em> of the tokens to compare. It also means attention is <strong>asymmetric</strong>. In general, <span class="math inline">q_i \cdot k_j</span> is not equal to <span class="math inline">q_j \cdot k_i</span>. A verb may attend strongly to its subject. The subject need not attend to the verb.</p>
@@ -769,7 +773,7 @@ Figure&nbsp;2: A toy query for “on” compared with the keys of “Cat”, “
 </section>
 <section id="from-scores-to-weights-scaling-softmax-and-masking" class="level3" data-number="4.2">
 <h3 data-number="4.2" class="anchored" data-anchor-id="from-scores-to-weights-scaling-softmax-and-masking"><span class="header-section-number">4.2</span> From scores to weights: scaling, softmax, and masking</h3>
-<p><strong>Scale.</strong> In high dimensions, dot products tend to get bigger. There are simply more numbers to add up. For vectors with random entries of size about 1, the typical size of <span class="math inline">q \cdot k</span> (its standard deviation) grows like <span class="math inline">\sqrt{d_k}</span>. A quick experiment shows it:</p>
+<p><strong>Scale:</strong> In high dimensions, dot products tend to get bigger. There are simply more numbers to add up. For vectors with random entries of size about 1, the typical size of <span class="math inline">q \cdot k</span> (its standard deviation) grows like <span class="math inline">\sqrt{d_k}</span>. A quick experiment shows it:</p>
 <div id="scale-demo" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="st">'d_k'</span><span class="sc">:&gt;5}</span><span class="ss"> </span><span class="sc">{</span><span class="st">'spread of q·k'</span><span class="sc">:&gt;15}</span><span class="ss"> </span><span class="sc">{</span><span class="st">'after ÷ √d_k'</span><span class="sc">:&gt;14}</span><span class="ss">"</span>)</span>
@@ -788,29 +792,49 @@ Figure&nbsp;2: A toy query for “on” compared with the keys of “Cat”, “
 </div>
 <p>In a real model, <span class="math inline">d_k</span> is fixed. We vary it here only to show why the scaling factor is <span class="math inline">\sqrt{d_k}</span>.</p>
 <p>The middle column grows like <span class="math inline">\sqrt{d_k}</span> (about 2, 4, 8, 16). Dividing by <span class="math inline">\sqrt{d_k}</span> keeps the spread near 1. Very large scores would make the next step too extreme. So we divide every score by <span class="math inline">\sqrt{d_k}</span>.</p>
-<p><strong>Softmax.</strong> This turns a row of scores into <strong>weights</strong>. The weights are positive and add up to 1. A bigger score gets a bigger share:</p>
+<p><strong>Softmax:</strong> This turns a row of scores into <strong>weights</strong>. The weights are positive and add up to 1. A bigger score gets a bigger share:</p>
 <p><span id="eq-softmax"><span class="math display">
 w_{ij} \;=\; \frac{\exp\!\big(s_{ij}/\sqrt{d_k}\big)}{\sum_{l}\exp\!\big(s_{il}/\sqrt{d_k}\big)}
 \tag{4}</span></span></p>
-<p><strong>Mask.</strong> Text generators may look only at the current token and <em>earlier</em> ones. Otherwise a token could peek at the answer. So the sum in <a href="#eq-softmax" class="quarto-xref">Equation&nbsp;4</a> runs only over positions <span class="math inline">l \le i</span>. Equivalently, we set the scores of future positions to <span class="math inline">-\infty</span> before the softmax. Their weights then become exactly 0. <a href="#fig-weights" class="quarto-xref">Figure&nbsp;4</a> shows the result.</p>
-<p>Not every model uses this mask. BERT-style models let every token see both sides <span class="citation" data-cites="alammar2024hands">(<a href="#ref-alammar2024hands" role="doc-biblioref">Alammar and Grootendorst 2024, 97</a>)</span>.</p>
-<div class="callout callout-style-default callout-warning callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span>A caution about the metaphor
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>The “looking for / offering” picture is a teaching metaphor. Real networks spread features across many overlapping directions. So no single query or key coordinate has a tidy label like “find my subject”. We come back to this in <a href="../../posts/attention-geometry-2/index.html#sec-caveats">Part 2</a>.</p>
-</div>
-</div>
+<p><strong>Scores versus weights: What’s the difference?</strong></p>
+<p>It is important not to confuse attention scores with attention weights. They are related, but they serve different purposes.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Attention scores</th>
+<th style="text-align: left;">Attention weights</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Calculated using query-key dot products</td>
+<td style="text-align: left;">Calculated using softmax</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Can be positive, negative or zero</td>
+<td style="text-align: left;">Between 0 and 1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Do not necessarily sum to 1</td>
+<td style="text-align: left;">Sum to 1 for each query</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Indicate relative compatibility</td>
+<td style="text-align: left;">Determine how much information to mix</td>
+</tr>
+</tbody>
+</table>
+<p><strong>In simple terms:</strong> Scores tell us how strongly tokens are related according to the learned projections. Weights tell us how much each token contributes to the final output.</p>
+<p>Think of scores as the raw measurements and weights as the normalised proportions used to combine information.</p>
+<p><strong>Mask:</strong> Text generators may look only at the current token and <em>earlier</em> ones. Otherwise a token could peek at the answer. So the sum in <a href="#eq-softmax" class="quarto-xref">Equation&nbsp;4</a> runs only over positions <span class="math inline">l \le i</span>. Equivalently, we set the scores of future positions to <span class="math inline">-\infty</span> (causal mask) before the softmax. Their weights then become exactly 0. <a href="#fig-weights" class="quarto-xref">Figure&nbsp;4</a> shows the result.</p>
 </section>
 </section>
 <section id="sec-values" class="level2" data-number="5">
-<h2 data-number="5" class="anchored" data-anchor-id="sec-values"><span class="header-section-number">5</span> Step 2: Mix information with values</h2>
+<h2 data-number="5" class="anchored" data-anchor-id="sec-values"><span class="header-section-number">5</span> Step 2: Mixing Value Vectors Inside a Convex Hull</h2>
 <p>Weights say <em>whom</em> to listen to. The <strong>value</strong> vectors say <em>what to take</em> from them. A third learned matrix makes them:</p>
 <p><span id="eq-v"><span class="math display">
 v_j = x_j W_V
@@ -820,6 +844,7 @@ v_j = x_j W_V
 o_i \;=\; \sum_{j} w_{ij}\, v_j
 \tag{6}</span></span></p>
 <p>Here is the geometric payoff. The weights are positive and sum to 1. So <span class="math inline">o_i</span> is a <strong>weighted average</strong>. A weighted average of points always lies <em>inside the shape formed by those points</em>. Mathematicians call that shape the convex hull.</p>
+<p>This weighted average is the output of the attention head, not the token’s updated vector for the rest of the layer. In a transformer layer, it is added back to the token’s existing vector via a residual connection (covered in Part 2).</p>
 <p>The softmax weights slide the output around inside that shape. Put nearly all the weight on one token, and the output lands close to that token’s value.</p>
 <div id="cell-fig-hull" class="cell" data-fig-height="4.6" data-fig-width="6.2" data-execution_count="6">
 <details class="code-fold">
@@ -862,19 +887,19 @@ Figure&nbsp;3: The output for “on” is a point inside the triangle of value v
 </div>
 </div>
 </div>
-<p>For all tokens at once, attention is one line of matrix algebra. The matrix <span class="math inline">M</span> is the mask: 0 for allowed positions and <span class="math inline">-\infty</span> for forbidden ones.</p>
+<p>For all tokens at once, self-attention is one line of matrix algebra. The matrix <span class="math inline">M</span> is the mask: 0 for allowed positions and <span class="math inline">-\infty</span> for forbidden ones.</p>
 <p><span id="eq-attention"><span class="math display">
 \mathrm{Attention}(Q, K, V) \;=\; \mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}} + M\right) V
 \tag{7}</span></span></p>
 <p>Two clarifications:</p>
 <ul>
 <li>Attention does not copy whole embeddings. <span class="math inline">W_V</span> chooses which directions of each token’s vector are passed along. The weights decide how much of each token to take.</li>
-<li>One attention step does not “understand” a sentence. Grammar and meaning build up gradually across many heads, MLP steps, and layers.</li>
+<li>One self-attention step does not “understand” a sentence. Grammar and meaning build up gradually across many heads, MLP steps, and layers.</li>
 </ul>
 </section>
 <section id="sec-example" class="level2" data-number="6">
-<h2 data-number="6" class="anchored" data-anchor-id="sec-example"><span class="header-section-number">6</span> A worked example: “Cat sat on”</h2>
-<p>We use the toy vectors from <a href="#sec-qk" class="quarto-xref">Section&nbsp;4</a>. Here is single-head attention in a few lines of code. Slicing with <code>[:n]</code> is the causal mask. Token <span class="math inline">n</span> sees only tokens <span class="math inline">1</span> to <span class="math inline">n</span>.</p>
+<h2 data-number="6" class="anchored" data-anchor-id="sec-example"><span class="header-section-number">6</span> Worked Example: Computing Attention by Hand on “Cat sat on”</h2>
+<p>We use the toy vectors from <a href="#sec-qk" class="quarto-xref">Section&nbsp;4</a>. Here is single-head self-attention in a few lines of code. Slicing with <code>[:n]</code> is the causal mask. Token <span class="math inline">n</span> sees only tokens <span class="math inline">1</span> to <span class="math inline">n</span>.</p>
 <div id="worked-example" class="cell" data-execution_count="7">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> attend(q, K, V):</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    s <span class="op">=</span> K <span class="op">@</span> q                                   <span class="co"># 1. score:  q · k_j</span></span>
@@ -902,11 +927,11 @@ Figure&nbsp;3: The output for “on” is a point inside the triangle of value v
   output : [0.25 1.5 ]</code></pre>
 </div>
 </div>
-<p>The inputs are in <a href="#tbl-toy" class="quarto-xref">Table&nbsp;2</a>.</p>
+<p>The inputs are in <a href="#tbl-toy" class="quarto-xref">Table&nbsp;1</a>.</p>
 <div id="tbl-toy" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-toy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;2: Toy keys and values. The queries are <span class="math inline">q_3 = (1, 1)</span> for “on” and <span class="math inline">q_2 = (0.5, 1.0)</span> for “sat”.
+Table&nbsp;1: Toy keys and values. The queries are <span class="math inline">q_3 = (1, 1)</span> for “on” and <span class="math inline">q_2 = (0.5, 1.0)</span> for “sat”.
 </figcaption>
 <div aria-describedby="tbl-toy-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -995,20 +1020,20 @@ Figure&nbsp;4: Attention weights for “Cat sat on”. Each row is a token being
 <p>In a real model, the same computation runs for every token at once as matrix multiplications. That is <a href="#eq-attention" class="quarto-xref">Equation&nbsp;7</a>.</p>
 </section>
 <section id="sec-summary" class="level2" data-number="7">
-<h2 data-number="7" class="anchored" data-anchor-id="sec-summary"><span class="header-section-number">7</span> Summary of Part 1</h2>
+<h2 data-number="7" class="anchored" data-anchor-id="sec-summary"><span class="header-section-number">7</span> Key Takeaways Before Moving to Multi-Head Attention</h2>
 <ol type="1">
-<li>An embedding knows nothing about context. <strong>Attention lets each token update its vector using the other tokens.</strong></li>
-<li><strong>Step 1, score:</strong> queries and keys are two learned projections. Their dot product scores how relevant token <span class="math inline">j</span> is to token <span class="math inline">i</span>. Scaling, masking, and softmax turn the scores into weights.</li>
-<li><strong>Step 2, mix:</strong> values carry the content. The output is a <em>weighted average</em> of value vectors, so it lies inside the shape they form.</li>
+<li>A token embedding knows nothing about context. <strong>Self-attention lets each token update its vector using the other tokens.</strong></li>
+<li>Queries and keys are two learned projections. Their dot product scores how relevant token <span class="math inline">j</span> is to token <span class="math inline">i</span>. Scaling, masking, and softmax turn the scores into weights.</li>
+<li>Values carry the content. The output is a <em>weighted average</em> of value vectors, so it lies inside the shape they form.</li>
 </ol>
-<p>That is one attention head. Real models run many in parallel and add the results into a running vector called the <em>residual stream</em>. Part 2 also shows how the last token’s vector becomes the next word. Continue with <strong><a href="../../posts/attention-geometry-2/index.html">Part 2: Heads, the Output Matrix, and the Residual Stream →</a></strong></p>
+<p>That is one attention head. Real models run many in parallel and add the results into a running vector called the <em>residual stream</em>. Part 2 also shows how the last token’s vector becomes the next word. Continue with <strong><a href="../../posts/attention-geometry-2/index.html">Part 2: Heads, the Output Matrix, and the Residual Stream -&gt;</a></strong></p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Glossary (Part 1)
+<span class="screen-reader-only">Note</span>Glossary
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
@@ -1052,7 +1077,7 @@ Figure&nbsp;4: Attention weights for “Cat sat on”. Each row is a token being
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Query, key, value</td>
-<td style="text-align: left;">Three different projections of each token’s vector: what it looks for, what it offers, and what it hands over.</td>
+<td style="text-align: left;">Three different self-attention projections of each token’s vector: what it looks for, what it offers, and what it hands over.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Softmax</td>
