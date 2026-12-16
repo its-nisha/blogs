@@ -3,7 +3,7 @@ title: "Self-Attention Explained Geometrically, Part 1: Queries, Keys, and Value
 # subtitle: "How a single self-attention head compares, selects, and mixes vectors"
 # description: "A picture-first, beginner-friendly tour of self-attention: dot products as alignment, queries and keys as projections, and the output as a weighted average of value vectors."
 date: 2026-11-19
-categories: [Transformer-Geometry, self-attention, Beginner]
+categories: [Transformer-Geometry, Self-Attention, Beginner]
 image: thumbnail.png
 ---
 

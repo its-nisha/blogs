@@ -2,7 +2,7 @@
 title: "Evaluating GenAI Detectors and Judges - Part 2: Thresholds, ROC, and Precision-Recall Curves"
 description: "How a detector's score becomes a yes or no, and how to judge it at every threshold: ROC curves, AUC, precision-recall curves, and choosing a threshold, with a GenAI safety-filter example."
 date: 2026-12-05
-categories: [detector-metrics, llm-evaluation, beginner]
+categories: [Detector-Metrics, LLM-Evaluation, Beginner]
 image: thumbnail.png
 ---
 

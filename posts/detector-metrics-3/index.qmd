@@ -2,7 +2,7 @@
 title: "Evaluating GenAI Detectors and Judges - Part 3: Summaries, Groups, Uncertainty, and Reporting"
 description: "One-number summaries (F1, MCC, kappa), uncertainty ranges, metrics by group, and how to write a complete evaluation report for a GenAI detector or judge."
 date: 2026-12-11
-categories: [detector-metrics, llm-evaluation, beginner]
+categories: [Detector-Metrics, LLM-Evaluation, Beginner]
 image: thumbnail.png
 ---
 

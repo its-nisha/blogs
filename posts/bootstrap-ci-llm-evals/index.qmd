@@ -1,0 +1,503 @@
+---
+title: "Is the New RAG System Really Better Than the Old One? Using the Bootstrap to Measure Eval Noise"
+description: "A beginner-friendly tour of the bootstrap: resample your eval questions to see how noisy a score is, and why paired comparisons beat overlapping intervals."
+date: 2026-10-30
+categories: [LLM-Evaluation, Statistics, Bootstrap, Beginner]
+image: thumbnail.png
+bibliography: references.bib
+---
+
+```{python}
+#| include: false
+import sys
+sys.path.insert(0, "../../shared")          # make shared/figstyle.py importable
+
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle, FancyArrowPatch
+from figstyle import BLUE, ORANGE, GREEN, RED, GREY
+```
+
+You've just upgraded your RAG pipeline. RAG (retrieval-augmented generation) means the system first retrieves relevant documents, then the model writes its answer using them. The team evaluates the old and new systems on the same 500 questions.
+
+Each answer is marked correct or wrong, for example by comparing it with a reference answer. In this article we treat those marks as reliable. (If an LLM judge does the marking, the judge adds noise of its own; see @sec-next.)
+
+The old RAG system gets **410 questions correct (82%)**. The new system gets **430 correct (86%)**.
+
+Your PM asks: ["The new system is four percentage points better. Can we deploy it?"]{.ex}
+
+It looks promising. But before deciding, ask a slightly uncomfortable question: if the team had written a *different* 500 questions, would the new system still come out ahead?
+
+That is the whole problem in one sentence. Your test set is one sample of all the questions you could have asked. Scores computed from a sample are noisy, and a gap between two noisy numbers might be real, or it might be luck of the draw. This article introduces the **bootstrap** [@efron1979; @efron1993], a simple tool for telling the difference. You need only Python, NumPy, and a willingness to flip a few imaginary coins.
+
+There is a second ingredient. Both systems answered the *same* questions, so we can also compare them question by question: where they agree, where the new system helps, and where it makes things worse. That is a **paired** comparison, and it turns out to be much more informative than comparing two overall scores.
+
+::: {.callout-note}
+This is an introduction. It covers the simplest and most common setting: a right/wrong metric (accuracy), questions that are independent of each other, and two systems that answer the *same* questions. In RAG evals this assumption can be shaky: questions written from the same source document often succeed or fail together (see @sec-caveats). The idea carries over to other metrics, but clustered questions, multiple samples per question, LLM-as-judge noise, and many-system comparisons need extra care. They are left for later articles (see @sec-next).
+:::
+
+- **@sec-noise** shows why eval scores are noisy.
+- **@sec-bootstrap** explains the bootstrap and builds a confidence interval for one system.
+- **@sec-paired** is the key idea: comparing two systems with a *paired* bootstrap.
+- **@sec-size** and **@sec-report** cover how many questions you need and what to report.
+
+## Why a Single Eval Score Is Only an Estimate {#sec-noise}
+
+Start with a toy example. Suppose a system's *true* accuracy on the kind of questions you care about is exactly 80%. That is, if you could ask it every question in the universe, it would get 80% right.
+
+Now test it on just 50 questions. How many will it get right? Not exactly 40. Sometimes 37, sometimes 43, sometimes 45. The score bounces around because you happened to draw an easy batch or a hard batch. We can simulate this: run the same 50-question eval 100,000 times on a system whose true accuracy is 80%.
+
+```{python}
+#| label: noise-sim
+#| code-fold: false
+rng = np.random.default_rng(1)
+scores_50 = rng.binomial(n=50, p=0.8, size=100_000) / 50    # 100,000 imaginary 50-question evals
+
+print(f"average score : {scores_50.mean():.1%}")
+print(f"spread (std)  : {scores_50.std() * 100:.1f} percentage points")
+```
+
+The average is 80%, as it should be, but a single eval typically lands about **6 points** away from the truth. So a 4-point gap between two systems on 50 questions is well within the noise. Our real eval has 500 questions, which is less noisy but not noise-free. The rest of this article shows how to measure how noisy.
+
+```{python}
+#| include: false
+assert 5.4 < scores_50.std() * 100 < 6.0
+```
+
+This noise has a few sources:
+
+- **Finite test set:** the main one, and the focus of this article.
+- **Sampling randomness:** at temperature above 0, the same system gives different answers on different runs.
+- **Prompt sensitivity:** small wording changes can shift scores.
+- **Judge noise:** if an LLM grades the answers, the grader is imperfect too.
+
+::: {.callout-tip title="Key idea"}
+A test set is a **sample** of the questions you care about, not the whole population. Any score computed from it is an *estimate*, and an estimate needs an error bar. Reporting error bars on evals is increasingly argued for in the LLM literature [@miller2024], and has a longer history in NLP [@berg2012; @dror2018].
+:::
+
+## The Bootstrap: Resampling One Test Set to Measure Noise {#sec-bootstrap}
+
+We would love to know how our score would vary if we could redraw the test set from the real world over and over. But we cannot. We have one test set, and that is it.
+
+The bootstrap's clever trick: **treat your test set as a stand-in for the real world, and redraw from it.**
+
+The recipe:
+
+1. Take your $n$ questions.
+2. Draw $n$ questions *with replacement*, so some questions appear twice or three times and others not at all. This is one "resampled test set".
+3. Compute your metric on it.
+4. Repeat thousands of times.
+5. Look at the spread of the metric across all those resamples.
+
+That spread is your estimate of the noise. @fig-resample shows steps 2 and 3 on a tiny test set of 10 questions.
+
+```{python}
+#| label: fig-resample
+#| fig-cap: "One bootstrap resample of a 10-question test set. Questions 2 and 4 appear twice; questions 3 and 7 never appear. The score changes from 70% to 90%."
+#| fig-alt: "Two rows of ten squares. The top row is the original test set: questions 1 to 10, blue for right and grey for wrong, scoring 7 out of 10. The bottom row is one resample: questions 2, 2, 5, 9, 1, 4, 4, 6, 8, 10, scoring 9 out of 10. An arrow between the rows is labelled draw 10 questions at random, with replacement."
+#| fig-width: 9.0
+#| fig-height: 3.6
+orig = np.array([1, 1, 0, 1, 1, 1, 0, 1, 0, 1])
+pick = np.array([2, 2, 5, 9, 1, 4, 4, 6, 8, 10])        # 1-based question numbers drawn
+res  = orig[pick - 1]
+
+fig, ax = plt.subplots(figsize=(9.0, 3.6))
+ax.set_xlim(-2.6, 12.2); ax.set_ylim(-0.2, 4.2); ax.axis("off")
+
+def row(y, qnums, vals, label, score):
+    for k, (qn, v) in enumerate(zip(qnums, vals)):
+        ax.add_patch(Rectangle((k, y), 0.88, 0.88, fc=BLUE if v else "#E5E7EB", ec="white", lw=2))
+        ax.text(k + 0.44, y + 0.44, f"Q{qn}", ha="center", va="center", fontsize=10,
+                fontweight="bold", color="white" if v else "#374151")
+    ax.text(-0.25, y + 0.44, label, ha="right", va="center", fontsize=10, color=GREY, fontweight="bold")
+    ax.text(10.25, y + 0.44, score, ha="left", va="center", fontsize=11, fontweight="bold")
+
+row(3.0, range(1, 11), orig, "original\ntest set", f"{orig.sum()}/10 = {orig.mean():.0%}")
+row(0.4, pick, res, "one\nresample", f"{res.sum()}/10 = {res.mean():.0%}")
+ax.add_patch(FancyArrowPatch((5.0, 2.85), (5.0, 1.55), arrowstyle="-|>", mutation_scale=16,
+                             lw=1.5, color=GREY, shrinkA=0, shrinkB=0))
+ax.text(5.3, 2.2, "draw 10 questions at random, with replacement", fontsize=9.5,
+        color=GREY, style="italic", va="center")
+ax.text(5.0, -0.12, "blue = answered correctly,  grey = answered wrongly", ha="center", fontsize=8.5, color=GREY)
+plt.show()
+```
+
+Repeat that thousands of times and you have thousands of plausible scores. Sort them and take the 2.5th and 97.5th percentiles. That gives a **95% confidence interval**: a range of scores that your eval is reasonably consistent with.
+
+::: {.callout-note collapse="true" title="Optional: what does \"95%\" really mean?"}
+The 95% describes how often this resampling procedure captures the target across repeated samples. It is not a guarantee that the true score sits inside this one interval.
+
+Percentile intervals are also a simple starting point. Near very high or very low accuracy (say 98% or 2%), or on small samples, more refined intervals such as BCa are worth checking.
+:::
+
+::: {.callout-note collapse="true" title="Optional: why does resampling from your own data work?"}
+- **The plug-in idea:** your test set is the best picture of the population that you have. Drawing from it mimics drawing a fresh test set from the real world [@efron1993].
+- **When it works well:** the test set is reasonably large, and the questions are independent draws from the population you care about.
+- **When it struggles:** very small test sets (a few dozen questions), and data where questions are *not* independent. @sec-caveats returns to both.
+:::
+
+Why do we like the bootstrap for LLM evals?
+
+- The bootstrap can be applied to **many different metrics**, including accuracy, F1, win rate, pass@k, and average judge score. You do not need a separate bootstrap formula for each metric. However, the resampling procedure depends on the metric and the structure of your evaluation data. For metrics computed over the whole set, such as F1, recompute the full metric on every resample.
+- It makes **few assumptions**. Your scores do not need to follow a bell curve.
+- It is about ten lines of code.
+
+### A Confidence Interval for One System
+
+Here is the recipe as code. We assume you have a NumPy array with one entry per question: 1 if the system got it right, 0 if not.
+
+```{python}
+#| label: bootstrap-ci
+#| code-fold: false
+def bootstrap_ci(scores, n_boot=10_000, alpha=0.05, seed=0):
+    scores = np.asarray(scores)
+    rng = np.random.default_rng(seed)
+    n = len(scores)
+
+    # Each row is one resampled test set (indices drawn with replacement)
+    idx = rng.integers(0, n, size=(n_boot, n))
+    boot_means = scores[idx].mean(axis=1)
+
+    lo, hi = np.percentile(boot_means, [100 * alpha / 2, 100 * (1 - alpha / 2)])
+    return scores.mean(), lo, hi
+```
+
+The key line is `rng.integers(0, n, size=(n_boot, n))`. It creates `n_boot` rows, each holding `n` random question indices. Indexing `scores[idx]` turns every row into a resampled test set, and `.mean(axis=1)` computes the accuracy of each one.
+
+Now create data that matches our opening scenario: both systems evaluated on the **same** 500 questions.
+
+```{python}
+#| label: toy-data
+#| code-fold: false
+# 400 questions both systems get right, 30 only the new system gets right,
+# 10 only the old system gets right, and 60 both get wrong.
+new = np.array([1]*400 + [1]*30 + [0]*10 + [0]*60)
+old = np.array([1]*400 + [0]*30 + [1]*10 + [0]*60)
+
+for name, s in [('New RAG', new), ('Old RAG', old)]:
+    mean, lo, hi = bootstrap_ci(s)
+    print(f'{name}: {mean:.1%}  95% CI [{lo:.1%}, {hi:.1%}]')
+```
+
+@fig-hist shows the 10,000 bootstrap scores behind the new system's interval.
+
+```{python}
+#| label: fig-hist
+#| fig-cap: "Bootstrap scores for the new RAG system. The orange dashed lines mark the 2.5th and 97.5th percentiles, which form the 95% confidence interval."
+#| fig-alt: "A bell-shaped histogram of 10,000 bootstrap accuracies for the new RAG system centred near 86 percent. A solid vertical line marks the observed score of 86 percent. Two orange dashed vertical lines mark the interval, from about 83 to 89 percent."
+#| fig-width: 6.4
+#| fig-height: 3.6
+rng = np.random.default_rng(0)
+idx = rng.integers(0, len(new), size=(10_000, len(new)))
+boot_new = new[idx].mean(axis=1) * 100
+lo_h, hi_h = np.percentile(boot_new, [2.5, 97.5])
+
+fig, ax = plt.subplots(figsize=(6.4, 3.6))
+ax.hist(boot_new, bins=np.arange(79.9, 92.0, 0.2), color=BLUE, alpha=0.75, ec="white")   # scores move in 0.2-point steps
+ax.axvline(new.mean() * 100, color="#1F3A5F", lw=2, label="observed score")
+ax.axvline(lo_h, color=ORANGE, lw=2, ls="--", label="95% interval")
+ax.axvline(hi_h, color=ORANGE, lw=2, ls="--")
+ax.set_xlabel("accuracy on a resampled test set (%)"); ax.set_yticks([])
+ax.set_title("10,000 bootstrap scores for the new RAG system", fontsize=11.5, pad=8)
+ax.legend(frameon=False, fontsize=9)
+for side in ("top", "right", "left"):
+    ax.spines[side].set_visible(False)
+plt.tight_layout()
+plt.show()
+```
+
+Now compare the two systems' intervals. They **overlap**: the new system's lower end (about 82.8%) sits below the old system's upper end (about 85.2%). Many people stop here and say, ["The intervals overlap, so we can't tell the systems apart."]{.ex} That conclusion is wrong, and understanding why is the most important idea in this article.
+
+## Comparing Two Systems with a Paired Bootstrap {#sec-paired}
+
+Both systems answered the *same* 500 questions. Some of those questions are just hard, and both systems fail them. Some are easy, and both pass. @tbl-counts shows the counts.
+
+::: {style="max-width: 32rem; margin: 0 auto;"}
+
+|                      | Old RAG correct | Old RAG wrong |
+|:---------------------|:---------------:|:-------------:|
+| **New RAG correct**  | 400             | 30            |
+| **New RAG wrong**    | 10              | 60            |
+
+: How the two systems agree and disagree on the 500 questions. {#tbl-counts}
+
+:::
+
+For 460 of the 500 questions, the two systems agree. Those questions tell us nothing about which system is better. The comparison is decided by the **40 questions where they disagree**: the new system wins 30 of them (75%) and the old system wins 10 (25%). The net improvement is 20 questions, which is the four-percentage-point gap we started with.
+
+Notice that comparing 86% with 82% alone does not show how consistently the new system improves answers. The paired results reveal this additional information.
+
+Here is a 4-question toy check to see why shared difficulty cancels out. Start with the scores in @tbl-toy (`1` = right, `0` = wrong).
+
+::: {style="max-width: 36rem; margin: 0 auto;"}
+
+| Question | Role                  | New RAG | Old RAG |
+|:---------|:----------------------|:-------:|:-------:|
+| Q1       | Easy (both right)     | `1`     | `1`     |
+| Q2       | Hard (both wrong)     | `0`     | `0`     |
+| Q3       | New wins              | `1`     | `0`     |
+| Q4       | Old wins              | `0`     | `1`     |
+
+: A 4-question toy example. {#tbl-toy}
+
+:::
+
+- **Baseline:** both systems score `2/4 = 50%`, so new − old `= 0` percentage points.
+- **Flip Q4 (the old system gets `0`):** the new system stays at `50%` and the old system drops to `25%`, giving new − old `= +25` percentage points.
+- **Make Q2 easy (both get `1`):** the new system rises to `75%` and the old system rises to `50%`, yet new − old stays at `+25` percentage points.
+
+Shared outcomes shift both totals together, leaving the difference driven by the disagreements.
+
+Comparing two separate intervals ignores this shared difficulty. Each interval carries the noise from ["did we happen to draw easy or hard questions?"]{.ex} But that noise hits *both* systems in the same way, so it cancels out when you look at the difference. Separate intervals cannot see the cancellation. A paired comparison can.
+
+::: {.callout-note collapse="true" title="Optional: McNemar's test, another way to compare paired outcomes"}
+For paired right/wrong outcomes, **McNemar's test** is another well-established way to test whether two systems have different error rates. It uses exactly the disagreement counts from @tbl-counts (30 versus 10). This article uses the paired bootstrap because it gives an intuitive confidence interval for the *size* of the difference, and the same recipe works for other metrics.
+:::
+
+### How to Do It
+
+The change is tiny: instead of resampling each system independently, **resample the question indices once and apply them to both systems.** If $I_1, \dots, I_n$ are the question indices drawn in one resample, and $s^{\text{new}}_i$, $s^{\text{old}}_i$ are the 0/1 scores of the two systems on question $i$, the resampled difference is:
+
+$$
+\hat{\Delta}^{*} \;=\; \frac{1}{n}\sum_{k=1}^{n}\big(s^{\text{new}}_{I_k} - s^{\text{old}}_{I_k}\big)
+$$ {#eq-paired-diff}
+
+We repeat this many times and take percentiles of $\hat{\Delta}^{*}$, exactly as before. Paired resampling of this kind is a standard way to test whether one system beats another [@koehn2004].
+
+```{python}
+#| label: paired-bootstrap
+#| code-fold: false
+def paired_bootstrap(new, old, n_boot=10_000, alpha=0.05, seed=0):
+    new, old = np.asarray(new), np.asarray(old)
+    rng = np.random.default_rng(seed)
+    n = len(new)
+
+    idx = rng.integers(0, n, size=(n_boot, n))   # same questions for both systems
+    diffs = new[idx].mean(axis=1) - old[idx].mean(axis=1)
+
+    lo, hi = np.percentile(diffs, [100 * alpha / 2, 100 * (1 - alpha / 2)])
+    share_new_ahead = (diffs > 0).mean()
+    return new.mean() - old.mean(), lo, hi, share_new_ahead
+
+diff, lo, hi, share = paired_bootstrap(new, old)
+print(f'new - old = {diff:+.1%}  95% CI [{lo:+.1%}, {hi:+.1%}]')
+print(f'Share of resamples with new ahead of old: {share:.1%}')
+```
+
+The paired 95% confidence interval lies entirely above zero. This provides evidence that the new RAG system has higher accuracy than the old one on the population of questions represented by this evaluation set, subject to the sampling assumptions.
+
+::: {.callout-warning title="Careful with that last number"}
+"Share of resamples with new ahead of old" is a summary of the bootstrap resamples. It is **not** the probability that the new system is truly better. It is a quick way to see how consistently the gap points in one direction. For a decision, read the interval itself.
+:::
+
+### Unpaired Resampling: Why It Misses the Shared Questions
+
+To see the contrast, resample the two systems independently. The only change is that the old system gets its own, different set of question indices.
+
+```{python}
+#| label: unpaired-bootstrap
+#| code-fold: false
+def unpaired_bootstrap(new, old, n_boot=10_000, alpha=0.05, seed=0):
+    new, old = np.asarray(new), np.asarray(old)
+    rng = np.random.default_rng(seed)
+    n = len(new)
+
+    idx_new = rng.integers(0, n, size=(n_boot, n))
+    idx_old = rng.integers(0, n, size=(n_boot, n))   # different questions for the old system!
+    diffs = new[idx_new].mean(axis=1) - old[idx_old].mean(axis=1)
+
+    return np.percentile(diffs, [100 * alpha / 2, 100 * (1 - alpha / 2)])
+
+lo_u, hi_u = unpaired_bootstrap(new, old)
+print(f'Unpaired: new - old 95% CI [{lo_u:+.1%}, {hi_u:+.1%}]')
+```
+
+This interval includes zero. Same data, opposite conclusion. The unpaired version pretends the two systems were tested on two unrelated sets of questions, which throws away information. The paired version uses the fact that you gave both systems the same exam. @fig-compare puts the two views side by side.
+
+```{python}
+#| label: fig-compare
+#| fig-cap: "Left: each system's own 95% interval. They overlap. Right: the interval for the difference, new - old. Paired resampling excludes zero. Unpaired resampling does not."
+#| fig-alt: "Two panels. Left panel: horizontal 95 percent intervals for the new RAG system, about 83 to 89 percent, and the old RAG system, about 79 to 85 percent, with a grey band marking where they overlap. Right panel: intervals for the difference new minus old in percentage points. The paired interval, about 1.6 to 6.4, lies entirely to the right of a dashed zero line. The unpaired interval, about minus 0.6 to 8.6, crosses zero."
+#| fig-width: 9.6
+#| fig-height: 3.4
+m_new, lo_new, hi_new = bootstrap_ci(new)
+m_old, lo_old, hi_old = bootstrap_ci(old)
+d, lo_p, hi_p, _ = paired_bootstrap(new, old)
+
+def interval(ax, y, m, lo, hi, color):
+    ax.plot([lo, hi], [y, y], color=color, lw=5, solid_capstyle="round", zorder=2)
+    ax.plot([m], [y], "o", ms=10, mfc="white", mec=color, mew=2.5, zorder=3)
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.6, 3.4))
+
+ax1.axvspan(lo_new * 100, hi_old * 100, color="#E5E7EB", zorder=0)
+ax1.text((lo_new + hi_old) * 50, 1.45, "overlap", ha="center", fontsize=9, color=GREY)
+interval(ax1, 1, m_new * 100, lo_new * 100, hi_new * 100, BLUE)
+interval(ax1, 0, m_old * 100, lo_old * 100, hi_old * 100, ORANGE)
+ax1.set_yticks([1, 0]); ax1.set_yticklabels(["new RAG", "old RAG"], fontsize=10.5)
+ax1.set_ylim(-0.6, 1.7); ax1.set_xlabel("accuracy (%)")
+ax1.set_title("Each system's own interval", fontsize=11, pad=8)
+
+ax2.axvline(0, color=GREY, lw=1.5, ls="--")
+interval(ax2, 1, d * 100, lo_p * 100, hi_p * 100, GREEN)
+interval(ax2, 0, d * 100, lo_u * 100, hi_u * 100, RED)
+ax2.text(hi_p * 100 + 0.4, 1, "excludes 0", va="center", fontsize=9, color=GREEN, fontweight="bold")
+ax2.text(hi_u * 100 + 0.4, 0, "includes 0", va="center", fontsize=9, color=RED, fontweight="bold")
+ax2.set_yticks([1, 0]); ax2.set_yticklabels(["paired", "unpaired"], fontsize=10.5)
+ax2.set_xlim(-2, 13); ax2.set_ylim(-0.6, 1.7)
+ax2.set_xlabel("new - old (percentage points)")
+ax2.set_title("Interval for the difference", fontsize=11, pad=8)
+
+for ax in (ax1, ax2):
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.tick_params(axis="y", length=0)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+#| include: false
+# Guard: the numbers quoted in the prose must match the code. If someone edits the data or
+# the seeds, the build fails here instead of silently publishing inconsistent text.
+def close(x, target, tol=0.15):
+    return abs(x * 100 - target) < tol
+_, lo_n, hi_n = bootstrap_ci(new); _, lo_o, hi_o = bootstrap_ci(old)
+assert close(lo_n, 82.8) and close(hi_n, 89.0)
+assert close(lo_o, 78.6) and close(hi_o, 85.2)
+assert lo_n < hi_o                                   # the single-system intervals overlap
+_, lo_pp, hi_pp, share_ = paired_bootstrap(new, old)
+assert close(lo_pp, 1.6) and close(hi_pp, 6.4) and lo_pp > 0
+lo_uu, hi_uu = unpaired_bootstrap(new, old)
+assert close(lo_uu, -0.6) and close(hi_uu, 8.6) and lo_uu < 0 < hi_uu
+assert new.sum() == 430 and old.sum() == 410 and len(new) == 500
+# 4-question toy table
+t_new, t_old = np.array([1, 0, 1, 0]), np.array([1, 0, 0, 1])
+assert t_new.mean() - t_old.mean() == 0
+t_old2 = np.array([1, 0, 0, 0]); assert t_new.mean() - t_old2.mean() == 0.25
+t_new3, t_old3 = np.array([1, 1, 1, 0]), np.array([1, 1, 0, 0]); assert t_new3.mean() - t_old3.mean() == 0.25
+```
+
+::: {.callout-warning title="Common pitfall: overlapping intervals"}
+Two overlapping confidence intervals do **not** mean the systems are indistinguishable. When both systems saw the same questions, the interval for their *difference* can still exclude zero.
+:::
+
+::: {.callout-tip title="Rule of thumb"}
+If both systems saw the same questions, always use the **paired** bootstrap.
+:::
+
+### Reading the Difference
+
+There are three things to look at:
+
+- **Does the interval for the difference exclude zero?** If yes, the gap is unlikely to be pure sampling noise.
+- **How wide is it?** Here, the new system leads by 4.0 points, but the interval runs from about +1.6 to +6.4. The new system is better, but the size of the improvement is uncertain. It could be modest or sizable.
+- **Is the effect big enough to matter?** Statistical significance is not practical importance. A guaranteed +0.3 points might not justify the cost of switching systems.
+
+## How Many Questions Do You Need? {#sec-size}
+
+The width of a confidence interval shrinks with the **square root** of the number of questions. For a system with accuracy $p$, a 95% interval has a half-width of about:
+
+$$
+\pm\, 1.96\,\sqrt{\frac{p\,(1-p)}{n}}
+$$ {#eq-width}
+
+For a system at about 80% accuracy, that gives @tbl-size.
+
+::: {style="max-width: 28rem; margin: 0 auto;"}
+
+| Eval size $n$ | Interval (±) |
+|:-------------:|:------------:|
+| 100           | 7.8 points   |
+| 250           | 5.0 points   |
+| 500           | 3.5 points   |
+| 1,000         | 2.5 points   |
+| 5,000         | 1.1 points   |
+
+: Approximate 95% interval half-width for a system at 80% accuracy. {#tbl-size}
+
+:::
+
+```{python}
+#| include: false
+for n_, half in [(100, 7.8), (250, 5.0), (500, 3.5), (1000, 2.5), (5000, 1.1)]:
+    assert abs(196 * np.sqrt(0.16 / n_) - half) < 0.06
+# half-widths quoted for the paired vs unpaired difference
+assert abs((hi_pp - lo_pp) / 2 * 100 - 2.4) < 0.15
+assert abs((hi_uu - lo_uu) / 2 * 100 - 4.6) < 0.15
+```
+
+The painful implication: to cut your uncertainty in half, you need **four times** as many questions. This is why a 100-question "vibe check" cannot resolve the difference between two good systems, no matter how carefully you run it. Keep in mind that @tbl-size shows the half-width for a *single* system at 80% accuracy. For a paired comparison between two systems, the uncertainty around the difference depends strongly on how often the two systems disagree on the same questions, alongside sample size. In our example, the paired 95% interval for the difference has a half-width of about 2.4 points. Treating the same data as two unrelated test sets gives about 4.6 points.
+
+## What to Report with Your Eval Results {#sec-report}
+
+When you share eval results, include:
+
+- **$n$:** how many questions
+- **The metric:** accuracy, F1, and so on
+- **The interval:** and which kind (here, percentile bootstrap)
+- **Paired or unpaired:** and why
+- **Number of resamples:** 10,000 is a good default
+- **The random seed:** so others can reproduce your numbers
+
+::: {.callout-tip title="A reporting template"}
+"The new system beats the old one by 4.0 points (95% paired bootstrap CI: +1.6 to +6.4, $n$ = 500, 10,000 resamples, seed 0)."
+
+That tells the reader far more than "new: 86%, old: 82%."
+:::
+
+## What the Bootstrap Can and Cannot Do {#sec-caveats}
+
+The bootstrap measures **sampling noise**: how much your score would change with a different draw of questions. It does *not* fix:
+
+- **Bias:** if your benchmark does not resemble your real-world traffic, a tight interval just means you are confidently measuring the wrong thing. For example, an eval set balanced across reasoning, coding and summarisation can mislead if real traffic is mostly summarisation. Stratified resampling or weighting can help, and we leave that for a follow-up.
+- **Contamination:** if a model saw the test questions during training, the bootstrap cannot tell.
+- **Very small samples:** with 20 or 30 questions, the resamples are too limited to trust. Collect more data.
+- **Dependent questions:** the basic bootstrap assumes each question is independent. In a RAG eval this is often untrue: if several questions are written about the same document or chunk, they tend to fail together when retrieval misses it. Your 500 questions then carry less independent information than 500 suggests, and the interval will be too narrow. The fix is to resample whole documents instead of single questions, keeping each document's questions together for both systems in a paired comparison. A follow-up covers this.
+
+So treat the interval as a minimum bar. If a gap cannot clear the noise from sampling alone, it should not be trusted. If it does clear it, you still need to think about whether the eval measures the right thing.
+
+## Key Takeaways {#sec-summary}
+
+1. A single eval score is an **estimate, not a fact**. Put an interval around it.
+2. The bootstrap is a simple recipe: resample your questions with replacement, recompute your metric, and look at the spread.
+3. **Pair your comparisons.** When systems see the same questions, resample the questions once and apply them to both. Overlapping individual intervals do *not* mean no difference.
+4. Small gaps on small test sets are mostly noise. Budget for enough questions.
+5. **Check that your questions are independent.** In RAG evals, questions about the same document often fail together, which makes intervals look tighter than they should.
+6. **Evaluate improvements, not just scores.** A higher accuracy score does not automatically mean a better system. Compare systems on the same questions, examine where they improve or regress, quantify uncertainty, and consider whether the improvement is practically meaningful.
+
+## What's Next {#sec-next}
+
+This article covered the foundations. Topics for follow-ups include:
+
+- **Clustered data:** when questions share a source, such as several RAG questions per document, resample at the group level.
+- **Multiple samples per question:** handling temperature above 0.
+- **LLM-as-judge noise:** another layer of uncertainty.
+- **Comparing many systems:** multiple comparisons and false positives.
+- **Stratified resampling:** when your eval categories differ from real traffic.
+- **Better intervals:** BCa, and when percentile intervals break down.
+
+Until then, next time someone tells you the new system is better, ask for the interval.
+
+::: {.callout-note collapse="true" title="Glossary"}
+| Term | Plain-language meaning |
+|:--|:----------------------------------------------|
+| RAG | Retrieval-augmented generation: the system retrieves relevant documents, then the model answers using them. |
+| Eval / test set | A fixed collection of questions used to score a system. |
+| Accuracy | The share of questions answered correctly. |
+| Sampling noise | Variation in a score caused by which questions happened to be in the test set. |
+| Bootstrap | Repeatedly resampling your own data, with replacement, to see how much a statistic varies. |
+| Resample | One new test set of $n$ questions drawn with replacement from the original. |
+| Confidence interval | A range of values built from the data (for a 95% percentile bootstrap interval, the 2.5th to 97.5th percentiles) using a procedure designed to cover the target across repeated samples. |
+| Percentile interval | A confidence interval read directly off the percentiles of the bootstrap scores. |
+| Paired comparison | Comparing two systems on the *same* questions, resampling the questions once and applying them to both. |
+| Unpaired comparison | Treating the two systems' results as unrelated, resampling each independently. |
+| Disagreements | Questions that one system gets right and the other gets wrong. Only these decide a paired comparison. |
+| McNemar's test | A classical test for paired right/wrong outcomes, based on the counts of disagreements. |
+| Statistical vs practical significance | Whether a gap is unlikely to be noise, versus whether it is big enough to matter. |
+:::
+
+## References {.unnumbered}
+
+::: {#refs}
+:::
