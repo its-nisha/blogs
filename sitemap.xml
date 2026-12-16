@@ -2,38 +2,42 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://its-nisha.github.io/blogs/research.html</loc>
-    <lastmod>2026-12-07T01:32:40.853Z</lastmod>
+    <lastmod>2026-12-16T10:53:43.039Z</lastmod>
   </url>
   <url>
     <loc>https://its-nisha.github.io/blogs/posts/detector-metrics-2/index.html</loc>
-    <lastmod>2026-12-10T20:59:18.815Z</lastmod>
+    <lastmod>2026-12-16T10:53:43.039Z</lastmod>
   </url>
   <url>
     <loc>https://its-nisha.github.io/blogs/posts/cohens-kappa-llm-judge/index.html</loc>
-    <lastmod>2026-12-09T07:12:52.741Z</lastmod>
-  </url>
-  <url>
-    <loc>https://its-nisha.github.io/blogs/posts/attention-geometry-1/index.html</loc>
-    <lastmod>2026-12-15T11:19:10.278Z</lastmod>
-  </url>
-  <url>
-    <loc>https://its-nisha.github.io/blogs/about.html</loc>
-    <lastmod>2026-12-07T01:45:51.814Z</lastmod>
-  </url>
-  <url>
-    <loc>https://its-nisha.github.io/blogs/index.html</loc>
-    <lastmod>2026-12-15T02:12:54.062Z</lastmod>
+    <lastmod>2026-12-16T10:53:43.038Z</lastmod>
   </url>
   <url>
     <loc>https://its-nisha.github.io/blogs/posts/attention-geometry-2/index.html</loc>
-    <lastmod>2026-12-13T08:34:54.368Z</lastmod>
+    <lastmod>2026-12-16T10:53:43.037Z</lastmod>
+  </url>
+  <url>
+    <loc>https://its-nisha.github.io/blogs/index.html</loc>
+    <lastmod>2026-12-16T10:53:43.037Z</lastmod>
+  </url>
+  <url>
+    <loc>https://its-nisha.github.io/blogs/about.html</loc>
+    <lastmod>2026-12-16T10:53:43.037Z</lastmod>
+  </url>
+  <url>
+    <loc>https://its-nisha.github.io/blogs/posts/attention-geometry-1/index.html</loc>
+    <lastmod>2026-12-16T10:53:43.037Z</lastmod>
+  </url>
+  <url>
+    <loc>https://its-nisha.github.io/blogs/posts/bootstrap-ci-llm-evals/index.html</loc>
+    <lastmod>2026-12-16T10:53:43.038Z</lastmod>
   </url>
   <url>
     <loc>https://its-nisha.github.io/blogs/posts/detector-metrics-1/index.html</loc>
-    <lastmod>2026-12-10T20:59:00.870Z</lastmod>
+    <lastmod>2026-12-16T10:53:43.038Z</lastmod>
   </url>
   <url>
     <loc>https://its-nisha.github.io/blogs/posts/detector-metrics-3/index.html</loc>
-    <lastmod>2026-12-15T12:01:45.310Z</lastmod>
+    <lastmod>2026-12-16T10:53:43.039Z</lastmod>
   </url>
 </urlset>
