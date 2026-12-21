@@ -1,0 +1,90 @@
+---
+title: "What Is an Autoencoder? Learning by Squeezing and Rebuilding"
+description: "How can a model learn anything without labels? A small example that squeezes 2D points into one number and rebuilds them."
+date: 2026-10-17
+categories: [Model-Mechanics, Autoencoders, Beginner]
+# image: thumbnail.png
+bibliography: references.bib
+---
+
+Suppose I ask you to describe a point on a map using one number instead of two. For points scattered anywhere, you can't do it well. For points along a straight road, you can: just say how far along the road each one is.
+
+An **autoencoder** learns to find that road. It is a network trained to copy its input to its output through a narrow middle, so it has to keep what matters [@hinton2006].
+
+## Three Parts
+
+- The **encoder** turns the input $x$ into a smaller code $z$.
+- The **code**, or bottleneck, is the compressed description.
+- The **decoder** rebuilds an estimate $\hat{x}$ from $z$.
+
+Training makes the **reconstruction error**, the squared distance between $x$ and $\hat{x}$, as small as possible. No labels are needed, because the input is its own answer.
+
+## A Tiny Example
+
+We make 200 points that lie close to a line, then train an autoencoder with a one-number code.
+
+```{python}
+#| code-fold: false
+import numpy as np
+
+rng = np.random.default_rng(0)
+t = rng.normal(0, 1, 200)
+X = np.column_stack([t, 0.5 * t]) + rng.normal(0, 0.1, (200, 2))
+
+enc = rng.normal(0, 0.1, (2, 1))       # 2 numbers -> 1
+dec = rng.normal(0, 0.1, (1, 2))       # 1 number -> 2
+
+for step in range(2000):
+    z = X @ enc                        # encode
+    error = z @ dec - X                # decode and compare
+    grad_dec = z.T @ error / len(X)
+    grad_enc = X.T @ (error @ dec.T) / len(X)
+    dec -= 0.05 * grad_dec
+    enc -= 0.05 * grad_enc
+
+X_hat = X @ enc @ dec
+print(f"reconstruction error: {np.mean(np.sum((X_hat - X) ** 2, axis=1)):.3f}")
+print(f"spread of the data:   {np.mean(np.sum((X - X.mean(0)) ** 2, axis=1)):.3f}")
+```
+
+The error is tiny compared with the spread of the data, so one number per point keeps almost everything. @fig-line shows the rebuilt points falling on a line.
+
+```{python}
+#| label: fig-line
+#| fig-cap: "Original points (grey) and their reconstructions (blue). The one-number code can only place points along a line."
+#| fig-alt: "A scatter of grey points around a sloped line, with blue reconstructed points lying exactly on the line."
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots(figsize=(6, 3.6))
+ax.scatter(*X.T, s=14, color="#9CA3AF", label="original")
+ax.scatter(*X_hat.T, s=14, color="#2563EB", label="reconstructed")
+ax.legend(frameon=False)
+plt.show()
+```
+
+This example has no activation functions. Such a **linear** autoencoder finds the same subspace as principal component analysis (PCA) [@baldi1989]. Adding non-linear layers lets an autoencoder follow curves as well.
+
+## Common Variations
+
+| Type | What changes | Useful for |
+|:--|:--|:--|
+| Denoising | Gets a corrupted input, rebuilds the clean one [@vincent2008] | Learning robust features |
+| Variational | The code is a probability distribution [@kingma2014] | Generating new samples |
+| Sparse | Only a few code units are active at once | Finding interpretable features |
+
+The **sparse autoencoder** links to [superposition](../polysemantic-neurons-superposition/index.qmd). Its code is *larger* than the input, and sparsity, not a narrow middle, is the constraint. Researchers use it to pull a model's tangled activations apart into features that are easier to read [@bricken2023].
+
+::: {.callout-warning title="Common pitfall"}
+A low reconstruction error doesn't mean the code is meaningful. It shows the input can be rebuilt, not that each number stands for a concept a person would recognise.
+:::
+
+## Key Takeaways
+
+1. An autoencoder learns by rebuilding its own input.
+2. A constraint, such as a bottleneck or sparsity, stops it from simply copying.
+3. What it keeps depends on the data it was trained on.
+
+## References {.unnumbered}
+
+::: {#refs}
+:::
