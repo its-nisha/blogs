@@ -1,6 +1,6 @@
 ---
 title: "Evaluating GenAI Detectors and Judges, Part 1: Counting Errors with the Confusion Matrix"
-description: "A beginner-friendly guide to the confusion matrix and the metrics built from it: accuracy, precision, recall, specificity, false positive rate, and more, with a GenAI safety-filter example."
+description: "A guide to the confusion matrix and the metrics built from it: accuracy, precision, recall, specificity, false positive rate, and more, with a GenAI safety-filter example."
 date: 2026-12-01
 categories: [Detector-Metrics, LLM-Evaluation, Beginner]
 image: thumbnail.png

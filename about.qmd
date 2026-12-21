@@ -32,11 +32,13 @@ about:
       href: https://silence-of-the-llm.streamlit.app/
 ---
 
-I am Nisha Dileep, with over 15 years of enterprise leadership in quality engineering, risk assurance, and multi-vendor delivery across telecommunications, education, and government. Holding a Master of Artificial Intelligence from La Trobe University, I focus on GenAI evaluation, cross-lingual bias, and AI assurance, measuring whether large language models behave consistently, fairly, and safely across languages and prompts. My background in regulated delivery shapes how I audit AI systems: through explicit release-readiness criteria, repeatable test harnesses, and rigorous statistical checks on evaluation scoring itself.
+I'm Nisha. I spent over 15 years in software quality engineering and risk assurance, where a recurring question was whether something was ready to release. I now ask it about large language models.
+
+I recently finished a Master of Artificial Intelligence at La Trobe University, and I'm looking for a role in GenAI, particularly LLM evaluation. If you're hiring, or spot a mistake in a post, message me on LinkedIn.
 
 ## My research
 
-In a paper published in the *Journal of East Asia Security*, my co-authors and I evaluated 2,400 interactions across four frontier US and Chinese LLMs and found cross-lingual disparities in content moderation and refusal behaviour. The findings give practical input for AI governance, procurement, and multilingual safety testing.
+In a paper in the Journal of East Asia Security, my co-authors and I asked four models about 60 politically sensitive historical events in English and Mandarin (2,400 interactions). The two China-based models refused or softly evaded far more often in Mandarin: DeepSeek-V4-Flash went from 36.7% of English queries to 59.0%, and Kimi-K3 from 7.3% to 19.0%. The two US-based models stayed at 1% or below in both languages. For evaluators, the lesson is that testing in English doesn't tell you how a model behaves for people using another language. Framing mattered too, with subjective, political and contemporary questions restricted more often than informational ones.
 
 I co-engineered the evaluation pipeline behind it: an API-driven test harness in Python and a reference-guided LLM-as-a-judge that checks factual consistency, stance, prompt-framing sensitivity, and guardrail refusals. I used Cohen's kappa ($\kappa$) to compare human-human and human-LLM scoring, so that the automated judge's agreement with people was measured rather than assumed. More detail is on the [Research page](research.qmd).
 
@@ -47,4 +49,4 @@ I co-engineered the evaluation pipeline behind it: an API-driven test harness in
 
 ## Why this blog
 
-I write here to understand things properly and to explain them from the ground up, pictures first. A good place to start is **[Self-Attention Explained Geometrically](posts/attention-geometry-1/index.qmd)**, a two-part series on how attention works.
+These are my learning notes. Writing them shows me what I don't yet understand, and I hope they save someone else some time. If you're interested in evaluation, start with [the bootstrap post] or [Cohen's kappa].

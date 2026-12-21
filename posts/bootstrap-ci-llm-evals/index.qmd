@@ -1,6 +1,6 @@
 ---
 title: "Is the New RAG System Really Better Than the Old One? Using the Bootstrap to Measure Eval Noise"
-description: "A beginner-friendly tour of the bootstrap: resample your eval questions to see how noisy a score is, and why paired comparisons beat overlapping intervals."
+description: "A tour of the bootstrap: resample your eval questions to see how noisy a score is, and why paired comparisons beat overlapping intervals."
 date: 2026-10-30
 categories: [LLM-Evaluation, Statistics, Bootstrap, Beginner]
 image: thumbnail.png

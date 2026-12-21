@@ -1,7 +1,7 @@
 ---
 title: "Self-Attention Explained Geometrically, Part 2: Heads, the Output Matrix, and the Residual Stream"
 # subtitle: "How several attention heads write their results back into a token's vector"
-# description: "Part 2 of a picture-first introduction to attention: why transformers use many heads, how the output matrix writes their results back, and how the final vector becomes the next word."
+description: "Part 2 of introduction to self-attention: why transformers use many heads, how the output matrix writes their results back, and how the final vector becomes the next word."
 date: 2026-11-26
 categories: [Transformer-Geometry, Attention, Beginner]
 image: thumbnail.png
@@ -19,7 +19,7 @@ from figstyle import BLUE, ORANGE, GREEN, RED, GREY, PURPLE, hide_frame
 ```
 
 ::: {.callout-note title="Where we left off"}
-In [Part 1](../attention-geometry-1/index.qmd) we discussed about **single attention head**. Each token vector $x_i$ becomes a query, a key, and a value. Scaled dot products between queries and keys give scores. A softmax turns the scores into weights $w_{ij}$. The head's output for token $i$ is the weighted average of the value vectors:
+In [Part 1](../attention-geometry-1/index.qmd) we discussed a **single attention head**. Each token vector $x_i$ becomes a query, a key, and a value. Scaled dot products between queries and keys give scores. A softmax turns the scores into weights $w_{ij}$. The head's output for token $i$ is the weighted average of the value vectors:
 
 $$
 o_i = \sum_j w_{ij}\, v_j
@@ -44,7 +44,7 @@ A common setup comes from the original Transformer paper [@vaswani2017]. It uses
 
 Each head is a learned projection from 512 dimensions down to 64. It is like casting a shadow of the same object from a different direction. Different heads can therefore attend to different aspects of the tokens. The shadows may overlap. Heads do not each get a private slice of the vector.
 
-The cost of running several small heads ($8 \times 64$), is same as the cost of running one full-width ($512$) head.
+The cost of running several small heads ($8 \times 64$) is same as the cost of running one full-width ($512$) head.
 
 ## Writing the result back: the output matrix {#sec-wo}
 
@@ -128,7 +128,7 @@ The MLP works inside each lane on its own. Attention is the *only* place where l
 
 ```{python}
 #| label: fig-lanes
-#| fig-cap: "Each token has its own lane. Attention (orange) is the only place where lanes exchange information. Only the last lane is used to predict the next word."
+#| fig-cap: "Each token has its own lane. Attention (orange) is the only place where lanes exchange information. Only the last lane is used to predict the next word when generating."
 #| fig-alt: "Three horizontal lanes labelled Cat, sat, and on run through two layers. Orange arrows inside each layer carry information from earlier lanes into later lanes. At the right, the output of the on lane goes to the LM head. The outputs of the Cat and sat lanes are marked as not used to predict the next word."
 #| fig-width: 8.6
 #| fig-height: 4.4
@@ -167,7 +167,7 @@ plt.show()
 
 Two facts follow from the picture.
 
-- **Only the last lane predicts.** To choose the next word, the model uses only the final vector of the last token.
+- **Only the last lane predicts when generating.** To choose the next word, the model uses only the final vector of the last token.
 - **Earlier lanes still matter.** Later tokens attend to their keys and values. So the model must compute them.
 
 In a text generator, earlier tokens never look at later ones. So their keys and values never change when new tokens arrive. The model can store them and reuse them. This is the **KV cache**.
@@ -259,6 +259,22 @@ $$ {#eq-layer}
 
 A model repeats this layer dozens of times. Each repetition has its own learned matrices. So each layer can read and write different directions of the stream.
 
+::: {.callout-tip collapse="true" title="Where the weights live"}
+Let the MLP's hidden layer be $m \cdot d_{\text{model}}$ wide. The multiplier $m$, called the expansion factor, is often about 4, but it varies and is usually rounded to a hardware-friendly size. The tokens do not exchange information inside the MLP, because it works on each lane separately.
+
+| Matrix | Shape | What it does |
+|:--|:--|:--|
+| Token embedding | vocabulary size × $d_{\text{model}}$ | Turns token IDs into vectors |
+| Attention ($W_Q$, $W_K$, $W_V$, $W_O$) | four matrices, each about $d_{\text{model}} \times d_{\text{model}}$ | Reads from and writes to the stream |
+| MLP up-projection | $d_{\text{model}} \times m\,d_{\text{model}}$ | Expands each vector |
+| MLP down-projection | $m\,d_{\text{model}} \times d_{\text{model}}$ | Compresses it back |
+| LM head | $d_{\text{model}} \times$ vocabulary size | Gives one score per token |
+
+: Main weight matrices. The embedding and LM head are often tied. {#tbl-sizes}
+
+Per layer, the MLP has about $2m\,d_{\text{model}}^2$ parameters and attention about $4\,d_{\text{model}}^2$. With $m = 4$, about two thirds of a layer's parameters are in the MLP. Gated MLPs and grouped-query attention change the exact split.
+:::
+
 <!-- ::: {.callout-tip collapse="true" title="Spot our symbols in a real model"}
 The book *Hands-On Large Language Models* prints the layers of a small open model, Phi-3-mini [@alammar2024hands, pp. 77–79]. You can print the same structure with the Hugging Face `transformers` library. Our symbols map onto it as in @tbl-real.
 
@@ -278,7 +294,7 @@ The book *Hands-On Large Language Models* prints the layers of a small open mode
 
 ## From vector to next word {#sec-output}
 
-After the last layer, each token has a final vector. Only the last one is used for the prediction.
+After the last layer, each token has a final vector. Only the last one is used for the prediction. At that point, a token's vector has absorbed context from the surrounding tokens through attention, and, it is thought, patterns stored in the model's weights, especially in the MLPs. During generation, the final vector of the last token carries enough to score every possible next word. During training, every position makes a prediction.
 
 The **LM head** turns that vector into scores. It is a single learned layer. It maps a vector of length $d_{\text{model}}$ to one score for each token in the vocabulary. 
 <!-- In the real model above, that is 3,072 numbers in and 32,064 scores out. -->
@@ -322,12 +338,12 @@ This matters for evaluation work. With sampling on, two runs of the same prompt 
 ## Caveats and where to go next {#sec-caveats}
 
 ::: {.callout-warning title="Metaphors are approximations"}
-In trained networks, features are spread across many overlapping directions. This is called *superposition* [@elhage2022superposition]. So "this head looks for subjects" is a simplification. Interpretability research tries to find what heads really do [@elhage2021framework].
+In trained networks, features are spread across many overlapping directions. This is called *superposition* [@elhage2022superposition]. The [neuron post](../polysemantic-neurons-superposition/index.qmd) explains it with a worked example. So "this head looks for subjects" is a simplification. Interpretability research tries to find what heads really do [@elhage2021framework].
 :::
 
 - **Word order must be added.** Without position information, shuffling the input would just shuffle the outputs in the same way. The original Transformer added a position vector to each embedding. Many modern models use **RoPE** (rotary position embeddings) [@su2021roformer]. RoPE rotates *pairs of coordinates inside each query and key vector*. The angle depends on the token's position. It is applied after the $W_Q$ and $W_K$ projections. It makes each score depend on the *distance* between the two tokens.
 - **Normalisation placement varies.** Many modern models normalise *before* each sub-layer ("pre-norm", as in @eq-layer). The original design normalised *after*.
-- **Real models are bigger and more varied.** Typical sizes are thousands of dimensions and dozens of layers. Some use grouped-query attention [@ainslie2023gqa]. In it, groups of heads share keys and values. This makes the KV cache smaller. We also skipped the MLP's internals and training.
+- **Real models are bigger and more varied.** Typical sizes are thousands of dimensions and dozens of layers. Some use grouped-query attention [@ainslie2023gqa]. In it, groups of heads share keys and values. This makes the KV cache smaller. We also skipped the MLP's internals, which researchers often describe as key–value memories, and training. The [overview](../mech-interp-map/index.qmd#sec-transformer) gives a short introduction.
 
 ::: {.callout-tip collapse="true" title="Further reading"}
 - The original paper: @vaswani2017.
@@ -351,7 +367,7 @@ In trained networks, features are spread across many overlapping directions. Thi
 |:--|:----------------------------------------------|
 | Attention head | One independent copy of the attention mechanism with its own $W_Q$, $W_K$, $W_V$. |
 | Output matrix $W_O$ | The learned matrix that combines all heads' outputs and maps them back to the model's width. |
-| Residual stream | The vector each token carries through the network, to which every sub-layer adds its update. |
+| Residual stream | The resultant vector of each token that gets updated through the transformer layers. |
 | Lane | A picture of one token's path through the network. Attention is where lanes exchange information. |
 | KV cache | Stored keys and values of earlier tokens, reused so that they are not recomputed. |
 | MLP | A small neural network applied to each token's vector separately. |
@@ -362,6 +378,7 @@ In trained networks, features are spread across many overlapping directions. Thi
 | RoPE | A way of encoding position by rotating coordinate pairs inside queries and keys. |
 | Superposition | Features stored in overlapping directions rather than one per coordinate. |
 | Residual connection | The bypass path and `+` addition that adds one sub-layer's output back to its input. |
+| Expansion factor | How many times wider the MLP's hidden layer is than the residual stream, often about 4. |
 :::
 
 ## References {.unnumbered}

@@ -7,7 +7,7 @@ html {
   font-size: 16px;
 }
 .quarto-post .thumbnail img {
-  object-fit: cover;
+  object-fit: contain;
   background: #F8FAFC;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 6px;
