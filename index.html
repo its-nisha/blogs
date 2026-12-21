@@ -50,9 +50,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-b9f5d049deb4aae1c64e02721410f89c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-df1da8b13aeb0dd228e5745bc016ccb0.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-b9f5d049deb4aae1c64e02721410f89c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-f7faf48b7517ef5b930ba40eb116e8b0.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-4739479a9114aff9914f538af70c1bd6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-f7faf48b7517ef5b930ba40eb116e8b0.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -152,13 +152,13 @@ window.Quarto = {
 
 <meta property="og:title" content="Learning Notes on GenAI, Evals, and Model Mechanics for Curious Beginners – Nisha’s Blog">
 <meta property="og:description" content="Picture-first explainers on how LLMs work and how to evaluate them, by Nisha Dileep.">
-<meta property="og:image" content="https://its-nisha.github.io/blogs/posts/detector-metrics-3/thumbnail.png">
+<meta property="og:image" content="https://its-nisha.github.io/blogs/posts/sparse-autoencoder/thumbnail.png">
 <meta property="og:site_name" content="Nisha’s Blog">
 <meta property="og:image:height" content="630">
 <meta property="og:image:width" content="1200">
 <meta name="twitter:title" content="Learning Notes on GenAI, Evals, and Model Mechanics for Curious Beginners – Nisha’s Blog">
 <meta name="twitter:description" content="Picture-first explainers on how LLMs work and how to evaluate them, by Nisha Dileep.">
-<meta name="twitter:image" content="https://its-nisha.github.io/blogs/posts/detector-metrics-3/thumbnail.png">
+<meta name="twitter:image" content="https://its-nisha.github.io/blogs/posts/sparse-autoencoder/thumbnail.png">
 <meta name="twitter:card" content="summary_large_image">
 </head>
 
@@ -403,7 +403,7 @@ window.Quarto = {
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-    <h5 class="quarto-listing-category-title">Categories</h5><div class="quarto-listing-category category-default"><div class="category" data-category="">All <span class="quarto-category-count">(7)</span></div><div class="category" data-category="QXR0ZW50aW9u">Attention <span class="quarto-category-count">(1)</span></div><div class="category" data-category="QmVnaW5uZXI=">Beginner <span class="quarto-category-count">(7)</span></div><div class="category" data-category="Qm9vdHN0cmFw">Bootstrap <span class="quarto-category-count">(1)</span></div><div class="category" data-category="RGV0ZWN0b3ItTWV0cmljcw==">Detector-Metrics <span class="quarto-category-count">(3)</span></div><div class="category" data-category="TExNLUV2YWx1YXRpb24=">LLM-Evaluation <span class="quarto-category-count">(5)</span></div><div class="category" data-category="U2VsZi1BdHRlbnRpb24=">Self-Attention <span class="quarto-category-count">(1)</span></div><div class="category" data-category="U3RhdGlzdGljcw==">Statistics <span class="quarto-category-count">(2)</span></div><div class="category" data-category="VHJhbnNmb3JtZXItR2VvbWV0cnk=">Transformer-Geometry <span class="quarto-category-count">(2)</span></div></div></div>
+    <h5 class="quarto-listing-category-title">Categories</h5><div class="quarto-listing-category category-default"><div class="category" data-category="">All <span class="quarto-category-count">(11)</span></div><div class="category" data-category="QXR0ZW50aW9u">Attention <span class="quarto-category-count">(1)</span></div><div class="category" data-category="QXV0b2VuY29kZXJz">Autoencoders <span class="quarto-category-count">(2)</span></div><div class="category" data-category="QmVnaW5uZXI=">Beginner <span class="quarto-category-count">(11)</span></div><div class="category" data-category="Qm9vdHN0cmFw">Bootstrap <span class="quarto-category-count">(1)</span></div><div class="category" data-category="RGV0ZWN0b3ItTWV0cmljcw==">Detector-Metrics <span class="quarto-category-count">(3)</span></div><div class="category" data-category="TExNLUV2YWx1YXRpb24=">LLM-Evaluation <span class="quarto-category-count">(5)</span></div><div class="category" data-category="TWVjaGFuaXN0aWMtSW50ZXJwcmV0YWJpbGl0eQ==">Mechanistic-Interpretability <span class="quarto-category-count">(3)</span></div><div class="category" data-category="TW9kZWwtTWVjaGFuaWNz">Model-Mechanics <span class="quarto-category-count">(3)</span></div><div class="category" data-category="U2VsZi1BdHRlbnRpb24=">Self-Attention <span class="quarto-category-count">(1)</span></div><div class="category" data-category="U3RhdGlzdGljcw==">Statistics <span class="quarto-category-count">(2)</span></div><div class="category" data-category="U3VwZXJwb3NpdGlvbg==">Superposition <span class="quarto-category-count">(3)</span></div><div class="category" data-category="VHJhbnNmb3JtZXItR2VvbWV0cnk=">Transformer-Geometry <span class="quarto-category-count">(2)</span></div></div></div>
 <!-- main -->
 <main class="content quarto-banner-title-block column-page-left" id="quarto-document-content" tabindex="-1">
 
@@ -412,7 +412,7 @@ window.Quarto = {
 
 
 
-<p>Welcome! Here I share visual, worked-example guides to GenAI, LLM evaluation, and model mechanics for curious readers. I start with intuition, diagrams, and small concrete examples before introducing the maths, and include the code behind each figure so you can run it, break it, and see how it behaves.</p>
+<p>Welcome! These are my notes as I explore GenAI, evals, and what goes on inside models. I like to start with a picture or a tiny example, then gradually build up the intuition. I hope these notes help you as much as they’ve helped me.</p>
 <!-- **Current series: Transformers, Geometrically.** An intuitive introduction to attention. Start with [Part 1](posts/attention-geometry-1/index.qmd), then continue to [Part 2](posts/attention-geometry-2/index.qmd). -->
 
 
@@ -420,10 +420,82 @@ window.Quarto = {
 
 <div class="quarto-listing quarto-listing-container-default" id="listing-listing">
 <div class="list quarto-listing-default">
-<div class="quarto-post image-right" data-index="0" data-categories="RGV0ZWN0b3ItTWV0cmljcyUyQ0xMTS1FdmFsdWF0aW9uJTJDQmVnaW5uZXI=" data-listing-date-sort="1796947200000" data-listing-file-modified-sort="1797418583128" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="33" data-listing-word-count-sort="6543">
+<div class="quarto-post image-right" data-index="0" data-categories="TWVjaGFuaXN0aWMtSW50ZXJwcmV0YWJpbGl0eSUyQ1N1cGVycG9zaXRpb24lMkNBdXRvZW5jb2RlcnMlMkNCZWdpbm5lcg==" data-listing-date-sort="1797598800000" data-listing-file-modified-sort="1797676849134" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="11" data-listing-word-count-sort="2023">
+<div class="thumbnail"><a href="./posts/sparse-autoencoder/index.html" class="no-external-icon">
+
+<img loading="lazy" src="./posts/sparse-autoencoder/thumbnail.png" class="thumbnail-image" style="height: 158px;">
+
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a href="./posts/sparse-autoencoder/index.html" class="no-external-icon">Sparse Autoencoders: Pulling Superposed Features Apart</a>
+</h3>
+<div class="listing-description">
+<a href="./posts/sparse-autoencoder/index.html" class="no-external-icon">
+<p>If a model packs three features into two numbers, can we get the three back? A worked example with a sparse autoencoder, plus what happens when you change its penalty and size.</p>
+</a>
+</div>
+</div>
+<div class="metadata">
+<a href="./posts/sparse-autoencoder/index.html" class="no-external-icon">
+<div class="listing-date">
+Dec 19, 2026
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-index="1" data-categories="TWVjaGFuaXN0aWMtSW50ZXJwcmV0YWJpbGl0eSUyQ1N1cGVycG9zaXRpb24lMkNNb2RlbC1NZWNoYW5pY3MlMkNCZWdpbm5lcg==" data-listing-date-sort="1797512400000" data-listing-file-modified-sort="1797751103984" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="18" data-listing-word-count-sort="3441">
+<div class="thumbnail"><a href="./posts/polysemantic-neurons-superposition/index.html" class="no-external-icon">
+
+<img loading="lazy" src="./posts/polysemantic-neurons-superposition/thumbnail.png" class="thumbnail-image" style="height: 158px;">
+
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a href="./posts/polysemantic-neurons-superposition/index.html" class="no-external-icon">Why Does One Neuron Respond to So Many Things? Polysemanticity and Superposition</a>
+</h3>
+<div class="listing-description">
+<a href="./posts/polysemantic-neurons-superposition/index.html" class="no-external-icon">
+<p>A simple, worked-example of polysemanticity, the linear representation hypothesis and superposition: 2D feature geometry, cross-talk, sparsity and where real models get messier.</p>
+</a>
+</div>
+</div>
+<div class="metadata">
+<a href="./posts/polysemantic-neurons-superposition/index.html" class="no-external-icon">
+<div class="listing-date">
+Dec 18, 2026
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-index="2" data-categories="TWVjaGFuaXN0aWMtSW50ZXJwcmV0YWJpbGl0eSUyQ1N1cGVycG9zaXRpb24lMkNNb2RlbC1NZWNoYW5pY3MlMkNCZWdpbm5lcg==" data-listing-date-sort="1797339600000" data-listing-file-modified-sort="1797817197606" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="27" data-listing-word-count-sort="5206">
+<div class="thumbnail"><a href="./posts/mech-interp-map/index.html" class="no-external-icon">
+
+<img loading="lazy" src="./posts/mech-interp-map/thumbnail.png" class="thumbnail-image" style="height: 158px;">
+
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a href="./posts/mech-interp-map/index.html" class="no-external-icon">An Intro to Mechanistic Interpretability: Activation Space, Subspaces and Superposition</a>
+</h3>
+<div class="listing-description">
+<a href="./posts/mech-interp-map/index.html" class="no-external-icon">
+<p>An intuitive explanation of some of the core ideas in mechanistic interpretability: activation space, features as directions, subspaces, superposition, sparse autoencoders and causal tests.</p>
+</a>
+</div>
+</div>
+<div class="metadata">
+<a href="./posts/mech-interp-map/index.html" class="no-external-icon">
+<div class="listing-date">
+Dec 16, 2026
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-index="3" data-categories="RGV0ZWN0b3ItTWV0cmljcyUyQ0xMTS1FdmFsdWF0aW9uJTJDQmVnaW5uZXI=" data-listing-date-sort="1796907600000" data-listing-file-modified-sort="1797380237442" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="33" data-listing-word-count-sort="6543">
 <div class="thumbnail"><a href="./posts/detector-metrics-3/index.html" class="no-external-icon">
 
-<img loading="lazy" src="./posts/detector-metrics-3/thumbnail.png" class="thumbnail-image" style="height: 130px;">
+<img loading="lazy" src="./posts/detector-metrics-3/thumbnail.png" class="thumbnail-image" style="height: 158px;">
 
 </a></div>
 <div class="body">
@@ -444,10 +516,10 @@ Dec 11, 2026
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="1" data-categories="RGV0ZWN0b3ItTWV0cmljcyUyQ0xMTS1FdmFsdWF0aW9uJTJDQmVnaW5uZXI=" data-listing-date-sort="1796428800000" data-listing-file-modified-sort="1797418583128" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="22" data-listing-word-count-sort="4341">
+<div class="quarto-post image-right" data-index="4" data-categories="RGV0ZWN0b3ItTWV0cmljcyUyQ0xMTS1FdmFsdWF0aW9uJTJDQmVnaW5uZXI=" data-listing-date-sort="1796389200000" data-listing-file-modified-sort="1797380210322" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="22" data-listing-word-count-sort="4341">
 <div class="thumbnail"><a href="./posts/detector-metrics-2/index.html" class="no-external-icon">
 
-<img loading="lazy" src="./posts/detector-metrics-2/thumbnail.png" class="thumbnail-image" style="height: 130px;">
+<img loading="lazy" src="./posts/detector-metrics-2/thumbnail.png" class="thumbnail-image" style="height: 158px;">
 
 </a></div>
 <div class="body">
@@ -468,10 +540,10 @@ Dec 5, 2026
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="2" data-categories="RGV0ZWN0b3ItTWV0cmljcyUyQ0xMTS1FdmFsdWF0aW9uJTJDQmVnaW5uZXI=" data-listing-date-sort="1796083200000" data-listing-file-modified-sort="1797418583127" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="25" data-listing-word-count-sort="4884">
+<div class="quarto-post image-right" data-index="5" data-categories="RGV0ZWN0b3ItTWV0cmljcyUyQ0xMTS1FdmFsdWF0aW9uJTJDQmVnaW5uZXI=" data-listing-date-sort="1796043600000" data-listing-file-modified-sort="1797488939445" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="25" data-listing-word-count-sort="4884">
 <div class="thumbnail"><a href="./posts/detector-metrics-1/index.html" class="no-external-icon">
 
-<img loading="lazy" src="./posts/detector-metrics-1/thumbnail.png" class="thumbnail-image" style="height: 130px;">
+<img loading="lazy" src="./posts/detector-metrics-1/thumbnail.png" class="thumbnail-image" style="height: 158px;">
 
 </a></div>
 <div class="body">
@@ -480,7 +552,7 @@ Dec 5, 2026
 </h3>
 <div class="listing-description">
 <a href="./posts/detector-metrics-1/index.html" class="no-external-icon">
-<p>A beginner-friendly guide to the confusion matrix and the metrics built from it: accuracy, precision, recall, specificity, false positive rate, and more, with a GenAI safety-filter example.</p>
+<p>A guide to the confusion matrix and the metrics built from it: accuracy, precision, recall, specificity, false positive rate, and more, with a GenAI safety-filter example.</p>
 </a>
 </div>
 </div>
@@ -492,10 +564,10 @@ Dec 1, 2026
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="3" data-categories="VHJhbnNmb3JtZXItR2VvbWV0cnklMkNBdHRlbnRpb24lMkNCZWdpbm5lcg==" data-listing-date-sort="1795651200000" data-listing-file-modified-sort="1797418583126" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="18" data-listing-word-count-sort="3470">
+<div class="quarto-post image-right" data-index="6" data-categories="VHJhbnNmb3JtZXItR2VvbWV0cnklMkNBdHRlbnRpb24lMkNCZWdpbm5lcg==" data-listing-date-sort="1795611600000" data-listing-file-modified-sort="1797826196369" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="19" data-listing-word-count-sort="3747">
 <div class="thumbnail"><a href="./posts/attention-geometry-2/index.html" class="no-external-icon">
 
-<img loading="lazy" src="./posts/attention-geometry-2/thumbnail.png" class="thumbnail-image" style="height: 130px;">
+<img loading="lazy" src="./posts/attention-geometry-2/thumbnail.png" class="thumbnail-image" style="height: 158px;">
 
 </a></div>
 <div class="body">
@@ -504,7 +576,7 @@ Dec 1, 2026
 </h3>
 <div class="listing-description">
 <a href="./posts/attention-geometry-2/index.html" class="no-external-icon">
-In Part 1 we discussed about <strong>single attention head</strong>. Each token vector <span class="math inline">x_i</span> becomes a query, a key, and a value. Scaled dot products between queries and keys give scores. A…<span class="math inline"></span><span class="math inline"></span>
+<p>Part 2 of introduction to self-attention: why transformers use many heads, how the output matrix writes their results back, and how the final vector becomes the next word.</p>
 </a>
 </div>
 </div>
@@ -516,10 +588,10 @@ Nov 26, 2026
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="4" data-categories="VHJhbnNmb3JtZXItR2VvbWV0cnklMkNTZWxmLUF0dGVudGlvbiUyQ0JlZ2lubmVy" data-listing-date-sort="1795046400000" data-listing-file-modified-sort="1797418583126" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="24" data-listing-word-count-sort="4709">
+<div class="quarto-post image-right" data-index="7" data-categories="VHJhbnNmb3JtZXItR2VvbWV0cnklMkNTZWxmLUF0dGVudGlvbiUyQ0JlZ2lubmVy" data-listing-date-sort="1795006800000" data-listing-file-modified-sort="1797381642767" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="24" data-listing-word-count-sort="4709">
 <div class="thumbnail"><a href="./posts/attention-geometry-1/index.html" class="no-external-icon">
 
-<img loading="lazy" src="./posts/attention-geometry-1/thumbnail.png" class="thumbnail-image" style="height: 130px;">
+<img loading="lazy" src="./posts/attention-geometry-1/thumbnail.png" class="thumbnail-image" style="height: 158px;">
 
 </a></div>
 <div class="body">
@@ -540,10 +612,10 @@ Nov 19, 2026
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="5" data-categories="TExNLUV2YWx1YXRpb24lMkNTdGF0aXN0aWNzJTJDQmVnaW5uZXI=" data-listing-date-sort="1794009600000" data-listing-file-modified-sort="1797418583127" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="29" data-listing-word-count-sort="5711">
+<div class="quarto-post image-right" data-index="8" data-categories="TExNLUV2YWx1YXRpb24lMkNTdGF0aXN0aWNzJTJDQmVnaW5uZXI=" data-listing-date-sort="1793970000000" data-listing-file-modified-sort="1796800372741" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="29" data-listing-word-count-sort="5711">
 <div class="thumbnail"><a href="./posts/cohens-kappa-llm-judge/index.html" class="no-external-icon">
 
-<img loading="lazy" src="./posts/cohens-kappa-llm-judge/thumbnail.png" class="thumbnail-image" style="height: 130px;">
+<img loading="lazy" src="./posts/cohens-kappa-llm-judge/thumbnail.png" class="thumbnail-image" style="height: 158px;">
 
 </a></div>
 <div class="body">
@@ -564,10 +636,10 @@ Nov 7, 2026
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="6" data-categories="TExNLUV2YWx1YXRpb24lMkNTdGF0aXN0aWNzJTJDQm9vdHN0cmFwJTJDQmVnaW5uZXI=" data-listing-date-sort="1793318400000" data-listing-file-modified-sort="1797418583127" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="24" data-listing-word-count-sort="4743">
+<div class="quarto-post image-right" data-index="9" data-categories="TExNLUV2YWx1YXRpb24lMkNTdGF0aXN0aWNzJTJDQm9vdHN0cmFwJTJDQmVnaW5uZXI=" data-listing-date-sort="1793278800000" data-listing-file-modified-sort="1797488968207" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="24" data-listing-word-count-sort="4743">
 <div class="thumbnail"><a href="./posts/bootstrap-ci-llm-evals/index.html" class="no-external-icon">
 
-<img loading="lazy" src="./posts/bootstrap-ci-llm-evals/thumbnail.png" class="thumbnail-image" style="height: 130px;">
+<img loading="lazy" src="./posts/bootstrap-ci-llm-evals/thumbnail.png" class="thumbnail-image" style="height: 158px;">
 
 </a></div>
 <div class="body">
@@ -576,7 +648,7 @@ Nov 7, 2026
 </h3>
 <div class="listing-description">
 <a href="./posts/bootstrap-ci-llm-evals/index.html" class="no-external-icon">
-<p>A beginner-friendly tour of the bootstrap: resample your eval questions to see how noisy a score is, and why paired comparisons beat overlapping intervals.</p>
+<p>A tour of the bootstrap: resample your eval questions to see how noisy a score is, and why paired comparisons beat overlapping intervals.</p>
 </a>
 </div>
 </div>
@@ -584,6 +656,30 @@ Nov 7, 2026
 <a href="./posts/bootstrap-ci-llm-evals/index.html" class="no-external-icon">
 <div class="listing-date">
 Oct 30, 2026
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-index="10" data-categories="TW9kZWwtTWVjaGFuaWNzJTJDQXV0b2VuY29kZXJzJTJDQmVnaW5uZXI=" data-listing-date-sort="1792155600000" data-listing-file-modified-sort="1797667394865" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="3" data-listing-word-count-sort="598">
+<div class="thumbnail"><a href="./posts/autoencoder/index.html" class="no-external-icon">
+
+<p class="card-img-top"><img loading='lazy' src="posts\autoencoder\index_files\figure-html\fig-line-output-1.svg" alt="A scatter of grey points around a sloped line, with blue reconstructed points lying exactly on the line." style="height: 158px;"  class="thumbnail-image card-img"/></p>
+
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a href="./posts/autoencoder/index.html" class="no-external-icon">What Is an Autoencoder? Learning by Squeezing and Rebuilding</a>
+</h3>
+<div class="listing-description">
+<a href="./posts/autoencoder/index.html" class="no-external-icon">
+<p>How can a model learn anything without labels? A small example that squeezes 2D points into one number and rebuilds them.</p>
+</a>
+</div>
+</div>
+<div class="metadata">
+<a href="./posts/autoencoder/index.html" class="no-external-icon">
+<div class="listing-date">
+Oct 17, 2026
 </div>
 </a>
 </div>

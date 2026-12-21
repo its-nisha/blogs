@@ -47,9 +47,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-8da7e79780cad81ca5bb493038eab264.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-50cf0ff8065391df437845d190e735c0.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-8da7e79780cad81ca5bb493038eab264.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-13bb70790676e40174ca794a2584967a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-d5c3cb2b876de57a7d6f81fad7e446d5.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-13bb70790676e40174ca794a2584967a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -396,10 +396,11 @@ window.Quarto = {
   </div>
   <div class="about-contents"><main class="content" id="quarto-document-content" tabindex="-1">
 
-<p>I am Nisha Dileep, with over 15 years of enterprise leadership in quality engineering, risk assurance, and multi-vendor delivery across telecommunications, education, and government. Holding a Master of Artificial Intelligence from La Trobe University, I focus on GenAI evaluation, cross-lingual bias, and AI assurance, measuring whether large language models behave consistently, fairly, and safely across languages and prompts. My background in regulated delivery shapes how I audit AI systems: through explicit release-readiness criteria, repeatable test harnesses, and rigorous statistical checks on evaluation scoring itself.</p>
+<p>I’m Nisha. I spent over 15 years in software quality engineering and risk assurance, where a recurring question was whether something was ready to release. I now ask it about large language models.</p>
+<p>I recently finished a Master of Artificial Intelligence at La Trobe University, and I’m looking for a role in GenAI, particularly LLM evaluation. If you’re hiring, or spot a mistake in a post, message me on LinkedIn.</p>
 <section id="my-research" class="level2">
 <h2 data-anchor-id="my-research">My research</h2>
-<p>In a paper published in the <em>Journal of East Asia Security</em>, my co-authors and I evaluated 2,400 interactions across four frontier US and Chinese LLMs and found cross-lingual disparities in content moderation and refusal behaviour. The findings give practical input for AI governance, procurement, and multilingual safety testing.</p>
+<p>In a paper in the Journal of East Asia Security, my co-authors and I asked four models about 60 politically sensitive historical events in English and Mandarin (2,400 interactions). The two China-based models refused or softly evaded far more often in Mandarin: DeepSeek-V4-Flash went from 36.7% of English queries to 59.0%, and Kimi-K3 from 7.3% to 19.0%. The two US-based models stayed at 1% or below in both languages. For evaluators, the lesson is that testing in English doesn’t tell you how a model behaves for people using another language. Framing mattered too, with subjective, political and contemporary questions restricted more often than informational ones.</p>
 <p>I co-engineered the evaluation pipeline behind it: an API-driven test harness in Python and a reference-guided LLM-as-a-judge that checks factual consistency, stance, prompt-framing sensitivity, and guardrail refusals. I used Cohen’s kappa (<span class="math inline">\kappa</span>) to compare human-human and human-LLM scoring, so that the automated judge’s agreement with people was measured rather than assumed. More detail is on the <a href="./research.html">Research page</a>.</p>
 </section>
 <section id="what-i-work-with" class="level2">
@@ -411,7 +412,7 @@ window.Quarto = {
 </section>
 <section id="why-this-blog" class="level2">
 <h2 data-anchor-id="why-this-blog">Why this blog</h2>
-<p>I write here to understand things properly and to explain them from the ground up, pictures first. A good place to start is <strong><a href="./posts/attention-geometry-1/index.html">Self-Attention Explained Geometrically</a></strong>, a two-part series on how attention works.</p>
+<p>These are my learning notes. Writing them shows me what I don’t yet understand, and I hope they save someone else some time. If you’re interested in evaluation, start with [the bootstrap post] or [Cohen’s kappa].</p>
 
 
 </section>

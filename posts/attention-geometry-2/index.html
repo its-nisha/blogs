@@ -8,6 +8,7 @@
 
 <meta name="author" content="Nisha Dileep">
 <meta name="dcterms.date" content="2026-11-26">
+<meta name="description" content="Part 2 of introduction to self-attention: why transformers use many heads, how the output matrix writes their results back, and how the final vector becomes the next word.">
 
 <title>Self-Attention Explained Geometrically, Part 2: Heads, the Output Matrix, and the Residual Stream – Nisha’s Blog</title>
 <style>
@@ -104,9 +105,9 @@ div.csl-indent {
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-b9f5d049deb4aae1c64e02721410f89c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../../site_libs/bootstrap/bootstrap-dark-df1da8b13aeb0dd228e5745bc016ccb0.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../../site_libs/bootstrap/bootstrap-b9f5d049deb4aae1c64e02721410f89c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-f7faf48b7517ef5b930ba40eb116e8b0.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-4739479a9114aff9914f538af70c1bd6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-f7faf48b7517ef5b930ba40eb116e8b0.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -182,13 +183,13 @@ window.Quarto = {
 </script>
 
 <meta property="og:title" content="Self-Attention Explained Geometrically, Part 2: Heads, the Output Matrix, and the Residual Stream – Nisha’s Blog">
-<meta property="og:description" content="Picture-first explainers on how LLMs work and how to evaluate them, by Nisha Dileep.">
+<meta property="og:description" content="Part 2 of introduction to self-attention: why transformers use many heads, how the output matrix writes their results back, and how the final vector becomes the next word.">
 <meta property="og:image" content="https://its-nisha.github.io/blogs/posts/attention-geometry-2/thumbnail.png">
 <meta property="og:site_name" content="Nisha’s Blog">
 <meta property="og:image:height" content="630">
 <meta property="og:image:width" content="1200">
 <meta name="twitter:title" content="Self-Attention Explained Geometrically, Part 2: Heads, the Output Matrix, and the Residual Stream – Nisha’s Blog">
-<meta name="twitter:description" content="Picture-first explainers on how LLMs work and how to evaluate them, by Nisha Dileep.">
+<meta name="twitter:description" content="Part 2 of introduction to self-attention: why transformers use many heads, how the output matrix writes their results back, and how the final vector becomes the next word.">
 <meta name="twitter:image" content="https://its-nisha.github.io/blogs/posts/attention-geometry-2/thumbnail.png">
 <meta name="twitter:card" content="summary_large_image">
 </head>
@@ -416,7 +417,12 @@ window.Quarto = {
   <div class="quarto-title-banner page-columns page-full">
     <div class="quarto-title column-body">
       <h1 class="title">Self-Attention Explained Geometrically, Part 2: Heads, the Output Matrix, and the Residual Stream</h1>
-                                <div class="quarto-categories">
+                  <div>
+        <div class="description">
+          Part 2 of introduction to self-attention: why transformers use many heads, how the output matrix writes their results back, and how the final vector becomes the next word.
+        </div>
+      </div>
+                          <div class="quarto-categories">
                 <div class="quarto-category">Transformer-Geometry</div>
                 <div class="quarto-category">Attention</div>
                 <div class="quarto-category">Beginner</div>
@@ -490,7 +496,7 @@ window.Quarto = {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>In <a href="../../posts/attention-geometry-1/index.html">Part 1</a> we discussed about <strong>single attention head</strong>. Each token vector <span class="math inline">x_i</span> becomes a query, a key, and a value. Scaled dot products between queries and keys give scores. A softmax turns the scores into weights <span class="math inline">w_{ij}</span>. The head’s output for token <span class="math inline">i</span> is the weighted average of the value vectors:</p>
+<p>In <a href="../../posts/attention-geometry-1/index.html">Part 1</a> we discussed a <strong>single attention head</strong>. Each token vector <span class="math inline">x_i</span> becomes a query, a key, and a value. Scaled dot products between queries and keys give scores. A softmax turns the scores into weights <span class="math inline">w_{ij}</span>. The head’s output for token <span class="math inline">i</span> is the weighted average of the value vectors:</p>
 <p><span id="eq-recap"><span class="math display">
 o_i = \sum_j w_{ij}\, v_j
 \tag{1}</span></span></p>
@@ -507,7 +513,7 @@ o_i = \sum_j w_{ij}\, v_j
 \tag{2}</span></span></p>
 <p>A common setup comes from the original Transformer paper <span class="citation" data-cites="vaswani2017">(<a href="#ref-vaswani2017" role="doc-biblioref">Vaswani et al. 2017</a>)</span>. It uses <span class="math inline">d_{\text{model}} = 512</span> and <span class="math inline">h = 8</span> heads of size <span class="math inline">d_k = d_v = 64</span>.</p>
 <p>Each head is a learned projection from 512 dimensions down to 64. It is like casting a shadow of the same object from a different direction. Different heads can therefore attend to different aspects of the tokens. The shadows may overlap. Heads do not each get a private slice of the vector.</p>
-<p>The cost of running several small heads (<span class="math inline">8 \times 64</span>), is same as the cost of running one full-width (<span class="math inline">512</span>) head.</p>
+<p>The cost of running several small heads (<span class="math inline">8 \times 64</span>) is same as the cost of running one full-width (<span class="math inline">512</span>) head.</p>
 </section>
 <section id="sec-wo" class="level2" data-number="2">
 <h2 data-number="2" class="anchored" data-anchor-id="sec-wo"><span class="header-section-number">2</span> Writing the result back: the output matrix</h2>
@@ -635,7 +641,7 @@ both forms agree: True</code></pre>
 <img src="index_files/figure-html/fig-lanes-output-1.svg" class="img-fluid figure-img" alt="Three horizontal lanes labelled Cat, sat, and on run through two layers. Orange arrows inside each layer carry information from earlier lanes into later lanes. At the right, the output of the on lane goes to the LM head. The outputs of the Cat and sat lanes are marked as not used to predict the next word.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-lanes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;2: Each token has its own lane. Attention (orange) is the only place where lanes exchange information. Only the last lane is used to predict the next word.
+Figure&nbsp;2: Each token has its own lane. Attention (orange) is the only place where lanes exchange information. Only the last lane is used to predict the next word when generating.
 </figcaption>
 </figure>
 </div>
@@ -643,7 +649,7 @@ Figure&nbsp;2: Each token has its own lane. Attention (orange) is the only place
 </div>
 <p>Two facts follow from the picture.</p>
 <ul>
-<li><strong>Only the last lane predicts.</strong> To choose the next word, the model uses only the final vector of the last token.</li>
+<li><strong>Only the last lane predicts when generating.</strong> To choose the next word, the model uses only the final vector of the last token.</li>
 <li><strong>Earlier lanes still matter.</strong> Later tokens attend to their keys and values. So the model must compute them.</li>
 </ul>
 <p>In a text generator, earlier tokens never look at later ones. So their keys and values never change when new tokens arrive. The model can store them and reuse them. This is the <strong>KV cache</strong>.</p>
@@ -741,6 +747,73 @@ Figure&nbsp;3: Each sub-layer nudges the token’s vector. Earlier information i
 x \;\leftarrow\; x + \mathrm{MHA}\big(\mathrm{Norm}(x)\big), \qquad\qquad x \;\leftarrow\; x + \mathrm{MLP}\big(\mathrm{Norm}(x)\big)
 \tag{5}</span></span></p>
 <p>A model repeats this layer dozens of times. Each repetition has its own learned matrices. So each layer can read and write different directions of the stream.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Where the weights live
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Let the MLP’s hidden layer be <span class="math inline">m \cdot d_{\text{model}}</span> wide. The multiplier <span class="math inline">m</span>, called the expansion factor, is often about 4, but it varies and is usually rounded to a hardware-friendly size. The tokens do not exchange information inside the MLP, because it works on each lane separately.</p>
+<div id="tbl-sizes" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-sizes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: Main weight matrices. The embedding and LM head are often tied.
+</figcaption>
+<div aria-describedby="tbl-sizes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Matrix</th>
+<th style="text-align: left;">Shape</th>
+<th style="text-align: left;">What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Token embedding</td>
+<td style="text-align: left;">vocabulary size × <span class="math inline">d_{\text{model}}</span></td>
+<td style="text-align: left;">Turns token IDs into vectors</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Attention (<span class="math inline">W_Q</span>, <span class="math inline">W_K</span>, <span class="math inline">W_V</span>, <span class="math inline">W_O</span>)</td>
+<td style="text-align: left;">four matrices, each about <span class="math inline">d_{\text{model}} \times d_{\text{model}}</span></td>
+<td style="text-align: left;">Reads from and writes to the stream</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MLP up-projection</td>
+<td style="text-align: left;"><span class="math inline">d_{\text{model}} \times m\,d_{\text{model}}</span></td>
+<td style="text-align: left;">Expands each vector</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MLP down-projection</td>
+<td style="text-align: left;"><span class="math inline">m\,d_{\text{model}} \times d_{\text{model}}</span></td>
+<td style="text-align: left;">Compresses it back</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">LM head</td>
+<td style="text-align: left;"><span class="math inline">d_{\text{model}} \times</span> vocabulary size</td>
+<td style="text-align: left;">Gives one score per token</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Per layer, the MLP has about <span class="math inline">2m\,d_{\text{model}}^2</span> parameters and attention about <span class="math inline">4\,d_{\text{model}}^2</span>. With <span class="math inline">m = 4</span>, about two thirds of a layer’s parameters are in the MLP. Gated MLPs and grouped-query attention change the exact split.</p>
+</div>
+</div>
+</div>
 <!-- ::: {.callout-tip collapse="true" title="Spot our symbols in a real model"}
 The book *Hands-On Large Language Models* prints the layers of a small open model, Phi-3-mini [@alammar2024hands, pp. 77–79]. You can print the same structure with the Hugging Face `transformers` library. Our symbols map onto it as in @tbl-real.
 
@@ -760,7 +833,7 @@ The book *Hands-On Large Language Models* prints the layers of a small open mode
 </section>
 <section id="sec-output" class="level2" data-number="6">
 <h2 data-number="6" class="anchored" data-anchor-id="sec-output"><span class="header-section-number">6</span> From vector to next word</h2>
-<p>After the last layer, each token has a final vector. Only the last one is used for the prediction.</p>
+<p>After the last layer, each token has a final vector. Only the last one is used for the prediction. At that point, a token’s vector has absorbed context from the surrounding tokens through attention, and, it is thought, patterns stored in the model’s weights, especially in the MLPs. During generation, the final vector of the last token carries enough to score every possible next word. During training, every position makes a prediction.</p>
 <p>The <strong>LM head</strong> turns that vector into scores. It is a single learned layer. It maps a vector of length <span class="math inline">d_{\text{model}}</span> to one score for each token in the vocabulary. <!-- In the real model above, that is 3,072 numbers in and 32,064 scores out. --></p>
 <p>A softmax turns the scores into probabilities. It is the same softmax we met in Part 1.</p>
 <p>Then a <strong>decoding strategy</strong> picks one token:</p>
@@ -807,16 +880,16 @@ p_k \;=\; \mathrm{softmax}\!\left(\frac{z_k}{T}\right)
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>In trained networks, features are spread across many overlapping directions. This is called <em>superposition</em> <span class="citation" data-cites="elhage2022superposition">(<a href="#ref-elhage2022superposition" role="doc-biblioref"><span class="nocase">Elhage et al.</span> 2022</a>)</span>. So “this head looks for subjects” is a simplification. Interpretability research tries to find what heads really do <span class="citation" data-cites="elhage2021framework">(<a href="#ref-elhage2021framework" role="doc-biblioref"><span class="nocase">Elhage et al.</span> 2021</a>)</span>.</p>
+<p>In trained networks, features are spread across many overlapping directions. This is called <em>superposition</em> <span class="citation" data-cites="elhage2022superposition">(<a href="#ref-elhage2022superposition" role="doc-biblioref"><span class="nocase">Elhage et al.</span> 2022</a>)</span>. The <a href="../../posts/polysemantic-neurons-superposition/index.html">neuron post</a> explains it with a worked example. So “this head looks for subjects” is a simplification. Interpretability research tries to find what heads really do <span class="citation" data-cites="elhage2021framework">(<a href="#ref-elhage2021framework" role="doc-biblioref"><span class="nocase">Elhage et al.</span> 2021</a>)</span>.</p>
 </div>
 </div>
 <ul>
 <li><strong>Word order must be added.</strong> Without position information, shuffling the input would just shuffle the outputs in the same way. The original Transformer added a position vector to each embedding. Many modern models use <strong>RoPE</strong> (rotary position embeddings) <span class="citation" data-cites="su2021roformer">(<a href="#ref-su2021roformer" role="doc-biblioref">Su et al. 2021</a>)</span>. RoPE rotates <em>pairs of coordinates inside each query and key vector</em>. The angle depends on the token’s position. It is applied after the <span class="math inline">W_Q</span> and <span class="math inline">W_K</span> projections. It makes each score depend on the <em>distance</em> between the two tokens.</li>
 <li><strong>Normalisation placement varies.</strong> Many modern models normalise <em>before</em> each sub-layer (“pre-norm”, as in <a href="#eq-layer" class="quarto-xref">Equation&nbsp;5</a>). The original design normalised <em>after</em>.</li>
-<li><strong>Real models are bigger and more varied.</strong> Typical sizes are thousands of dimensions and dozens of layers. Some use grouped-query attention <span class="citation" data-cites="ainslie2023gqa">(<a href="#ref-ainslie2023gqa" role="doc-biblioref"><span class="nocase">Ainslie et al.</span> 2023</a>)</span>. In it, groups of heads share keys and values. This makes the KV cache smaller. We also skipped the MLP’s internals and training.</li>
+<li><strong>Real models are bigger and more varied.</strong> Typical sizes are thousands of dimensions and dozens of layers. Some use grouped-query attention <span class="citation" data-cites="ainslie2023gqa">(<a href="#ref-ainslie2023gqa" role="doc-biblioref"><span class="nocase">Ainslie et al.</span> 2023</a>)</span>. In it, groups of heads share keys and values. This makes the KV cache smaller. We also skipped the MLP’s internals, which researchers often describe as key–value memories, and training. The <a href="../../posts/mech-interp-map/index.html#sec-transformer">overview</a> gives a short introduction.</li>
 </ul>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -825,7 +898,7 @@ p_k \;=\; \mathrm{softmax}\!\left(\frac{z_k}{T}\right)
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ul>
 <li>The original paper: <span class="citation" data-cites="vaswani2017">Vaswani et al. (<a href="#ref-vaswani2017" role="doc-biblioref">2017</a>)</span>.</li>
@@ -849,7 +922,7 @@ p_k \;=\; \mathrm{softmax}\!\left(\frac{z_k}{T}\right)
 <li>At the end, the <strong>LM head</strong> turns the last token’s vector into probabilities. A decoding step picks the next token, and the loop repeats.</li>
 </ol>
 <div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -858,7 +931,7 @@ p_k \;=\; \mathrm{softmax}\!\left(\frac{z_k}{T}\right)
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <table class="caption-top table">
 <colgroup>
@@ -882,7 +955,7 @@ p_k \;=\; \mathrm{softmax}\!\left(\frac{z_k}{T}\right)
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Residual stream</td>
-<td style="text-align: left;">The vector each token carries through the network, to which every sub-layer adds its update.</td>
+<td style="text-align: left;">The resultant vector of each token that gets updated through the transformer layers.</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Lane</td>
@@ -923,6 +996,10 @@ p_k \;=\; \mathrm{softmax}\!\left(\frac{z_k}{T}\right)
 <tr class="odd">
 <td style="text-align: left;">Residual connection</td>
 <td style="text-align: left;">The bypass path and <code>+</code> addition that adds one sub-layer’s output back to its input.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Expansion factor</td>
+<td style="text-align: left;">How many times wider the MLP’s hidden layer is than the residual stream, often about 4.</td>
 </tr>
 </tbody>
 </table>

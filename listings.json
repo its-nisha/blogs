@@ -2,13 +2,17 @@
   {
     "listing": "/index.html",
     "items": [
+      "/posts/sparse-autoencoder/index.html",
+      "/posts/polysemantic-neurons-superposition/index.html",
+      "/posts/mech-interp-map/index.html",
       "/posts/detector-metrics-3/index.html",
       "/posts/detector-metrics-2/index.html",
       "/posts/detector-metrics-1/index.html",
       "/posts/attention-geometry-2/index.html",
       "/posts/attention-geometry-1/index.html",
       "/posts/cohens-kappa-llm-judge/index.html",
-      "/posts/bootstrap-ci-llm-evals/index.html"
+      "/posts/bootstrap-ci-llm-evals/index.html",
+      "/posts/autoencoder/index.html"
     ]
   }
 ]
