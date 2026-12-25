@@ -1,10 +1,12 @@
 ---
 title: "Why Does One Neuron Respond to So Many Things? Polysemanticity and Superposition"
 description: "A simple, worked-example of polysemanticity, the linear representation hypothesis and superposition: 2D feature geometry, cross-talk, sparsity and where real models get messier."
-date: 2026-12-18
+date: 2026-12-20
 categories: [Mechanistic-Interpretability, Superposition, Model-Mechanics, Beginner]
 image: thumbnail.png
 bibliography: references.bib
+nocite: |
+    @olah2020, @elhage2021, @elhage2022, @bricken2023, @nanda2025talk
 ---
 
 ```{python}
@@ -22,17 +24,17 @@ You inspect a single neuron in a neural network and see it light up on a formal 
 
 You ask: [“What is this neuron *for*?”]{.ex}
 
-At first glance, this looks like a bug or a coincidence. In practice, neurons that respond to unrelated things are common [@olah2020]. Three connected ideas help explain why:
+At first glance, this looks like a bug or a coincidence. In practice, neurons that respond to unrelated things are common. Three connected ideas help explain why:
 
 - **Polysemanticity** is what we *observe*: one neuron responds to multiple, seemingly unrelated concepts.
-- **The linear representation hypothesis** is about *geometry*: networks often encode concepts as directions (vectors) in activation space, and combine active concepts by adding their scaled vectors [@park2024].
-- **Superposition** is a hypothesised *packing mechanism*: a network represents more feature directions than it has dimensions by letting them overlap, relying on sparsity and non-linearity to keep the interference manageable [@elhage2022].
+- **The linear representation hypothesis** is about *geometry*: networks often encode concepts as directions (vectors) in activation space, and combine active concepts by adding their scaled vectors.
+- **Superposition** is a hypothesised *packing mechanism*: a network represents more feature directions than it has dimensions by letting them overlap, relying on sparsity and non-linearity to keep the interference manageable.
 
 ::: {.callout-note}
 This is an introduction. It uses a deliberately tiny setting: three features, two dimensions, unit-length directions. Most are chosen by hand; only @sec-learned trains a small model. Real models have thousands of dimensions and features nobody has labelled for us.
 :::
 
-New to this area? [Mechanistic Interpretability from Scratch](../mech-interp-map/index.qmd) gives the wider map first.
+New to this area? [An Intro to Mechanistic Interpretability](../mech-interp-map/index.qmd) gives the wider map first.
 
 - **@sec-linear** shows how concepts can be stored as directions.
 - **@sec-geometry** packs three features into two dimensions and produces a polysemantic neuron.
@@ -40,7 +42,7 @@ New to this area? [Mechanistic Interpretability from Scratch](../mech-interp-map
 - **@sec-validity** covers what holds up in real models.
 - **@sec-room** explains why high-dimensional spaces have so much room.
 
-## The Puzzle: More Concepts Than Room {#sec-puzzle}
+# The Puzzle: More Concepts Than Room {#sec-puzzle}
 
 Suppose a layer has two dimensions available to represent three features: $f_1$ (“formal tone”), $f_2$ (“code snippet”) and $f_3$ (“financial metric”).
 
@@ -52,7 +54,7 @@ A **neuron** is a computational unit. A **feature** is something the network rep
 **Polysemanticity** is an observation about what a neuron responds to. **Superposition** is a hypothesis about how a network packs more feature directions into a space than it has dimensions.
 :::
 
-## Concepts as Directions {#sec-linear}
+# Concepts as Directions {#sec-linear}
 
 Under the **linear representation hypothesis**, each concept $k$ has a fixed direction $d_k$, and the strength $c_k$ of that concept scales it. The hidden vector is the sum:
 
@@ -66,9 +68,9 @@ Start with two perpendicular directions, `d_formal = [1, 0]` and `d_code = [0, 1
 
 To read back how much formal tone is present, take a dot product: `h @ d_formal = 2.0`.
 
-### Directions Need Not Line Up With Axes
+## Directions Need Not Line Up With Axes
 
-Nothing forces concept directions to line up with the coordinate axes. In a network whose operations permit a compatible change of basis, the representation can be rotated and the corresponding weights adjusted without changing the computation [@elhage2021]. This shows why individual coordinates are not always the most meaningful units of analysis. In real transformers, however, operations such as LayerNorm can constrain which transformations preserve the model's behaviour.
+Nothing forces concept directions to line up with the coordinate axes. In a network whose operations permit a compatible change of basis, the representation can be rotated and the corresponding weights adjusted without changing the computation. This shows why individual coordinates are not always the most meaningful units of analysis. In real transformers, however, operations such as LayerNorm can constrain which transformations preserve the model's behaviour.
 
 MLP neurons are different. The activation function acts on each neuron separately, which gives those axes special status. They can still be polysemantic, and superposition is one explanation for why.
 
@@ -92,7 +94,7 @@ print(np.round(F.T @ F, 2))
 
 For unit vectors, the dot product is the cosine of the angle between them. Every off-diagonal entry is -0.5: the directions are not independent, so a signal along one shows up when you read another.
 
-### Where the Polysemantic Neuron Comes From
+## Where the Polysemantic Neuron Comes From
 
 Treat each of the two coordinates as a neuron followed by a ReLU, which sets negative values to zero. With $f_1$ lying along the first axis, that neuron responds positively only to $f_1$. Now rotate all three directions by 45 degrees. The angles *between* features stay the same, but the coordinates become those in @tbl-neurons.
 
@@ -139,7 +141,7 @@ R = np.column_stack([unit(45), unit(165), unit(285)])
 assert np.allclose(R.round(2), [[0.71, -0.97, 0.26], [0.71, 0.26, -0.97]])
 ```
 
-## Cross-Talk, Sparsity and Non-Linearity {#sec-crosstalk}
+# Cross-Talk, Sparsity and Non-Linearity {#sec-crosstalk}
 
 Now return to the unrotated directions and read $f_1$ from `h = c1*f1 + c2*f2 + c3*f3`:
 
@@ -176,10 +178,10 @@ assert np.allclose(F @ np.ones(3), 0)
 ```
 
 ::: {.callout-tip title="Key idea"}
-Superposition is a bet on **sparsity**. If only a small fraction of features are active at a time, simultaneous interference can be reduced [@elhage2022]. Whether the extra capacity is worthwhile also depends on feature geometry, activation strengths, correlations and the network's ability to decode the overlapping signals.
+Superposition is a bet on **sparsity**. If only a small fraction of features are active at a time, simultaneous interference can be reduced. Whether the extra capacity is worthwhile also depends on feature geometry, activation strengths, correlations and the network's ability to decode the overlapping signals.
 :::
 
-### Positive Cross-Talk and the Threshold Trade-Off
+## Positive Cross-Talk and the Threshold Trade-Off
 
 When two directions are less than 90 degrees apart, their dot product is **positive**, so an active feature leaks positive noise into an inactive one.
 
@@ -206,7 +208,7 @@ for c_a, c_b, want_raw, want_gated in [(0.0, 0.5, 0.3, 0.0), (1.0, 0.5, 1.3, 0.8
     assert np.isclose(r, want_raw) and np.isclose(max(0.0, r - 0.5), want_gated)
 ```
 
-### How Sparsity Changes the Geometry {#sec-learned}
+## How Sparsity Changes the Geometry {#sec-learned}
 
 So far we chose the directions by hand. Can a network find such arrangements itself? Following @elhage2022, we train a tiny model to squeeze five features of unequal importance into two dimensions and then reconstruct them as `ReLU(W.T @ W @ x + b)`. Errors on important features cost more. With no sparsity, the model keeps only the two most important features, on perpendicular directions. At 80% sparsity (each feature is zero 80% of the time), it packs four into two opposing pairs. At 95%, it fits all five as a pentagon, where neighbouring directions have positive cross-talk. Sparser features collide less often, so representing more of them becomes worthwhile. @fig-sparsity shows the three solutions.
 
@@ -284,7 +286,7 @@ assert np.all(np.abs(gaps - 72) < 10)          # roughly a pentagon
 
 In two dimensions we could fit three features by tilting them 120 degrees apart. Real models have far more dimensions, and that changes what is possible.
 
-A set of **exactly perpendicular** directions in $N$ dimensions can hold at most $N$ vectors. If you allow directions that are only *nearly* perpendicular, say between 89 and 91 degrees apart, the number that fit can grow exponentially with $N$. This follows from the same geometry behind the Johnson–Lindenstrauss lemma [@johnson1984], and it is one reason superposition looks so attractive in high dimensions [@elhage2022]. The catch is that the exponent depends on how strict "nearly" is: the tighter the tolerance, the more dimensions you need before it pays off.
+A set of **exactly perpendicular** directions in $N$ dimensions can hold at most $N$ vectors. If you allow directions that are only *nearly* perpendicular, say between 89 and 91 degrees apart, the number that fit can grow exponentially with $N$. This follows from the same geometry behind the Johnson–Lindenstrauss lemma, and it is one reason superposition looks so attractive in high dimensions. The catch is that the exponent depends on how strict "nearly" is: the tighter the tolerance, the more dimensions you need before it pays off.
 
 We can see the effect directly. Pick random directions in $N$ dimensions and measure how close to perpendicular typical pairs are.
 
@@ -322,16 +324,16 @@ Interference does not disappear. It stays small only while few features are acti
 
 The core idea remains active and useful in mechanistic interpretability, but treat the 2D picture as a starting intuition.
 
-- **Why it holds up:** toy models with more sparse features than dimensions learn to use superposition [@elhage2022], and dictionary-learning methods can recover features that are more interpretable than individual neurons [@bricken2023; @cunningham2024].
-- **Not every feature is a single direction:** language models can represent days of the week and months of the year as circles [@engels2025], and a small network trained on modular addition uses circular structure too [@nanda2023]. A circle still lies within a linear 2D subspace. These examples challenge the simplest version of the linear representation hypothesis, where each concept has one fixed direction, rather than the idea that representations can have linear structure.
-- **Other sources of tangle:** weak activations spread across many units, later non-linear layers and attention mixing can all make a single unit's behaviour hard to read. Correlations between features also shape *how* they are packed [@elhage2022].
+- **Why it holds up:** toy models with more sparse features than dimensions learn to use superposition, and dictionary-learning methods can recover features that are more interpretable than individual neurons.
+- **Not every feature is a single direction:** language models can represent days of the week and months of the year as circles, and a small network trained on modular addition uses circular structure too. A circle still lies within a linear 2D subspace. These examples challenge the simplest version of the linear representation hypothesis, where each concept has one fixed direction, rather than the idea that representations can have linear structure.
+- **Other sources of tangle:** weak activations spread across many units, later non-linear layers and attention mixing can all make a single unit's behaviour hard to read. Correlations between features also shape *how* they are packed.
 - **Tooling caveats:** **sparse autoencoders (SAEs)** try to pull superposed directions apart into a larger, sparse dictionary. They also bring reconstruction error, dead or split features and sensitivity to hyperparameters. Treat extracted features as hypotheses to test.
 
 ::: {.callout-warning title="Common pitfall: over-interpreting directions"}
 A direction that correlates with a concept is not proof that the model *uses* it. Check with ablations, interventions or controlled evals.
 :::
 
-## Key Takeaways {#sec-summary}
+# Key Takeaways {#sec-summary}
 
 1. **Polysemanticity** is something you observe: one neuron responds to unrelated inputs.
 2. Under the **linear representation hypothesis**, concepts are directions that add together.
@@ -341,17 +343,7 @@ A direction that correlates with a concept is not proof that the model *uses* it
 6. Keep the 2D model as a mental scaffold, and test claims about real models.
 7. In high dimensions, many directions are nearly perpendicular, which is what makes superposition possible
 
-## What's Next {#sec-next}
-
-Topics for follow-ups include:
-
-- **Sparse autoencoders:** how they work and how to judge the features they find.
-- **Multi-dimensional features:** circles and other shapes.
-- **Causal checks:** ablations and interventions in practice.
-
-Until then, next time someone tells you what a neuron is “for”, ask what else makes it fire.
-
-::: {.callout-note collapse="true" title="Glossary"}
+::: {.callout-note collapse="" title="Glossary"}
 | Term | Plain-language meaning |
 |:--|:----------------------------------------------|
 | Polysemanticity | One neuron or unit activates for multiple unrelated concepts. |
@@ -366,7 +358,7 @@ Until then, next time someone tells you what a neuron is “for”, ask what els
 | Sparse autoencoder (SAE) | A model trained to decompose dense activations into a larger set of sparse features. |
 :::
 
-## References {.unnumbered}
+# References {.unnumbered}
 
 ::: {#refs}
 :::

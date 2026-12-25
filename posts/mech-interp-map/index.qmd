@@ -5,6 +5,8 @@ date: 2026-12-16
 categories: [Mechanistic-Interpretability, Superposition, Model-Mechanics, Beginner]
 image: thumbnail.png
 bibliography: references.bib
+nocite: |
+  @olah2020, @elhage2021, @elhage2022, @bricken2023, @nanda2025talk
 ---
 
 ```{python}
@@ -22,12 +24,12 @@ def arrow(ax, start, end, color, lw=2.4, ls="-"):
                                  color=color, linestyle=ls, shrinkA=0, shrinkB=0))
 ```
 
-A finished program is hard to read. Imagine being handed one and asked what it does. You could run it on lots of inputs and watch the outputs, or you could **decompile** it and read the logic inside.
+Imagine being handed a software program and asked what it does. You could run it on lots of inputs and watch the outputs, or you could **decompile** it and read the logic inside.
 
-**Mechanistic interpretability** (mech interp, or MI) takes the second route for neural networks. Researchers look at the weights, activations and circuits to work out what algorithm a model is actually running [@olah2020].
+**Mechanistic interpretability** (mech interp, or MI) takes the second route for neural networks. Researchers look at the weights, activations and circuits to work out what algorithm (step-by-step computational rules) a model is actually running.
 
 ::: {.callout-note}
-This is an introduction. It uses tiny examples with two or three dimensions and hand-picked numbers, so you can check every step. Real models have thousands of dimensions and features nobody has labelled for us.
+This is an introduction article. It uses tiny examples with two or three dimensions and hand-picked numbers. Real models have thousands of dimensions and features nobody has labelled for us.
 :::
 
 ::: {.callout-tip title="What you will learn"}
@@ -44,63 +46,21 @@ By the end of this post, you should be able to:
 
 ### Why we need it
 
-Neural networks are grown more than designed. Nobody writes a blueprint. We combine data, computing power and a learning algorithm, then nudge the model to do better, over and over. We know exactly which arithmetic operations run inside, but not why they work or what they mean [@nanda2025talk].
+Neural networks are grown more than designed. Nobody writes a blueprint for them: we combine data, compute and a learning rule, then nudge the model toward better predictions over and over. We can inspect every arithmetic operation inside the network, yet we still lack a clear account of why those operations work or what they represent.
 
-Mechanistic interpretability starts from a hypothesis: those operations do correspond to something we can understand. Some describe it as doing neuroscience on artificial networks, with the advantage that we can see every number.
+That gap comes from a split between two levels of computation:
 
-### A spectrum of approaches
+1. **The Outer Algorithm (Written by Humans):** This is **gradient descent** alongside the loss function and backpropagation. Humans write the code for this learning rule. Its job is to measure how wrong the model's guess is, calculate which direction to nudge the numbers (weights) to reduce that error, and repeat that process billions of times.
 
-Interpretability is broader than looking inside. Roughly from the outside in:
+2. **The Inner Algorithms (Grown by the Network):** Because gradient descent simply rewards getting the right answer, the network naturally "grows" its own internal shortcuts, circuits, and rules inside its weights. These are the **learned algorithms** that mechanistic interpretability tries to reverse-engineer.
 
-- **Reading the model's stated reasoning.** Useful, but a written explanation need not match what the model actually computed [@turpin2023].
-- **Tracing which inputs affect which outputs,** for example which parts of the training data or prompt mattered.
-- **Finding concepts inside the model.** Researchers can detect them and sometimes steer them.
-- **Mapping circuits.** This asks not only what the model represents but how it computes.
+Mechanistic interpretability begins from a working hypothesis: at least some of those inner computations map onto structures we can reverse-engineer. In practice, it works like neuroscience on artificial systems, with one major advantage: every activation and weight is directly observable.
 
-Mechanistic interpretability works at the inside end of this list. The outer approaches remain valuable, and the inner ones are what the rest of this post is about.
-
-Within that last group, mechanistic interpretability has three main activities:
+Mechanistic interpretability has three main activities:
 
 - **Finding features.** Concepts (a topic, a rule, an entity) often show up as *directions* in the model's internal numbers.
 - **Mapping circuits.** A circuit is a connected subgraph of model components (such as attention heads, MLP layers, and residual-stream pathways) that carries out one sub-task.
 - **Testing causes.** Seeing that something correlates with a concept isn't enough. Researchers intervene, for example by swapping activations between two runs (**activation patching**) or by switching a component off (**ablation**).
-
-@fig-map shows how the ideas in this article connect. Each box is a section.
-
-```{python}
-#| label: fig-map
-#| fig-cap: "How the ideas fit together. Each box is explained in this post."
-#| fig-alt: "A flow diagram. Activation space leads to features as directions, then to subspaces. Features lead to superposition, which leads to polysemantic neurons and cross-talk. Sparse autoencoders and causal tests sit at the bottom."
-#| fig-width: 9.0
-#| fig-height: 5.0
-fig, ax = plt.subplots(figsize=(9.0, 5.0))
-ax.set_xlim(0, 10); ax.set_ylim(0, 6); ax.axis("off")
-
-def box(x, y, w, text, color):
-    ax.add_patch(FancyBboxPatch((x - w / 2, y - 0.38), w, 0.76, boxstyle="round,pad=0.02,rounding_size=0.15",
-                                fc="none", ec=color, lw=2.2))
-    ax.text(x, y, text, ha="center", va="center", fontsize=10.5, fontweight="bold", color=color)
-
-def link(a, b):
-    arrow(ax, a, b, GREY, lw=1.6)
-
-box(5.0, 5.3, 3.4, "Activation space", BLUE)
-box(2.6, 3.9, 3.4, "Features = directions", BLUE)
-box(7.4, 3.9, 3.4, "Subspaces", BLUE)
-box(2.6, 2.5, 3.8, "Superposition", ORANGE)
-box(1.5, 1.1, 2.6, "Polysemantic neurons", ORANGE)
-box(4.2, 1.1, 2.2, "Cross-talk", ORANGE)
-box(7.6, 2.5, 3.6, "Sparse autoencoders", GREEN)
-box(7.6, 1.1, 3.6, "Causal tests (patching)", GREEN)
-link((4.2, 4.92), (3.2, 4.3)); link((5.8, 4.92), (6.8, 4.3))
-link((2.6, 3.52), (2.6, 2.88))
-link((2.2, 2.12), (1.7, 1.48)); link((3.2, 2.12), (3.9, 1.48))
-link((4.5, 2.5), (5.8, 2.5))
-link((7.6, 2.12), (7.6, 1.48))
-ax.text(5.15, 2.75, "untangle", ha="center", fontsize=9, color=GREY, style="italic")
-ax.text(7.6, 1.82, "check it matters", ha="center", fontsize=9, color=GREY, style="italic")
-plt.show()
-```
 
 ## Activation Space {#sec-space}
 
@@ -108,9 +68,7 @@ When a token is processed by a layer of a neural network, the model produces a v
 
 The **activation space** is the $d$-dimensional space where all of a layer's activation vectors live. Width sets the dimension: a simple layer with 3 neurons gives a 3D space, and one with 4,096 gives a 4,096-dimensional space.
 
-**Example: a 3-neuron layer**
-
-Each axis is one neuron's output. Three inputs give three points in the same space:
+For example, consider a 3-neuron layer. Here each axis is one neuron's output. Three inputs give three points in the same space:
 
 | Input | Vector [n1, n2, n3] |
 |:--|:--|
@@ -120,43 +78,9 @@ Each axis is one neuron's output. Three inputs give three points in the same spa
 
 The third vector is the sum of the first two. That is only possible because the space is shared, and @sec-bias shows where this breaks down.
 
-An arrow has a **direction** and a **magnitude**. In the simple picture used in this post, stretching an arrow along the same line corresponds to a stronger or weaker version of the same concept. @fig-space shows both ideas.
-
-```{python}
-#| label: fig-space
-#| fig-cap: "Left: three inputs as points in a 3-neuron activation space. Right: the same direction at three different magnitudes."
-#| fig-alt: "Left: a 3D plot with three arrows from the origin labelled invoice, deadline and urgent invoice. Right: a 2D plot with three arrows along one line, labelled weaker, base and stronger."
-#| fig-width: 9.0
-#| fig-height: 4.0
-fig = plt.figure(figsize=(9.0, 4.0))
-ax = fig.add_subplot(1, 2, 1, projection="3d")
-for name, v, col in [("invoice", [1, 0, 2], BLUE), ("deadline", [0, 3, 1], ORANGE),
-                     ("urgent invoice", [1, 3, 3], GREEN)]:
-    ax.quiver(0, 0, 0, *v, color=col, lw=2.2, arrow_length_ratio=0.12)
-    ax.text(*(np.array(v) * 1.08), name, color=col, fontsize=9, fontweight="bold")
-ax.set_xlabel("neuron 1"); ax.set_ylabel("neuron 2"); ax.set_zlabel("neuron 3")
-ax.set_xlim(0, 3); ax.set_ylim(0, 3.5); ax.set_zlim(0, 3.5)
-
-ax2 = fig.add_subplot(1, 2, 2)
-ax2.set_xlim(-0.3, 4.6); ax2.set_ylim(-0.4, 3.0); ax2.set_aspect("equal")
-for y, scale, label, col in [(2.4, 0.5, "weaker (0.5 ×)", "#9CA3AF"), (1.4, 1.0, "base (1 ×)", BLUE),
-                             (0.4, 2.0, "stronger (2 ×)", ORANGE)]:
-    arrow(ax2, (0, y), (scale * 1.8, y), col)
-    ax2.text(scale * 1.8 + 0.1, y - 0.05, label, color=col, fontsize=10, fontweight="bold", va="center")
-ax2.set_title("same direction, different strength\n(arrows offset so they don't overlap)", fontsize=10.5)
-ax2.axis("off")
-plt.tight_layout()
-plt.show()
-```
-
-```{python}
-#| include: false
-assert np.allclose(np.array([1, 0, 2]) + np.array([0, 3, 1]), [1, 3, 3])
-```
-
 ## Features as Directions {#sec-linear}
 
-The **linear representation hypothesis** suggests that many high-level concepts can be represented, at least approximately, as directions in a model's activation space [@park2024]. These directions give us a useful way to analyse how concepts are encoded and how their strengths vary.
+The **linear representation hypothesis** suggests that many high-level concepts can be represented, at least approximately, as directions in a model's activation space. These directions give us a useful way to analyse how concepts are encoded and how their strengths vary.
 
 In this simplified picture:
 
@@ -171,7 +95,7 @@ Take concept A along `[1, 0]` at strength 2, and concept B along `[0, 1]` at str
 #| code-fold: false
 d_A, d_B = np.array([1.0, 0.0]), np.array([0.0, 1.0])
 h = 2.0 * d_A + 3.0 * d_B
-print("combined state:", h)
+print("combined state:", np.array2string(h, separator=", ", formatter={"float": lambda x: f"{x:.1f}"}))
 print("strength of A: ", h @ d_A)      # a dot product reads a strength back out
 print("strength of B: ", h @ d_B)
 ```
@@ -221,7 +145,8 @@ x_A = np.array([2.0, 3.0, 0.0])
 x_B = np.array([2.0, 3.0, 5.0])
 
 for name, x in [("A", x_A), ("B", x_B)]:
-    print(f"vector {name}: tone coordinates {x[:2]}, code coordinate {x[2]}")
+    tone = np.array2string(x[:2], separator=", ", formatter={"float": lambda v: f"{v:.1f}"})
+    print(f"vector {name}: tone coordinates {tone}, code coordinate {x[2]:.1f}")
 ```
 
 A and B have the same tone coordinates, `[2, 3]`. They differ only along L. Splitting the space lets you ask separate questions: did the tone change (compare the projections onto P), or did code syntax kick in (compare the projections onto L)? @fig-subspace shows the split.
@@ -261,7 +186,7 @@ Researchers split spaces for four practical reasons:
 
 So far every direction had its own perpendicular axis. A layer with $d$ neurons has room for only $d$ mutually perpendicular directions. Models seem to want to store more features than that.
 
-**Superposition** is a way to represent more features than there are dimensions, by letting feature directions overlap instead of staying perpendicular [@elhage2022].
+**Superposition** is a way to represent more features than there are dimensions, by letting feature directions overlap instead of staying perpendicular.
 
 It becomes more manageable when features are **sparse**, meaning only a small fraction are active at a time. This makes it less likely that many features interfere at once. The amount of interference also depends on the geometry of the directions and on how strongly each feature is active.
 
@@ -348,7 +273,7 @@ assert np.isclose(reading, 3.0) and np.isclose(c1 @ c2, 0.6)
 The dot product between them is zero, so reading one feature with the other's direction picks up nothing from it. There is no cross-talk.
 :::
 
-Polysemanticity and cross-talk are the side effects of superposition. A few other things can also make a single neuron look polysemantic. One is that concept directions don't have to line up with neuron axes at all [@elhage2021].
+Polysemanticity and cross-talk are the side effects of superposition. A few other things can also make a single neuron look polysemantic. One is that concept directions don't have to line up with neuron axes at all.
 
 ## Bias and Non-Linearity {#sec-bias}
 
@@ -454,8 +379,14 @@ mlp_write = np.array([0.0, 0.0, 0.5, 1.0])   # what the MLP adds
 
 after_attn = x0 + attn_write
 after_mlp = after_attn + mlp_write
-print("after attention:", after_attn)
-print("after MLP:      ", after_mlp)      # the original [1, 0, 0, 0] is still in there
+fmt = lambda a: np.array2string(
+    np.asarray(a),
+    separator=", ",
+    formatter={"float": lambda v: f"{v:.1f}"},
+)
+
+print("after attention:", fmt(after_attn))
+print("after MLP:      ", fmt(after_mlp))  # the original [1.0, 0.0, 0.0, 0.0] is still in there
 ```
 
 ```{python}
@@ -466,13 +397,13 @@ assert np.allclose(after_mlp, [1.0, 2.0, 0.5, 1.0])
 Two consequences matter for interpretability:
 
 - **Components communicate through the stream.** What one component writes, a later one can read.
-- **The residual stream has no privileged basis.** Nothing in the architecture makes coordinate #42 special, so on its own it usually means little. Concepts show up as *directions*, which are combinations of many coordinates [@elhage2021]. Operations such as LayerNorm limit how freely the space can be rotated, but individual coordinates are still not the natural unit of analysis.
+- **The residual stream has no privileged basis.** Nothing in the architecture makes coordinate #42 special, so on its own it usually means little. Concepts show up as *directions*, which are combinations of many coordinates. Operations such as LayerNorm limit how freely the space can be rotated, but individual coordinates are still not the natural unit of analysis.
 
 ### MLP neurons: a place where neurons do matter
 
 An MLP layer takes the stream vector, expands it to a much wider layer (often 4 times wider, such as 12,288 to 49,152), applies a non-linearity such as GELU, and compresses it back down. The activation function acts on each of the wide layer's units separately, so the space can't be freely rotated there. This **privileged basis** encourages individual units to line up with specific patterns, which is why researchers often analyse them as neurons.
 
-A useful picture treats each unit as a **key–value memory** [@geva2021]:
+A useful picture treats each unit as a **key–value memory** 
 
 - The **input weights** (the key) check whether a pattern is present in the stream.
 - The **activation** says how strongly the pattern matched.
@@ -491,10 +422,19 @@ def mlp_toy(x, bias=-0.5):
     hidden = np.maximum(0, keys @ x + bias)   # does the pattern clear the threshold?
     return hidden, hidden @ values            # what gets written back
 
-for name, x in [("Paris sentence", [1.0, 0, 0, 0]), ("Python code", [0, 1.0, 0, 0]),
-                ("weak Paris hint", [0.3, 0, 0, 0])]:
+fmt = lambda a: np.array2string(
+    np.asarray(a),
+    separator=", ",
+    formatter={"float": lambda v: f"{v:.1f}"},
+)
+
+for name, x in [
+    ("Paris sentence", [1.0, 0, 0, 0]),
+    ("Python code", [0, 1.0, 0, 0]),
+    ("weak Paris hint", [0.3, 0, 0, 0]),
+]:
     hidden, written = mlp_toy(np.array(x))
-    print(f"{name:16} neurons fire: {hidden}  writes: {written}")
+    print(f"{name:16} neurons fire: {fmt(hidden)}  writes: {fmt(written)}")
 ```
 
 ```{python}
@@ -511,39 +451,55 @@ The key–value picture is a useful interpretation, not the whole story. Real ML
 
 ## Sparse Autoencoders: Untangling Overlapping Directions {#sec-sae}
 
-If a model hides features in superposition, can we pull them back out? A **sparse autoencoder (SAE)** is trained on a layer's activations to do exactly that [@bricken2023; @cunningham2024]. It encodes an activation $x$ into a wider set of feature strengths $z$, where most entries are zero, then rebuilds $x$ from a dictionary of learned directions.
+If a model hides features in superposition, can we pull them back out? A **sparse autoencoder (SAE)** is trained on a layer's activations to do exactly that. It encodes an activation $x$ into a wider set of feature strengths $z$, where most entries are zero, then rebuilds $x$ from a dictionary of learned directions.
 
-Using the numbers from the cross-talk example, let $x = [6, 4]$, which was built from `3 × [1, 0] + 5 × [0.6, 0.8]`.
+Using the numbers from the cross-talk example, let $x = [6.0, 4.0]$, built from `3 * d1 + 5 * d3` where `d1 = [1.0, 0.0]` and `d3 = [0.6, 0.8]`. Here D has 3 columns and 2 rows (overcomplete), so no exact matrix inverse exists; the loop below runs a tiny L1-penalised sparse-coding step (ISTA) to pick a sparse code z.
 
 ```{python}
 #| label: sae-readout
 #| code-fold: false
-D = np.column_stack([[1.0, 0.0], [0.6, 0.8]])    # dictionary: one direction per column
-x = np.array([6.0, 4.0])
+D = np.column_stack([
+    [1.0, 0.0],
+    [0.0, 1.0],
+    [0.6, 0.8],
+])                                # 2 x 3 overcomplete dictionary
+x = np.array([6.0, 4.0])          # 3 * d1 + 5 * d3 = [6.0, 4.0]
 
-for label, arr in [
-    ("raw dot products:       ", D.T @ x),
-    ("dictionary coefficients:", np.linalg.solve(D, x)),
-    ("reconstruction x_hat:   ", D @ np.linalg.solve(D, x)),
-]:
-    fmt = np.array2string(arr, separator=", ", formatter={"float_kind": lambda v: f"{v:.1f}"})
-    print(label, fmt)
+# 1. Raw dot products have cross-talk
+raw = D.T @ x
+
+# 2. Tiny sparse coding step (ISTA): minimise 0.5 ||D @ z - x||^2 + lam * ||z||_1
+z = np.zeros(D.shape[1])
+lr, lam = 0.05, 0.2
+for _ in range(400):
+    grad = D.T @ (D @ z - x)
+    u = z - lr * grad
+    z = np.sign(u) * np.maximum(np.abs(u) - lr * lam, 0.0)
+
+fmt = lambda a: np.array2string(
+    np.asarray(a),
+    separator=", ",
+    formatter={"float": lambda v: f"{v:.2f}"},
+)
+
+print("raw dot products: ", fmt(raw))
+print("sparse codes z:   ", fmt(z))
+print("reconstruction:   ", fmt(D @ z))
 ```
 
 ```{python}
 #| include: false
-assert np.allclose(D.T @ x, [6.0, 6.8])
-assert np.allclose(np.linalg.solve(D, x), [3.0, 5.0])
+assert np.allclose(raw, [6.0, 4.0, 6.8])
+assert z[0] > z[1] and z[2] > z[1]
+assert np.allclose(D @ z, x, atol=0.5)
 ```
 
-Raw dot products say 6.0 and 6.8, which are inflated by cross-talk. In this toy example, the dictionary directions are already known. Solving the linear system recovers the coefficients 3.0 and 5.0, which reconstruct the activation vector exactly. @fig-sae shows the rebuild.
-
-This illustrates how a known dictionary can separate overlapping directions. It is not a trained SAE. A real sparse autoencoder must *learn* its dictionary from model activations, and its feature strengths may not match the original coefficients exactly because of reconstruction error, sparsity constraints and ambiguity in the learned representation.
+Raw dot products give 6.0, 4.0, and 6.8, inflated by cross-talk across the dictionary. With a fixed dictionary, ISTA finds a sparse z that keeps d2 near zero and reconstructs x approximately. L1 penalties also introduce shrinkage bias (pulling active coefficients down slightly), which is why practitioners sometimes add a debiasing or fine-tuning step. In a real SAE, D is learned end-to-end alongside an encoder rather than solved by ISTA on a fixed matrix. @fig-sae shows the rebuild.
 
 ```{python}
 #| label: fig-sae
-#| fig-cap: "The activation [6, 4] rebuilt from two dictionary directions: 3 steps of d1, then 5 steps of d2."
-#| fig-alt: "A 2D plot with a blue arrow of length 3 along the horizontal axis, an orange arrow of length 5 continuing from its tip, and a dark arrow from the origin to the point 6, 4."
+#| fig-cap: "Target decomposition of [6, 4]: 3 steps of d1 (blue) plus 5 steps of d3 (orange), rather than the shrinkage-biased ISTA output."
+#| fig-alt: "A 2D plot with a blue arrow of length 3 along the horizontal axis, an orange arrow from (3, 0) to (6, 4) representing 5 * d3, and a dashed grey arrow from the origin to (6, 4)."
 #| fig-width: 5.6
 #| fig-height: 4.0
 fig, ax = plt.subplots(figsize=(5.6, 4.0))
@@ -551,18 +507,18 @@ ax.set_xlim(-0.5, 7.5); ax.set_ylim(-0.7, 5); ax.set_aspect("equal")
 arrow(ax, (0, 0), (3, 0), BLUE)
 arrow(ax, (3, 0), (6, 4), ORANGE)
 arrow(ax, (0, 0), (6, 4), GREY, lw=2, ls="--")
-ax.text(1.4, -0.5, "3 × d1", color=BLUE, fontsize=10, fontweight="bold")
-ax.text(5.0, 1.3, "5 × d2", color=ORANGE, fontsize=10, fontweight="bold")
+ax.text(1.4, -0.5, "3 * d1", color=BLUE, fontsize=10, fontweight="bold")
+ax.text(5.0, 1.3, "5 * d3", color=ORANGE, fontsize=10, fontweight="bold")
 ax.text(2.4, 2.3, "x = [6, 4]", color=GREY, fontsize=10, fontweight="bold", rotation=33)
 hide_frame(ax)
 plt.show()
 ```
 
-To see an SAE actually learn its dictionary, with a penalty on the number of active features pushing it toward sparse solutions, read the [sparse autoencoder post](../sparse-autoencoder/index.qmd), which trains one from scratch.
+To see an SAE actually learn its dictionary, with a penalty on the number of active features pushing it toward sparse solutions.
 
 ## Causal Tests: Patching and Ablation {#sec-causal}
 
-Finding a direction that correlates with a concept doesn't show that the model uses it. Researchers test this with interventions [@meng2022; @zhang2024]:
+Finding a direction that correlates with a concept doesn't show that the model uses it. Researchers test this with interventions:
 
 - **Activation patching:** run the model on two inputs and copy part of the activations from one run into the other. If the output changes, that part mattered.
 - **Ablation:** zero out a component or subspace and see what breaks.
@@ -610,15 +566,7 @@ A convincing label on a direction or SAE feature is a hypothesis. Verify it with
 
 Mechanistic interpretability is not just about finding patterns inside a neural network. It is about forming hypotheses about how those patterns contribute to computation, then testing them.
 
-## What's Next {#sec-next}
-
-- **Superposition in depth:** [Why Does One Neuron Respond to So Many Things?](../polysemantic-neurons-superposition/index.qmd)
-- **Training a sparse autoencoder:** [Sparse Autoencoders](../sparse-autoencoder/index.qmd).
-- **Features that aren't lines:** circles and other shapes [@engels2025].
-- **Circuits in practice:** tracing a real behaviour through attention heads and MLPs [@wang2023].
-- **Attention and the residual stream:** see the self-attention series on this blog.
-
-::: {.callout-note collapse="true" title="Glossary"}
+::: {.callout-note collapse="" title="Glossary"}
 | Term | Plain-language meaning |
 |:--|:----------------------------------------------|
 | Mechanistic interpretability | Reverse-engineering a neural network's internal computation. |
