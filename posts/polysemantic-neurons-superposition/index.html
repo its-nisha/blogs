@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Nisha Dileep">
-<meta name="dcterms.date" content="2026-12-18">
+<meta name="dcterms.date" content="2026-12-20">
 <meta name="description" content="A simple, worked-example of polysemanticity, the linear representation hypothesis and superposition: 2D feature geometry, cross-talk, sparsity and where real models get messier.">
 
 <title>Why Does One Neuron Respond to So Many Things? Polysemanticity and Superposition – Nisha’s Blog</title>
@@ -444,7 +444,7 @@ window.Quarto = {
       <div>
       <div class="quarto-title-meta-heading">Published</div>
       <div class="quarto-title-meta-contents">
-        <p class="date">18 December 2026</p>
+        <p class="date">20 December 2026</p>
       </div>
     </div>
     
@@ -459,27 +459,24 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#sec-puzzle" id="toc-sec-puzzle" class="nav-link active" data-scroll-target="#sec-puzzle"><span class="header-section-number">0.1</span> The Puzzle: More Concepts Than Room</a></li>
-  <li><a href="#sec-linear" id="toc-sec-linear" class="nav-link" data-scroll-target="#sec-linear"><span class="header-section-number">0.2</span> Concepts as Directions</a>
+  <li><a href="#sec-puzzle" id="toc-sec-puzzle" class="nav-link active" data-scroll-target="#sec-puzzle"><span class="header-section-number">1</span> The Puzzle: More Concepts Than Room</a></li>
+  <li><a href="#sec-linear" id="toc-sec-linear" class="nav-link" data-scroll-target="#sec-linear"><span class="header-section-number">2</span> Concepts as Directions</a>
   <ul class="collapse">
-  <li><a href="#directions-need-not-line-up-with-axes" id="toc-directions-need-not-line-up-with-axes" class="nav-link" data-scroll-target="#directions-need-not-line-up-with-axes"><span class="header-section-number">0.2.1</span> Directions Need Not Line Up With Axes</a></li>
+  <li><a href="#directions-need-not-line-up-with-axes" id="toc-directions-need-not-line-up-with-axes" class="nav-link" data-scroll-target="#directions-need-not-line-up-with-axes"><span class="header-section-number">2.1</span> Directions Need Not Line Up With Axes</a></li>
+  <li><a href="#sec-geometry" id="toc-sec-geometry" class="nav-link" data-scroll-target="#sec-geometry"><span class="header-section-number">2.2</span> Packing Three Features Into Two Dimensions</a></li>
+  <li><a href="#where-the-polysemantic-neuron-comes-from" id="toc-where-the-polysemantic-neuron-comes-from" class="nav-link" data-scroll-target="#where-the-polysemantic-neuron-comes-from"><span class="header-section-number">2.3</span> Where the Polysemantic Neuron Comes From</a></li>
   </ul></li>
-  <li><a href="#sec-geometry" id="toc-sec-geometry" class="nav-link" data-scroll-target="#sec-geometry"><span class="header-section-number">0.3</span> Packing Three Features Into Two Dimensions</a>
+  <li><a href="#sec-crosstalk" id="toc-sec-crosstalk" class="nav-link" data-scroll-target="#sec-crosstalk"><span class="header-section-number">3</span> Cross-Talk, Sparsity and Non-Linearity</a>
   <ul class="collapse">
-  <li><a href="#where-the-polysemantic-neuron-comes-from" id="toc-where-the-polysemantic-neuron-comes-from" class="nav-link" data-scroll-target="#where-the-polysemantic-neuron-comes-from"><span class="header-section-number">0.3.1</span> Where the Polysemantic Neuron Comes From</a></li>
+  <li><a href="#positive-cross-talk-and-the-threshold-trade-off" id="toc-positive-cross-talk-and-the-threshold-trade-off" class="nav-link" data-scroll-target="#positive-cross-talk-and-the-threshold-trade-off"><span class="header-section-number">3.1</span> Positive Cross-Talk and the Threshold Trade-Off</a></li>
+  <li><a href="#sec-learned" id="toc-sec-learned" class="nav-link" data-scroll-target="#sec-learned"><span class="header-section-number">3.2</span> How Sparsity Changes the Geometry</a></li>
   </ul></li>
-  <li><a href="#sec-crosstalk" id="toc-sec-crosstalk" class="nav-link" data-scroll-target="#sec-crosstalk"><span class="header-section-number">0.4</span> Cross-Talk, Sparsity and Non-Linearity</a>
+  <li><a href="#sec-room" id="toc-sec-room" class="nav-link" data-scroll-target="#sec-room"><span class="header-section-number">4</span> Why a Big Space Has Room for So Many Features</a>
   <ul class="collapse">
-  <li><a href="#positive-cross-talk-and-the-threshold-trade-off" id="toc-positive-cross-talk-and-the-threshold-trade-off" class="nav-link" data-scroll-target="#positive-cross-talk-and-the-threshold-trade-off"><span class="header-section-number">0.4.1</span> Positive Cross-Talk and the Threshold Trade-Off</a></li>
-  <li><a href="#sec-learned" id="toc-sec-learned" class="nav-link" data-scroll-target="#sec-learned"><span class="header-section-number">0.4.2</span> How Sparsity Changes the Geometry</a></li>
+  <li><a href="#sec-validity" id="toc-sec-validity" class="nav-link" data-scroll-target="#sec-validity"><span class="header-section-number">4.1</span> Where Real Models Get Messier</a></li>
   </ul></li>
-  <li><a href="#sec-room" id="toc-sec-room" class="nav-link" data-scroll-target="#sec-room"><span class="header-section-number">1</span> Why a Big Space Has Room for So Many Features</a>
-  <ul class="collapse">
-  <li><a href="#sec-validity" id="toc-sec-validity" class="nav-link" data-scroll-target="#sec-validity"><span class="header-section-number">1.1</span> Where Real Models Get Messier</a></li>
-  <li><a href="#sec-summary" id="toc-sec-summary" class="nav-link" data-scroll-target="#sec-summary"><span class="header-section-number">1.2</span> Key Takeaways</a></li>
-  <li><a href="#sec-next" id="toc-sec-next" class="nav-link" data-scroll-target="#sec-next"><span class="header-section-number">1.3</span> What’s Next</a></li>
+  <li><a href="#sec-summary" id="toc-sec-summary" class="nav-link" data-scroll-target="#sec-summary"><span class="header-section-number">5</span> Key Takeaways</a></li>
   <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
-  </ul></li>
   </ul>
 </nav>
 </nav>
@@ -497,11 +494,11 @@ window.Quarto = {
 
 <p>You inspect a single neuron in a neural network and see it light up on a formal letter, a line of Python and a stock ticker.</p>
 <p>You ask: <span class="ex">“What is this neuron <em>for</em>?”</span></p>
-<p>At first glance, this looks like a bug or a coincidence. In practice, neurons that respond to unrelated things are common <span class="citation" data-cites="olah2020">(<a href="#ref-olah2020" role="doc-biblioref">Olah et al. 2020</a>)</span>. Three connected ideas help explain why:</p>
+<p>At first glance, this looks like a bug or a coincidence. In practice, neurons that respond to unrelated things are common. Three connected ideas help explain why:</p>
 <ul>
 <li><strong>Polysemanticity</strong> is what we <em>observe</em>: one neuron responds to multiple, seemingly unrelated concepts.</li>
-<li><strong>The linear representation hypothesis</strong> is about <em>geometry</em>: networks often encode concepts as directions (vectors) in activation space, and combine active concepts by adding their scaled vectors <span class="citation" data-cites="park2024">(<a href="#ref-park2024" role="doc-biblioref">Park et al. 2024</a>)</span>.</li>
-<li><strong>Superposition</strong> is a hypothesised <em>packing mechanism</em>: a network represents more feature directions than it has dimensions by letting them overlap, relying on sparsity and non-linearity to keep the interference manageable <span class="citation" data-cites="elhage2022">(<a href="#ref-elhage2022" role="doc-biblioref">Elhage et al. 2022</a>)</span>.</li>
+<li><strong>The linear representation hypothesis</strong> is about <em>geometry</em>: networks often encode concepts as directions (vectors) in activation space, and combine active concepts by adding their scaled vectors.</li>
+<li><strong>Superposition</strong> is a hypothesised <em>packing mechanism</em>: a network represents more feature directions than it has dimensions by letting them overlap, relying on sparsity and non-linearity to keep the interference manageable.</li>
 </ul>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
@@ -513,19 +510,19 @@ Note
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>This is an introduction. It uses a deliberately tiny setting: three features, two dimensions, unit-length directions. Most are chosen by hand; only <a href="#sec-learned" class="quarto-xref">Section&nbsp;0.4.2</a> trains a small model. Real models have thousands of dimensions and features nobody has labelled for us.</p>
+<p>This is an introduction. It uses a deliberately tiny setting: three features, two dimensions, unit-length directions. Most are chosen by hand; only <a href="#sec-learned" class="quarto-xref">Section&nbsp;3.2</a> trains a small model. Real models have thousands of dimensions and features nobody has labelled for us.</p>
 </div>
 </div>
-<p>New to this area? <a href="../../posts/mech-interp-map/index.html">Mechanistic Interpretability from Scratch</a> gives the wider map first.</p>
+<p>New to this area? <a href="../../posts/mech-interp-map/index.html">An Intro to Mechanistic Interpretability</a> gives the wider map first.</p>
 <ul>
-<li><strong><a href="#sec-linear" class="quarto-xref">Section&nbsp;0.2</a></strong> shows how concepts can be stored as directions.</li>
-<li><strong><a href="#sec-geometry" class="quarto-xref">Section&nbsp;0.3</a></strong> packs three features into two dimensions and produces a polysemantic neuron.</li>
-<li><strong><a href="#sec-crosstalk" class="quarto-xref">Section&nbsp;0.4</a></strong> is about the price: cross-talk, and why sparsity matters, and how sparsity changes what a model learns.</li>
-<li><strong><a href="#sec-validity" class="quarto-xref">Section&nbsp;1.1</a></strong> covers what holds up in real models.</li>
-<li><strong><a href="#sec-room" class="quarto-xref">Section&nbsp;1</a></strong> explains why high-dimensional spaces have so much room.</li>
+<li><strong><a href="#sec-linear" class="quarto-xref">Section&nbsp;2</a></strong> shows how concepts can be stored as directions.</li>
+<li><strong><a href="#sec-geometry" class="quarto-xref">Section&nbsp;2.2</a></strong> packs three features into two dimensions and produces a polysemantic neuron.</li>
+<li><strong><a href="#sec-crosstalk" class="quarto-xref">Section&nbsp;3</a></strong> is about the price: cross-talk, and why sparsity matters, and how sparsity changes what a model learns.</li>
+<li><strong><a href="#sec-validity" class="quarto-xref">Section&nbsp;4.1</a></strong> covers what holds up in real models.</li>
+<li><strong><a href="#sec-room" class="quarto-xref">Section&nbsp;4</a></strong> explains why high-dimensional spaces have so much room.</li>
 </ul>
-<section id="sec-puzzle" class="level2" data-number="0.1">
-<h2 data-number="0.1" class="anchored" data-anchor-id="sec-puzzle"><span class="header-section-number">0.1</span> The Puzzle: More Concepts Than Room</h2>
+<section id="sec-puzzle" class="level1" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> The Puzzle: More Concepts Than Room</h1>
 <p>Suppose a layer has two dimensions available to represent three features: <span class="math inline">f_1</span> (“formal tone”), <span class="math inline">f_2</span> (“code snippet”) and <span class="math inline">f_3</span> (“financial metric”).</p>
 <p>With two perpendicular axes, <code>[1, 0]</code> and <code>[0, 1]</code>, you can assign one clean feature to each coordinate. In this toy example, each coordinate then behaves like a <strong>monosemantic</strong> neuron. With three features and only two dimensions, however, you can’t give every feature its own perpendicular direction. Something has to share.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
@@ -543,8 +540,8 @@ Note
 </div>
 </div>
 </section>
-<section id="sec-linear" class="level2" data-number="0.2">
-<h2 data-number="0.2" class="anchored" data-anchor-id="sec-linear"><span class="header-section-number">0.2</span> Concepts as Directions</h2>
+<section id="sec-linear" class="level1" data-number="2">
+<h1 data-number="2"><span class="header-section-number">2</span> Concepts as Directions</h1>
 <p>Under the <strong>linear representation hypothesis</strong>, each concept <span class="math inline">k</span> has a fixed direction <span class="math inline">d_k</span>, and the strength <span class="math inline">c_k</span> of that concept scales it. The hidden vector is the sum:</p>
 <p><span id="eq-linear"><span class="math display">
 h = c_1 d_1 + c_2 d_2 + \dots + c_m d_m
@@ -552,14 +549,13 @@ h = c_1 d_1 + c_2 d_2 + \dots + c_m d_m
 <p>Start with two perpendicular directions, <code>d_formal = [1, 0]</code> and <code>d_code = [0, 1]</code>. If an input has formal tone at strength 2.0 and code at strength 1.5, then:</p>
 <p><code>h = 2.0 * [1, 0] + 1.5 * [0, 1] = [2.0, 1.5]</code></p>
 <p>To read back how much formal tone is present, take a dot product: <code>h @ d_formal = 2.0</code>.</p>
-<section id="directions-need-not-line-up-with-axes" class="level3" data-number="0.2.1">
-<h3 data-number="0.2.1" class="anchored" data-anchor-id="directions-need-not-line-up-with-axes"><span class="header-section-number">0.2.1</span> Directions Need Not Line Up With Axes</h3>
-<p>Nothing forces concept directions to line up with the coordinate axes. In a network whose operations permit a compatible change of basis, the representation can be rotated and the corresponding weights adjusted without changing the computation <span class="citation" data-cites="elhage2021">(<a href="#ref-elhage2021" role="doc-biblioref">Elhage et al. 2021</a>)</span>. This shows why individual coordinates are not always the most meaningful units of analysis. In real transformers, however, operations such as LayerNorm can constrain which transformations preserve the model’s behaviour.</p>
+<section id="directions-need-not-line-up-with-axes" class="level2" data-number="2.1">
+<h2 data-number="2.1" class="anchored" data-anchor-id="directions-need-not-line-up-with-axes"><span class="header-section-number">2.1</span> Directions Need Not Line Up With Axes</h2>
+<p>Nothing forces concept directions to line up with the coordinate axes. In a network whose operations permit a compatible change of basis, the representation can be rotated and the corresponding weights adjusted without changing the computation. This shows why individual coordinates are not always the most meaningful units of analysis. In real transformers, however, operations such as LayerNorm can constrain which transformations preserve the model’s behaviour.</p>
 <p>MLP neurons are different. The activation function acts on each neuron separately, which gives those axes special status. They can still be polysemantic, and superposition is one explanation for why.</p>
 </section>
-</section>
-<section id="sec-geometry" class="level2" data-number="0.3">
-<h2 data-number="0.3" class="anchored" data-anchor-id="sec-geometry"><span class="header-section-number">0.3</span> Packing Three Features Into Two Dimensions</h2>
+<section id="sec-geometry" class="level2" data-number="2.2">
+<h2 data-number="2.2" class="anchored" data-anchor-id="sec-geometry"><span class="header-section-number">2.2</span> Packing Three Features Into Two Dimensions</h2>
 <p>Superposition keeps the additive formula in <a href="#eq-linear" class="quarto-xref">Equation&nbsp;1</a> but uses more directions than dimensions. Here <span class="math inline">f_1</span>, <span class="math inline">f_2</span> and <span class="math inline">f_3</span> play the role of the directions <span class="math inline">d_k</span>. Place three unit-length directions 120 degrees apart:</p>
 <div id="toy-geometry" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> unit(degrees):</span>
@@ -579,8 +575,9 @@ h = c_1 d_1 + c_2 d_2 + \dots + c_m d_m
 </div>
 </div>
 <p>For unit vectors, the dot product is the cosine of the angle between them. Every off-diagonal entry is -0.5: the directions are not independent, so a signal along one shows up when you read another.</p>
-<section id="where-the-polysemantic-neuron-comes-from" class="level3" data-number="0.3.1">
-<h3 data-number="0.3.1" class="anchored" data-anchor-id="where-the-polysemantic-neuron-comes-from"><span class="header-section-number">0.3.1</span> Where the Polysemantic Neuron Comes From</h3>
+</section>
+<section id="where-the-polysemantic-neuron-comes-from" class="level2" data-number="2.3">
+<h2 data-number="2.3" class="anchored" data-anchor-id="where-the-polysemantic-neuron-comes-from"><span class="header-section-number">2.3</span> Where the Polysemantic Neuron Comes From</h2>
 <p>Treat each of the two coordinates as a neuron followed by a ReLU, which sets negative values to zero. With <span class="math inline">f_1</span> lying along the first axis, that neuron responds positively only to <span class="math inline">f_1</span>. Now rotate all three directions by 45 degrees. The angles <em>between</em> features stay the same, but the coordinates become those in <a href="#tbl-neurons" class="quarto-xref">Table&nbsp;1</a>.</p>
 <div id="tbl-neurons" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
@@ -654,8 +651,8 @@ Figure&nbsp;1: The same three features before and after a 45-degree rotation. Th
 </div>
 </section>
 </section>
-<section id="sec-crosstalk" class="level2" data-number="0.4">
-<h2 data-number="0.4" class="anchored" data-anchor-id="sec-crosstalk"><span class="header-section-number">0.4</span> Cross-Talk, Sparsity and Non-Linearity</h2>
+<section id="sec-crosstalk" class="level1" data-number="3">
+<h1 data-number="3"><span class="header-section-number">3</span> Cross-Talk, Sparsity and Non-Linearity</h1>
 <p>Now return to the unrotated directions and read <span class="math inline">f_1</span> from <code>h = c1*f1 + c2*f2 + c3*f3</code>:</p>
 <p><span id="eq-readout"><span class="math display">
 h \cdot f_1 = c_1 - 0.5\,c_2 - 0.5\,c_3
@@ -725,11 +722,11 @@ Table&nbsp;2: Raw readouts, before any non-linearity.
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Superposition is a bet on <strong>sparsity</strong>. If only a small fraction of features are active at a time, simultaneous interference can be reduced <span class="citation" data-cites="elhage2022">(<a href="#ref-elhage2022" role="doc-biblioref">Elhage et al. 2022</a>)</span>. Whether the extra capacity is worthwhile also depends on feature geometry, activation strengths, correlations and the network’s ability to decode the overlapping signals.</p>
+<p>Superposition is a bet on <strong>sparsity</strong>. If only a small fraction of features are active at a time, simultaneous interference can be reduced. Whether the extra capacity is worthwhile also depends on feature geometry, activation strengths, correlations and the network’s ability to decode the overlapping signals.</p>
 </div>
 </div>
-<section id="positive-cross-talk-and-the-threshold-trade-off" class="level3" data-number="0.4.1">
-<h3 data-number="0.4.1" class="anchored" data-anchor-id="positive-cross-talk-and-the-threshold-trade-off"><span class="header-section-number">0.4.1</span> Positive Cross-Talk and the Threshold Trade-Off</h3>
+<section id="positive-cross-talk-and-the-threshold-trade-off" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="positive-cross-talk-and-the-threshold-trade-off"><span class="header-section-number">3.1</span> Positive Cross-Talk and the Threshold Trade-Off</h2>
 <p>When two directions are less than 90 degrees apart, their dot product is <strong>positive</strong>, so an active feature leaks positive noise into an inactive one.</p>
 <p>Take <code>d_a = [1, 0]</code> and <code>d_b = [0.6, 0.8]</code>, with <code>d_a @ d_b = 0.6</code>. If feature a is off and b fires at 0.5, reading along <code>d_a</code> gives a false signal of 0.3. Subtracting a threshold of 0.5 before the ReLU removes it.</p>
 <p>The cost appears when a really is on. With <code>c_a = 1.0</code> and <code>c_b = 0.5</code>, the raw readout is 1.3 (1.0 of signal plus 0.3 of leak). The threshold turns this into 0.8, which now <em>undershoots</em> the true value of 1.0. It also erases genuine signals weaker than 0.5.</p>
@@ -747,8 +744,8 @@ c_a=1.0, c_b=0.5 -&gt; raw=1.3, after threshold=0.8</code></pre>
 </div>
 </div>
 </section>
-<section id="sec-learned" class="level3" data-number="0.4.2">
-<h3 data-number="0.4.2" class="anchored" data-anchor-id="sec-learned"><span class="header-section-number">0.4.2</span> How Sparsity Changes the Geometry</h3>
+<section id="sec-learned" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="sec-learned"><span class="header-section-number">3.2</span> How Sparsity Changes the Geometry</h2>
 <p>So far we chose the directions by hand. Can a network find such arrangements itself? Following <span class="citation" data-cites="elhage2022">Elhage et al. (<a href="#ref-elhage2022" role="doc-biblioref">2022</a>)</span>, we train a tiny model to squeeze five features of unequal importance into two dimensions and then reconstruct them as <code>ReLU(W.T @ W @ x + b)</code>. Errors on important features cost more. With no sparsity, the model keeps only the two most important features, on perpendicular directions. At 80% sparsity (each feature is zero 80% of the time), it packs four into two opposing pairs. At 95%, it fits all five as a pentagon, where neighbouring directions have positive cross-talk. Sparser features collide less often, so representing more of them becomes worthwhile. <a href="#fig-sparsity" class="quarto-xref">Figure&nbsp;2</a> shows the three solutions.</p>
 <div id="train-toy-model" class="cell" data-execution_count="9">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>importance <span class="op">=</span> <span class="fl">0.7</span> <span class="op">**</span> np.arange(<span class="dv">5</span>)          <span class="co"># f1 matters most, f5 least</span></span>
@@ -819,10 +816,10 @@ Figure&nbsp;2: Learned directions for five features in two dimensions. As sparsi
 </div>
 </section>
 </section>
-<section id="sec-room" class="level1" data-number="1">
-<h1 data-number="1"><span class="header-section-number">1</span> Why a Big Space Has Room for So Many Features</h1>
+<section id="sec-room" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> Why a Big Space Has Room for So Many Features</h1>
 <p>In two dimensions we could fit three features by tilting them 120 degrees apart. Real models have far more dimensions, and that changes what is possible.</p>
-<p>A set of <strong>exactly perpendicular</strong> directions in <span class="math inline">N</span> dimensions can hold at most <span class="math inline">N</span> vectors. If you allow directions that are only <em>nearly</em> perpendicular, say between 89 and 91 degrees apart, the number that fit can grow exponentially with <span class="math inline">N</span>. This follows from the same geometry behind the Johnson–Lindenstrauss lemma <span class="citation" data-cites="johnson1984">(<a href="#ref-johnson1984" role="doc-biblioref">Johnson and Lindenstrauss 1984</a>)</span>, and it is one reason superposition looks so attractive in high dimensions <span class="citation" data-cites="elhage2022">(<a href="#ref-elhage2022" role="doc-biblioref">Elhage et al. 2022</a>)</span>. The catch is that the exponent depends on how strict “nearly” is: the tighter the tolerance, the more dimensions you need before it pays off.</p>
+<p>A set of <strong>exactly perpendicular</strong> directions in <span class="math inline">N</span> dimensions can hold at most <span class="math inline">N</span> vectors. If you allow directions that are only <em>nearly</em> perpendicular, say between 89 and 91 degrees apart, the number that fit can grow exponentially with <span class="math inline">N</span>. This follows from the same geometry behind the Johnson–Lindenstrauss lemma, and it is one reason superposition looks so attractive in high dimensions. The catch is that the exponent depends on how strict “nearly” is: the tighter the tolerance, the more dimensions you need before it pays off.</p>
 <p>We can see the effect directly. Pick random directions in <span class="math inline">N</span> dimensions and measure how close to perpendicular typical pairs are.</p>
 <div id="near-orthogonal" class="cell" data-execution_count="12">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
@@ -861,13 +858,13 @@ Figure&nbsp;2: Learned directions for five features in two dimensions. As sparsi
 </div>
 </div>
 <p>Interference does not disappear. It stays small only while few features are active at once, which is why sparsity matters so much.</p>
-<section id="sec-validity" class="level2" data-number="1.1">
-<h2 data-number="1.1" class="anchored" data-anchor-id="sec-validity"><span class="header-section-number">1.1</span> Where Real Models Get Messier</h2>
+<section id="sec-validity" class="level2" data-number="4.1">
+<h2 data-number="4.1" class="anchored" data-anchor-id="sec-validity"><span class="header-section-number">4.1</span> Where Real Models Get Messier</h2>
 <p>The core idea remains active and useful in mechanistic interpretability, but treat the 2D picture as a starting intuition.</p>
 <ul>
-<li><strong>Why it holds up:</strong> toy models with more sparse features than dimensions learn to use superposition <span class="citation" data-cites="elhage2022">(<a href="#ref-elhage2022" role="doc-biblioref">Elhage et al. 2022</a>)</span>, and dictionary-learning methods can recover features that are more interpretable than individual neurons <span class="citation" data-cites="bricken2023 cunningham2024">(<a href="#ref-bricken2023" role="doc-biblioref">Bricken et al. 2023</a>; <a href="#ref-cunningham2024" role="doc-biblioref">Cunningham et al. 2024</a>)</span>.</li>
-<li><strong>Not every feature is a single direction:</strong> language models can represent days of the week and months of the year as circles <span class="citation" data-cites="engels2025">(<a href="#ref-engels2025" role="doc-biblioref">Engels et al. 2025</a>)</span>, and a small network trained on modular addition uses circular structure too <span class="citation" data-cites="nanda2023">(<a href="#ref-nanda2023" role="doc-biblioref">Nanda et al. 2023</a>)</span>. A circle still lies within a linear 2D subspace. These examples challenge the simplest version of the linear representation hypothesis, where each concept has one fixed direction, rather than the idea that representations can have linear structure.</li>
-<li><strong>Other sources of tangle:</strong> weak activations spread across many units, later non-linear layers and attention mixing can all make a single unit’s behaviour hard to read. Correlations between features also shape <em>how</em> they are packed <span class="citation" data-cites="elhage2022">(<a href="#ref-elhage2022" role="doc-biblioref">Elhage et al. 2022</a>)</span>.</li>
+<li><strong>Why it holds up:</strong> toy models with more sparse features than dimensions learn to use superposition, and dictionary-learning methods can recover features that are more interpretable than individual neurons.</li>
+<li><strong>Not every feature is a single direction:</strong> language models can represent days of the week and months of the year as circles, and a small network trained on modular addition uses circular structure too. A circle still lies within a linear 2D subspace. These examples challenge the simplest version of the linear representation hypothesis, where each concept has one fixed direction, rather than the idea that representations can have linear structure.</li>
+<li><strong>Other sources of tangle:</strong> weak activations spread across many units, later non-linear layers and attention mixing can all make a single unit’s behaviour hard to read. Correlations between features also shape <em>how</em> they are packed.</li>
 <li><strong>Tooling caveats:</strong> <strong>sparse autoencoders (SAEs)</strong> try to pull superposed directions apart into a larger, sparse dictionary. They also bring reconstruction error, dead or split features and sensitivity to hyperparameters. Treat extracted features as hypotheses to test.</li>
 </ul>
 <div class="callout callout-style-default callout-warning callout-titled">
@@ -884,8 +881,9 @@ Figure&nbsp;2: Learned directions for five features in two dimensions. As sparsi
 </div>
 </div>
 </section>
-<section id="sec-summary" class="level2" data-number="1.2">
-<h2 data-number="1.2" class="anchored" data-anchor-id="sec-summary"><span class="header-section-number">1.2</span> Key Takeaways</h2>
+</section>
+<section id="sec-summary" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> Key Takeaways</h1>
 <ol type="1">
 <li><strong>Polysemanticity</strong> is something you observe: one neuron responds to unrelated inputs.</li>
 <li>Under the <strong>linear representation hypothesis</strong>, concepts are directions that add together.</li>
@@ -895,18 +893,8 @@ Figure&nbsp;2: Learned directions for five features in two dimensions. As sparsi
 <li>Keep the 2D model as a mental scaffold, and test claims about real models.</li>
 <li>In high dimensions, many directions are nearly perpendicular, which is what makes superposition possible</li>
 </ol>
-</section>
-<section id="sec-next" class="level2" data-number="1.3">
-<h2 data-number="1.3" class="anchored" data-anchor-id="sec-next"><span class="header-section-number">1.3</span> What’s Next</h2>
-<p>Topics for follow-ups include:</p>
-<ul>
-<li><strong>Sparse autoencoders:</strong> how they work and how to judge the features they find.</li>
-<li><strong>Multi-dimensional features:</strong> circles and other shapes.</li>
-<li><strong>Causal checks:</strong> ablations and interventions in practice.</li>
-</ul>
-<p>Until then, next time someone tells you what a neuron is “for”, ask what else makes it fire.</p>
 <div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="true" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -915,7 +903,7 @@ Figure&nbsp;2: Learned directions for five features in two dimensions. As sparsi
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div id="callout-6" class="callout-6-contents callout-collapse collapse show">
 <div class="callout-body-container callout-body">
 <table class="caption-top table">
 <colgroup>
@@ -975,14 +963,11 @@ Figure&nbsp;2: Learned directions for five features in two dimensions. As sparsi
 </div>
 </div>
 </section>
-<section id="references" class="level2 unnumbered">
-<h2 class="unnumbered anchored" data-anchor-id="references">References</h2>
+<section id="references" class="level1 unnumbered">
+<h1 class="unnumbered">References</h1>
 <div id="refs" class="references csl-bib-body hanging-indent" role="list">
 <div id="ref-bricken2023" class="csl-entry" role="listitem">
 Bricken, Trenton, Adly Templeton, Joshua Batson, et al. 2023. <span>‘Towards Monosemanticity: Decomposing Language Models with Dictionary Learning’</span>. <em>Transformer Circuits Thread</em>. <a href="https://transformer-circuits.pub/2023/monosemantic-features/index.html">https://transformer-circuits.pub/2023/monosemantic-features/index.html</a>.
-</div>
-<div id="ref-cunningham2024" class="csl-entry" role="listitem">
-Cunningham, Hoagy, Aidan Ewart, Logan Riggs, Robert Huben, and Lee Sharkey. 2024. <span>‘Sparse Autoencoders Find Highly Interpretable Features in Language Models’</span>. <em>International Conference on Learning Representations</em>. <a href="https://openreview.net/forum?id=F76bwRSLeK">https://openreview.net/forum?id=F76bwRSLeK</a>.
 </div>
 <div id="ref-elhage2022" class="csl-entry" role="listitem">
 Elhage, Nelson, Tristan Hume, Catherine Olsson, et al. 2022. <span>‘Toy Models of Superposition’</span>. <em>Transformer Circuits Thread</em>. <a href="https://transformer-circuits.pub/2022/toy_model/index.html">https://transformer-circuits.pub/2022/toy_model/index.html</a>.
@@ -990,25 +975,12 @@ Elhage, Nelson, Tristan Hume, Catherine Olsson, et al. 2022. <span>‘Toy Models
 <div id="ref-elhage2021" class="csl-entry" role="listitem">
 Elhage, Nelson, Neel Nanda, Catherine Olsson, et al. 2021. <span>‘A Mathematical Framework for Transformer Circuits’</span>. <em>Transformer Circuits Thread</em>. <a href="https://transformer-circuits.pub/2021/framework/index.html">https://transformer-circuits.pub/2021/framework/index.html</a>.
 </div>
-<div id="ref-engels2025" class="csl-entry" role="listitem">
-Engels, Joshua, Eric J. Michaud, Isaac Liao, Wes Gurnee, and Max Tegmark. 2025. <span>‘Not All Language Model Features Are One-Dimensionally Linear’</span>. <em>International Conference on Learning Representations</em>. <a href="https://openreview.net/forum?id=d63a4AM4hb">https://openreview.net/forum?id=d63a4AM4hb</a>.
-</div>
-<div id="ref-johnson1984" class="csl-entry" role="listitem">
-Johnson, William B., and Joram Lindenstrauss. 1984. <span>‘Extensions of <span>Lipschitz</span> Mappings into a <span>Hilbert</span> Space’</span>. In <em>Conference in Modern Analysis and Probability</em>, vol. 26. Contemporary Mathematics. American Mathematical Society.
-</div>
-<div id="ref-nanda2023" class="csl-entry" role="listitem">
-Nanda, Neel, Lawrence Chan, Tom Lieberum, Jess Smith, and Jacob Steinhardt. 2023. <span>‘Progress Measures for Grokking via Mechanistic Interpretability’</span>. <em>International Conference on Learning Representations</em>. <a href="https://openreview.net/forum?id=9XFSbDPmdW">https://openreview.net/forum?id=9XFSbDPmdW</a>.
-</div>
 <div id="ref-olah2020" class="csl-entry" role="listitem">
 Olah, Chris, Nick Cammarata, Ludwig Schubert, Gabriel Goh, Michael Petrov, and Shan Carter. 2020. <span>‘Zoom in: An Introduction to Circuits’</span>. <em>Distill</em> 5 (3). <a href="https://doi.org/10.23915/distill.00024.001">https://doi.org/10.23915/distill.00024.001</a>.
 </div>
-<div id="ref-park2024" class="csl-entry" role="listitem">
-Park, Kiho, Yo Joong Choe, and Victor Veitch. 2024. <span>‘The Linear Representation Hypothesis and the Geometry of Large Language Models’</span>. <em>Proceedings of the 41st International Conference on Machine Learning</em>. <a href="https://dl.acm.org/doi/10.5555/3692070.3693675">https://dl.acm.org/doi/10.5555/3692070.3693675</a>.
-</div>
 </div>
 
 
-</section>
 </section>
 
 <a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->

@@ -462,7 +462,6 @@ window.Quarto = {
   <li><a href="#sec-what" id="toc-sec-what" class="nav-link active" data-scroll-target="#sec-what"><span class="header-section-number">1</span> What Mechanistic Interpretability Actually Does</a>
   <ul class="collapse">
   <li><a href="#why-we-need-it" id="toc-why-we-need-it" class="nav-link" data-scroll-target="#why-we-need-it"><span class="header-section-number">1.1</span> Why we need it</a></li>
-  <li><a href="#a-spectrum-of-approaches" id="toc-a-spectrum-of-approaches" class="nav-link" data-scroll-target="#a-spectrum-of-approaches"><span class="header-section-number">1.2</span> A spectrum of approaches</a></li>
   </ul></li>
   <li><a href="#sec-space" id="toc-sec-space" class="nav-link" data-scroll-target="#sec-space"><span class="header-section-number">2</span> Activation Space</a></li>
   <li><a href="#sec-linear" id="toc-sec-linear" class="nav-link" data-scroll-target="#sec-linear"><span class="header-section-number">3</span> Features as Directions</a></li>
@@ -480,7 +479,6 @@ window.Quarto = {
   <li><a href="#sec-sae" id="toc-sec-sae" class="nav-link" data-scroll-target="#sec-sae"><span class="header-section-number">8</span> Sparse Autoencoders: Untangling Overlapping Directions</a></li>
   <li><a href="#sec-causal" id="toc-sec-causal" class="nav-link" data-scroll-target="#sec-causal"><span class="header-section-number">9</span> Causal Tests: Patching and Ablation</a></li>
   <li><a href="#sec-summary" id="toc-sec-summary" class="nav-link" data-scroll-target="#sec-summary"><span class="header-section-number">10</span> Key Takeaways</a></li>
-  <li><a href="#sec-next" id="toc-sec-next" class="nav-link" data-scroll-target="#sec-next"><span class="header-section-number">11</span> What’s Next</a></li>
   <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
   </ul>
 </nav>
@@ -497,8 +495,8 @@ window.Quarto = {
 
 
 
-<p>A finished program is hard to read. Imagine being handed one and asked what it does. You could run it on lots of inputs and watch the outputs, or you could <strong>decompile</strong> it and read the logic inside.</p>
-<p><strong>Mechanistic interpretability</strong> (mech interp, or MI) takes the second route for neural networks. Researchers look at the weights, activations and circuits to work out what algorithm a model is actually running <span class="citation" data-cites="olah2020">(<a href="#ref-olah2020" role="doc-biblioref">Olah et al. 2020</a>)</span>.</p>
+<p>Imagine being handed a software program and asked what it does. You could run it on lots of inputs and watch the outputs, or you could <strong>decompile</strong> it and read the logic inside.</p>
+<p><strong>Mechanistic interpretability</strong> (mech interp, or MI) takes the second route for neural networks. Researchers look at the weights, activations and circuits to work out what algorithm (step-by-step computational rules) a model is actually running.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -509,7 +507,7 @@ Note
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>This is an introduction. It uses tiny examples with two or three dimensions and hand-picked numbers, so you can check every step. Real models have thousands of dimensions and features nobody has labelled for us.</p>
+<p>This is an introduction article. It uses tiny examples with two or three dimensions and hand-picked numbers. Real models have thousands of dimensions and features nobody has labelled for us.</p>
 </div>
 </div>
 <div class="callout callout-style-default callout-tip callout-titled">
@@ -536,78 +534,26 @@ Note
 <h2 data-number="1" class="anchored" data-anchor-id="sec-what"><span class="header-section-number">1</span> What Mechanistic Interpretability Actually Does</h2>
 <section id="why-we-need-it" class="level3" data-number="1.1">
 <h3 data-number="1.1" class="anchored" data-anchor-id="why-we-need-it"><span class="header-section-number">1.1</span> Why we need it</h3>
-<p>Neural networks are grown more than designed. Nobody writes a blueprint. We combine data, computing power and a learning algorithm, then nudge the model to do better, over and over. We know exactly which arithmetic operations run inside, but not why they work or what they mean <span class="citation" data-cites="nanda2025talk">(<a href="#ref-nanda2025talk" role="doc-biblioref">Nanda 2025</a>)</span>.</p>
-<p>Mechanistic interpretability starts from a hypothesis: those operations do correspond to something we can understand. Some describe it as doing neuroscience on artificial networks, with the advantage that we can see every number.</p>
-</section>
-<section id="a-spectrum-of-approaches" class="level3" data-number="1.2">
-<h3 data-number="1.2" class="anchored" data-anchor-id="a-spectrum-of-approaches"><span class="header-section-number">1.2</span> A spectrum of approaches</h3>
-<p>Interpretability is broader than looking inside. Roughly from the outside in:</p>
-<ul>
-<li><strong>Reading the model’s stated reasoning.</strong> Useful, but a written explanation need not match what the model actually computed <span class="citation" data-cites="turpin2023">(<a href="#ref-turpin2023" role="doc-biblioref">Turpin et al. 2023</a>)</span>.</li>
-<li><strong>Tracing which inputs affect which outputs,</strong> for example which parts of the training data or prompt mattered.</li>
-<li><strong>Finding concepts inside the model.</strong> Researchers can detect them and sometimes steer them.</li>
-<li><strong>Mapping circuits.</strong> This asks not only what the model represents but how it computes.</li>
-</ul>
-<p>Mechanistic interpretability works at the inside end of this list. The outer approaches remain valuable, and the inner ones are what the rest of this post is about.</p>
-<p>Within that last group, mechanistic interpretability has three main activities:</p>
+<p>Neural networks are grown more than designed. Nobody writes a blueprint for them: we combine data, compute and a learning rule, then nudge the model toward better predictions over and over. We can inspect every arithmetic operation inside the network, yet we still lack a clear account of why those operations work or what they represent.</p>
+<p>That gap comes from a split between two levels of computation:</p>
+<ol type="1">
+<li><p><strong>The Outer Algorithm (Written by Humans):</strong> This is <strong>gradient descent</strong> alongside the loss function and backpropagation. Humans write the code for this learning rule. Its job is to measure how wrong the model’s guess is, calculate which direction to nudge the numbers (weights) to reduce that error, and repeat that process billions of times.</p></li>
+<li><p><strong>The Inner Algorithms (Grown by the Network):</strong> Because gradient descent simply rewards getting the right answer, the network naturally “grows” its own internal shortcuts, circuits, and rules inside its weights. These are the <strong>learned algorithms</strong> that mechanistic interpretability tries to reverse-engineer.</p></li>
+</ol>
+<p>Mechanistic interpretability begins from a working hypothesis: at least some of those inner computations map onto structures we can reverse-engineer. In practice, it works like neuroscience on artificial systems, with one major advantage: every activation and weight is directly observable.</p>
+<p>Mechanistic interpretability has three main activities:</p>
 <ul>
 <li><strong>Finding features.</strong> Concepts (a topic, a rule, an entity) often show up as <em>directions</em> in the model’s internal numbers.</li>
 <li><strong>Mapping circuits.</strong> A circuit is a connected subgraph of model components (such as attention heads, MLP layers, and residual-stream pathways) that carries out one sub-task.</li>
 <li><strong>Testing causes.</strong> Seeing that something correlates with a concept isn’t enough. Researchers intervene, for example by swapping activations between two runs (<strong>activation patching</strong>) or by switching a component off (<strong>ablation</strong>).</li>
 </ul>
-<p><a href="#fig-map" class="quarto-xref">Figure&nbsp;1</a> shows how the ideas in this article connect. Each box is a section.</p>
-<div id="cell-fig-map" class="cell" data-fig-height="5" data-fig-width="9" data-execution_count="2">
-<details class="code-fold">
-<summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">9.0</span>, <span class="fl">5.0</span>))</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="dv">0</span>, <span class="dv">10</span>)<span class="op">;</span> ax.set_ylim(<span class="dv">0</span>, <span class="dv">6</span>)<span class="op">;</span> ax.axis(<span class="st">"off"</span>)</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> box(x, y, w, text, color):</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    ax.add_patch(FancyBboxPatch((x <span class="op">-</span> w <span class="op">/</span> <span class="dv">2</span>, y <span class="op">-</span> <span class="fl">0.38</span>), w, <span class="fl">0.76</span>, boxstyle<span class="op">=</span><span class="st">"round,pad=0.02,rounding_size=0.15"</span>,</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>                                fc<span class="op">=</span><span class="st">"none"</span>, ec<span class="op">=</span>color, lw<span class="op">=</span><span class="fl">2.2</span>))</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    ax.text(x, y, text, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="fl">10.5</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>, color<span class="op">=</span>color)</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> link(a, b):</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    arrow(ax, a, b, GREY, lw<span class="op">=</span><span class="fl">1.6</span>)</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>box(<span class="fl">5.0</span>, <span class="fl">5.3</span>, <span class="fl">3.4</span>, <span class="st">"Activation space"</span>, BLUE)</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>box(<span class="fl">2.6</span>, <span class="fl">3.9</span>, <span class="fl">3.4</span>, <span class="st">"Features = directions"</span>, BLUE)</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>box(<span class="fl">7.4</span>, <span class="fl">3.9</span>, <span class="fl">3.4</span>, <span class="st">"Subspaces"</span>, BLUE)</span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>box(<span class="fl">2.6</span>, <span class="fl">2.5</span>, <span class="fl">3.8</span>, <span class="st">"Superposition"</span>, ORANGE)</span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>box(<span class="fl">1.5</span>, <span class="fl">1.1</span>, <span class="fl">2.6</span>, <span class="st">"Polysemantic neurons"</span>, ORANGE)</span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>box(<span class="fl">4.2</span>, <span class="fl">1.1</span>, <span class="fl">2.2</span>, <span class="st">"Cross-talk"</span>, ORANGE)</span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>box(<span class="fl">7.6</span>, <span class="fl">2.5</span>, <span class="fl">3.6</span>, <span class="st">"Sparse autoencoders"</span>, GREEN)</span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>box(<span class="fl">7.6</span>, <span class="fl">1.1</span>, <span class="fl">3.6</span>, <span class="st">"Causal tests (patching)"</span>, GREEN)</span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>link((<span class="fl">4.2</span>, <span class="fl">4.92</span>), (<span class="fl">3.2</span>, <span class="fl">4.3</span>))<span class="op">;</span> link((<span class="fl">5.8</span>, <span class="fl">4.92</span>), (<span class="fl">6.8</span>, <span class="fl">4.3</span>))</span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>link((<span class="fl">2.6</span>, <span class="fl">3.52</span>), (<span class="fl">2.6</span>, <span class="fl">2.88</span>))</span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>link((<span class="fl">2.2</span>, <span class="fl">2.12</span>), (<span class="fl">1.7</span>, <span class="fl">1.48</span>))<span class="op">;</span> link((<span class="fl">3.2</span>, <span class="fl">2.12</span>), (<span class="fl">3.9</span>, <span class="fl">1.48</span>))</span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>link((<span class="fl">4.5</span>, <span class="fl">2.5</span>), (<span class="fl">5.8</span>, <span class="fl">2.5</span>))</span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>link((<span class="fl">7.6</span>, <span class="fl">2.12</span>), (<span class="fl">7.6</span>, <span class="fl">1.48</span>))</span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">5.15</span>, <span class="fl">2.75</span>, <span class="st">"untangle"</span>, ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>GREY, style<span class="op">=</span><span class="st">"italic"</span>)</span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">7.6</span>, <span class="fl">1.82</span>, <span class="st">"check it matters"</span>, ha<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>GREY, style<span class="op">=</span><span class="st">"italic"</span>)</span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-<div class="cell-output cell-output-display">
-<div id="fig-map" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A flow diagram. Activation space leads to features as directions, then to subspaces. Features lead to superposition, which leads to polysemantic neurons and cross-talk. Sparse autoencoders and causal tests sit at the bottom.">
-<figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-map-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="index_files/figure-html/fig-map-output-1.svg" class="img-fluid figure-img" alt="A flow diagram. Activation space leads to features as directions, then to subspaces. Features lead to superposition, which leads to polysemantic neurons and cross-talk. Sparse autoencoders and causal tests sit at the bottom.">
-</div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-map-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;1: How the ideas fit together. Each box is explained in this post.
-</figcaption>
-</figure>
-</div>
-</div>
-</div>
 </section>
 </section>
 <section id="sec-space" class="level2" data-number="2">
 <h2 data-number="2" class="anchored" data-anchor-id="sec-space"><span class="header-section-number">2</span> Activation Space</h2>
 <p>When a token is processed by a layer of a neural network, the model produces a vector of numbers called an <strong>activation vector</strong>. Each number is one coordinate of that representation. In a simple layer, the coordinates are neuron outputs. In a transformer, they may instead be the coordinates of a residual-stream vector or another intermediate activation. Think of the activation vector as an arrow pointing from the origin.</p>
 <p>The <strong>activation space</strong> is the <span class="math inline">d</span>-dimensional space where all of a layer’s activation vectors live. Width sets the dimension: a simple layer with 3 neurons gives a 3D space, and one with 4,096 gives a 4,096-dimensional space.</p>
-<p><strong>Example: a 3-neuron layer</strong></p>
-<p>Each axis is one neuron’s output. Three inputs give three points in the same space:</p>
+<p>For example, consider a 3-neuron layer. Here each axis is one neuron’s output. Three inputs give three points in the same space:</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -631,47 +577,10 @@ Figure&nbsp;1: How the ideas fit together. Each box is explained in this post.
 </tbody>
 </table>
 <p>The third vector is the sum of the first two. That is only possible because the space is shared, and <a href="#sec-bias" class="quarto-xref">Section&nbsp;6</a> shows where this breaks down.</p>
-<p>An arrow has a <strong>direction</strong> and a <strong>magnitude</strong>. In the simple picture used in this post, stretching an arrow along the same line corresponds to a stronger or weaker version of the same concept. <a href="#fig-space" class="quarto-xref">Figure&nbsp;2</a> shows both ideas.</p>
-<div id="cell-fig-space" class="cell" data-fig-height="4" data-fig-width="9" data-execution_count="3">
-<details class="code-fold">
-<summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>fig <span class="op">=</span> plt.figure(figsize<span class="op">=</span>(<span class="fl">9.0</span>, <span class="fl">4.0</span>))</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> fig.add_subplot(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">1</span>, projection<span class="op">=</span><span class="st">"3d"</span>)</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, v, col <span class="kw">in</span> [(<span class="st">"invoice"</span>, [<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">2</span>], BLUE), (<span class="st">"deadline"</span>, [<span class="dv">0</span>, <span class="dv">3</span>, <span class="dv">1</span>], ORANGE),</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>                     (<span class="st">"urgent invoice"</span>, [<span class="dv">1</span>, <span class="dv">3</span>, <span class="dv">3</span>], GREEN)]:</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    ax.quiver(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="op">*</span>v, color<span class="op">=</span>col, lw<span class="op">=</span><span class="fl">2.2</span>, arrow_length_ratio<span class="op">=</span><span class="fl">0.12</span>)</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    ax.text(<span class="op">*</span>(np.array(v) <span class="op">*</span> <span class="fl">1.08</span>), name, color<span class="op">=</span>col, fontsize<span class="op">=</span><span class="dv">9</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"neuron 1"</span>)<span class="op">;</span> ax.set_ylabel(<span class="st">"neuron 2"</span>)<span class="op">;</span> ax.set_zlabel(<span class="st">"neuron 3"</span>)</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="dv">0</span>, <span class="dv">3</span>)<span class="op">;</span> ax.set_ylim(<span class="dv">0</span>, <span class="fl">3.5</span>)<span class="op">;</span> ax.set_zlim(<span class="dv">0</span>, <span class="fl">3.5</span>)</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>ax2 <span class="op">=</span> fig.add_subplot(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">2</span>)</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>ax2.set_xlim(<span class="op">-</span><span class="fl">0.3</span>, <span class="fl">4.6</span>)<span class="op">;</span> ax2.set_ylim(<span class="op">-</span><span class="fl">0.4</span>, <span class="fl">3.0</span>)<span class="op">;</span> ax2.set_aspect(<span class="st">"equal"</span>)</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> y, scale, label, col <span class="kw">in</span> [(<span class="fl">2.4</span>, <span class="fl">0.5</span>, <span class="st">"weaker (0.5 ×)"</span>, <span class="st">"#9CA3AF"</span>), (<span class="fl">1.4</span>, <span class="fl">1.0</span>, <span class="st">"base (1 ×)"</span>, BLUE),</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>                             (<span class="fl">0.4</span>, <span class="fl">2.0</span>, <span class="st">"stronger (2 ×)"</span>, ORANGE)]:</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    arrow(ax2, (<span class="dv">0</span>, y), (scale <span class="op">*</span> <span class="fl">1.8</span>, y), col)</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    ax2.text(scale <span class="op">*</span> <span class="fl">1.8</span> <span class="op">+</span> <span class="fl">0.1</span>, y <span class="op">-</span> <span class="fl">0.05</span>, label, color<span class="op">=</span>col, fontsize<span class="op">=</span><span class="dv">10</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>, va<span class="op">=</span><span class="st">"center"</span>)</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>ax2.set_title(<span class="st">"same direction, different strength</span><span class="ch">\n</span><span class="st">(arrows offset so they don't overlap)"</span>, fontsize<span class="op">=</span><span class="fl">10.5</span>)</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>ax2.axis(<span class="st">"off"</span>)</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-<div class="cell-output cell-output-display">
-<div id="fig-space" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Left: a 3D plot with three arrows from the origin labelled invoice, deadline and urgent invoice. Right: a 2D plot with three arrows along one line, labelled weaker, base and stronger.">
-<figure class="quarto-float quarto-float-fig figure">
-<div aria-describedby="fig-space-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="index_files/figure-html/fig-space-output-1.svg" class="img-fluid figure-img" alt="Left: a 3D plot with three arrows from the origin labelled invoice, deadline and urgent invoice. Right: a 2D plot with three arrows along one line, labelled weaker, base and stronger.">
-</div>
-<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-space-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;2: Left: three inputs as points in a 3-neuron activation space. Right: the same direction at three different magnitudes.
-</figcaption>
-</figure>
-</div>
-</div>
-</div>
 </section>
 <section id="sec-linear" class="level2" data-number="3">
 <h2 data-number="3" class="anchored" data-anchor-id="sec-linear"><span class="header-section-number">3</span> Features as Directions</h2>
-<p>The <strong>linear representation hypothesis</strong> suggests that many high-level concepts can be represented, at least approximately, as directions in a model’s activation space <span class="citation" data-cites="park2024">(<a href="#ref-park2024" role="doc-biblioref">Park et al. 2024</a>)</span>. These directions give us a useful way to analyse how concepts are encoded and how their strengths vary.</p>
+<p>The <strong>linear representation hypothesis</strong> suggests that many high-level concepts can be represented, at least approximately, as directions in a model’s activation space. These directions give us a useful way to analyse how concepts are encoded and how their strengths vary.</p>
 <p>In this simplified picture:</p>
 <ul>
 <li>Moving further along a feature direction can correspond to a stronger representation of that feature.</li>
@@ -679,14 +588,14 @@ Figure&nbsp;2: Left: three inputs as points in a 3-neuron activation space. Righ
 </ul>
 <p>Real models may use more complex representations, so this linear picture is a useful starting point rather than a complete description.</p>
 <p>Take concept A along <code>[1, 0]</code> at strength 2, and concept B along <code>[0, 1]</code> at strength 3:</p>
-<div id="74761d18" class="cell" data-execution_count="5">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>d_A, d_B <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="fl">0.0</span>]), np.array([<span class="fl">0.0</span>, <span class="fl">1.0</span>])</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>h <span class="op">=</span> <span class="fl">2.0</span> <span class="op">*</span> d_A <span class="op">+</span> <span class="fl">3.0</span> <span class="op">*</span> d_B</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"combined state:"</span>, h)</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"strength of A: "</span>, h <span class="op">@</span> d_A)      <span class="co"># a dot product reads a strength back out</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"strength of B: "</span>, h <span class="op">@</span> d_B)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="37cce59f" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>d_A, d_B <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="fl">0.0</span>]), np.array([<span class="fl">0.0</span>, <span class="fl">1.0</span>])</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>h <span class="op">=</span> <span class="fl">2.0</span> <span class="op">*</span> d_A <span class="op">+</span> <span class="fl">3.0</span> <span class="op">*</span> d_B</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"combined state:"</span>, np.array2string(h, separator<span class="op">=</span><span class="st">", "</span>, formatter<span class="op">=</span>{<span class="st">"float"</span>: <span class="kw">lambda</span> x: <span class="ss">f"</span><span class="sc">{</span>x<span class="sc">:.1f}</span><span class="ss">"</span>}))</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"strength of A: "</span>, h <span class="op">@</span> d_A)      <span class="co"># a dot product reads a strength back out</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"strength of B: "</span>, h <span class="op">@</span> d_B)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>combined state: [2. 3.]
+<pre><code>combined state: [2.0, 3.0]
 strength of A:  2.0
 strength of B:  3.0</code></pre>
 </div>
@@ -698,23 +607,23 @@ strength of B:  3.0</code></pre>
 <p>Real behaviour is rarely one arrow in a big room. Concepts come in families, and families live in <strong>subspaces</strong>: lines or planes inside the activation space.</p>
 <ul>
 <li><strong>A line (1D)</strong> can hold something simple, like a rough sentiment axis from negative to positive.</li>
-<li><strong>A plane (2D) or more</strong> is needed when a concept has internal structure. Days of the week form a loop, which needs two coordinates, like sine and cosine, rather than one line. <a href="#fig-circle" class="quarto-xref">Figure&nbsp;3</a> shows the idea.</li>
+<li><strong>A plane (2D) or more</strong> is needed when a concept has internal structure. Days of the week form a loop, which needs two coordinates, like sine and cosine, rather than one line. <a href="#fig-circle" class="quarto-xref">Figure&nbsp;1</a> shows the idea.</li>
 </ul>
-<div id="cell-fig-circle" class="cell" data-fig-height="4.4" data-fig-width="4.8" data-execution_count="6">
+<div id="cell-fig-circle" class="cell" data-fig-height="4.4" data-fig-width="4.8" data-execution_count="3">
 <details class="code-fold">
 <summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>days <span class="op">=</span> [<span class="st">"Mon"</span>, <span class="st">"Tue"</span>, <span class="st">"Wed"</span>, <span class="st">"Thu"</span>, <span class="st">"Fri"</span>, <span class="st">"Sat"</span>, <span class="st">"Sun"</span>]</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>theta <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> np.pi <span class="op">*</span> np.arange(<span class="dv">7</span>) <span class="op">/</span> <span class="dv">7</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>pts <span class="op">=</span> np.column_stack([np.cos(theta), np.sin(theta)])</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">4.8</span>, <span class="fl">4.4</span>))</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>ax.add_patch(plt.Circle((<span class="dv">0</span>, <span class="dv">0</span>), <span class="dv">1</span>, fill<span class="op">=</span><span class="va">False</span>, color<span class="op">=</span><span class="st">"#D1D5DB"</span>, lw<span class="op">=</span><span class="fl">1.5</span>))</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>ax.scatter(<span class="op">*</span>pts.T, s<span class="op">=</span><span class="dv">60</span>, color<span class="op">=</span>BLUE, zorder<span class="op">=</span><span class="dv">3</span>)</span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, p <span class="kw">in</span> <span class="bu">zip</span>(days, pts):</span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    ax.text(<span class="op">*</span>(<span class="fl">1.22</span> <span class="op">*</span> p), name, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>, color<span class="op">=</span>BLUE)</span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>arrow(ax, (<span class="dv">0</span>, <span class="dv">0</span>), <span class="fl">0.92</span> <span class="op">*</span> pts[<span class="dv">4</span>], ORANGE)</span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="op">-</span><span class="fl">1.5</span>, <span class="fl">1.5</span>)<span class="op">;</span> ax.set_ylim(<span class="op">-</span><span class="fl">1.5</span>, <span class="fl">1.5</span>)<span class="op">;</span> ax.set_aspect(<span class="st">"equal"</span>)<span class="op">;</span> ax.axis(<span class="st">"off"</span>)</span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>days <span class="op">=</span> [<span class="st">"Mon"</span>, <span class="st">"Tue"</span>, <span class="st">"Wed"</span>, <span class="st">"Thu"</span>, <span class="st">"Fri"</span>, <span class="st">"Sat"</span>, <span class="st">"Sun"</span>]</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>theta <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> np.pi <span class="op">*</span> np.arange(<span class="dv">7</span>) <span class="op">/</span> <span class="dv">7</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>pts <span class="op">=</span> np.column_stack([np.cos(theta), np.sin(theta)])</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">4.8</span>, <span class="fl">4.4</span>))</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>ax.add_patch(plt.Circle((<span class="dv">0</span>, <span class="dv">0</span>), <span class="dv">1</span>, fill<span class="op">=</span><span class="va">False</span>, color<span class="op">=</span><span class="st">"#D1D5DB"</span>, lw<span class="op">=</span><span class="fl">1.5</span>))</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>ax.scatter(<span class="op">*</span>pts.T, s<span class="op">=</span><span class="dv">60</span>, color<span class="op">=</span>BLUE, zorder<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, p <span class="kw">in</span> <span class="bu">zip</span>(days, pts):</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    ax.text(<span class="op">*</span>(<span class="fl">1.22</span> <span class="op">*</span> p), name, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>, color<span class="op">=</span>BLUE)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>arrow(ax, (<span class="dv">0</span>, <span class="dv">0</span>), <span class="fl">0.92</span> <span class="op">*</span> pts[<span class="dv">4</span>], ORANGE)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="op">-</span><span class="fl">1.5</span>, <span class="fl">1.5</span>)<span class="op">;</span> ax.set_ylim(<span class="op">-</span><span class="fl">1.5</span>, <span class="fl">1.5</span>)<span class="op">;</span> ax.set_aspect(<span class="st">"equal"</span>)<span class="op">;</span> ax.axis(<span class="st">"off"</span>)</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
 <div id="fig-circle" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Seven labelled points spaced evenly around a circle, with an arrow from the centre to Friday.">
@@ -723,7 +632,7 @@ strength of B:  3.0</code></pre>
 <img src="index_files/figure-html/fig-circle-output-1.svg" class="img-fluid figure-img" alt="Seven labelled points spaced evenly around a circle, with an arrow from the centre to Friday.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-circle-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;3: Days of the week as points on a circle in a 2D plane. Monday is next to Tuesday, and Sunday wraps round to Monday, which no single line can show.
+Figure&nbsp;1: Days of the week as points on a circle in a 2D plane. Monday is next to Tuesday, and Sunday wraps round to Monday, which no single line can show.
 </figcaption>
 </figure>
 </div>
@@ -736,37 +645,38 @@ Figure&nbsp;3: Days of the week as points on a circle in a 2D plane. Monday is n
 <li><strong>Tone plane P</strong>, spanned by <code>u_formal = [1, 0, 0]</code> and <code>u_urgent = [0, 1, 0]</code>.</li>
 <li><strong>Syntax line L</strong>, spanned by <code>u_code = [0, 0, 1]</code>.</li>
 </ul>
-<div id="split-space" class="cell" data-execution_count="7">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>x_A <span class="op">=</span> np.array([<span class="fl">2.0</span>, <span class="fl">3.0</span>, <span class="fl">0.0</span>])</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>x_B <span class="op">=</span> np.array([<span class="fl">2.0</span>, <span class="fl">3.0</span>, <span class="fl">5.0</span>])</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, x <span class="kw">in</span> [(<span class="st">"A"</span>, x_A), (<span class="st">"B"</span>, x_B)]:</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"vector </span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">: tone coordinates </span><span class="sc">{</span>x[:<span class="dv">2</span>]<span class="sc">}</span><span class="ss">, code coordinate </span><span class="sc">{</span>x[<span class="dv">2</span>]<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="split-space" class="cell" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>x_A <span class="op">=</span> np.array([<span class="fl">2.0</span>, <span class="fl">3.0</span>, <span class="fl">0.0</span>])</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>x_B <span class="op">=</span> np.array([<span class="fl">2.0</span>, <span class="fl">3.0</span>, <span class="fl">5.0</span>])</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, x <span class="kw">in</span> [(<span class="st">"A"</span>, x_A), (<span class="st">"B"</span>, x_B)]:</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    tone <span class="op">=</span> np.array2string(x[:<span class="dv">2</span>], separator<span class="op">=</span><span class="st">", "</span>, formatter<span class="op">=</span>{<span class="st">"float"</span>: <span class="kw">lambda</span> v: <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:.1f}</span><span class="ss">"</span>})</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"vector </span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">: tone coordinates </span><span class="sc">{</span>tone<span class="sc">}</span><span class="ss">, code coordinate </span><span class="sc">{</span>x[<span class="dv">2</span>]<span class="sc">:.1f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>vector A: tone coordinates [2. 3.], code coordinate 0.0
-vector B: tone coordinates [2. 3.], code coordinate 5.0</code></pre>
+<pre><code>vector A: tone coordinates [2.0, 3.0], code coordinate 0.0
+vector B: tone coordinates [2.0, 3.0], code coordinate 5.0</code></pre>
 </div>
 </div>
-<p>A and B have the same tone coordinates, <code>[2, 3]</code>. They differ only along L. Splitting the space lets you ask separate questions: did the tone change (compare the projections onto P), or did code syntax kick in (compare the projections onto L)? <a href="#fig-subspace" class="quarto-xref">Figure&nbsp;4</a> shows the split.</p>
-<div id="cell-fig-subspace" class="cell" data-fig-height="4.6" data-fig-width="5.4" data-execution_count="8">
+<p>A and B have the same tone coordinates, <code>[2, 3]</code>. They differ only along L. Splitting the space lets you ask separate questions: did the tone change (compare the projections onto P), or did code syntax kick in (compare the projections onto L)? <a href="#fig-subspace" class="quarto-xref">Figure&nbsp;2</a> shows the split.</p>
+<div id="cell-fig-subspace" class="cell" data-fig-height="4.6" data-fig-width="5.4" data-execution_count="5">
 <details class="code-fold">
 <summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>fig <span class="op">=</span> plt.figure(figsize<span class="op">=</span>(<span class="fl">5.4</span>, <span class="fl">4.6</span>))</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> fig.add_subplot(projection<span class="op">=</span><span class="st">"3d"</span>)</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>gx, gy <span class="op">=</span> np.meshgrid(np.linspace(<span class="dv">0</span>, <span class="dv">4</span>, <span class="dv">2</span>), np.linspace(<span class="dv">0</span>, <span class="dv">4</span>, <span class="dv">2</span>))</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>ax.plot_surface(gx, gy, np.zeros_like(gx), alpha<span class="op">=</span><span class="fl">0.18</span>, color<span class="op">=</span>BLUE)</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>ax.plot([<span class="dv">0</span>, <span class="dv">0</span>], [<span class="dv">0</span>, <span class="dv">0</span>], [<span class="dv">0</span>, <span class="dv">6</span>], color<span class="op">=</span>GREEN, lw<span class="op">=</span><span class="fl">2.5</span>)</span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>ax.quiver(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">0</span>, color<span class="op">=</span>BLUE, lw<span class="op">=</span><span class="fl">2.4</span>, arrow_length_ratio<span class="op">=</span><span class="fl">0.1</span>)</span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>ax.quiver(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">5</span>, color<span class="op">=</span>ORANGE, lw<span class="op">=</span><span class="fl">2.4</span>, arrow_length_ratio<span class="op">=</span><span class="fl">0.1</span>)</span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>ax.plot([<span class="dv">2</span>, <span class="dv">2</span>], [<span class="dv">3</span>, <span class="dv">3</span>], [<span class="dv">0</span>, <span class="dv">5</span>], color<span class="op">=</span>GREY, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="fl">1.4</span>)</span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">2.1</span>, <span class="fl">3.2</span>, <span class="op">-</span><span class="fl">0.3</span>, <span class="st">"A"</span>, color<span class="op">=</span>BLUE, fontsize<span class="op">=</span><span class="dv">11</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">2.1</span>, <span class="fl">3.2</span>, <span class="fl">5.2</span>, <span class="st">"B"</span>, color<span class="op">=</span>ORANGE, fontsize<span class="op">=</span><span class="dv">11</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">0.2</span>, <span class="dv">0</span>, <span class="fl">6.2</span>, <span class="st">"syntax line L"</span>, color<span class="op">=</span>GREEN, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">3.3</span>, <span class="fl">0.2</span>, <span class="fl">0.2</span>, <span class="st">"tone plane P"</span>, color<span class="op">=</span>BLUE, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"formal"</span>)<span class="op">;</span> ax.set_ylabel(<span class="st">"urgent"</span>)<span class="op">;</span> ax.set_zlabel(<span class="st">"code"</span>)</span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="dv">0</span>, <span class="dv">4</span>)<span class="op">;</span> ax.set_ylim(<span class="dv">0</span>, <span class="dv">4</span>)<span class="op">;</span> ax.set_zlim(<span class="dv">0</span>, <span class="fl">6.5</span>)</span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>fig <span class="op">=</span> plt.figure(figsize<span class="op">=</span>(<span class="fl">5.4</span>, <span class="fl">4.6</span>))</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>ax <span class="op">=</span> fig.add_subplot(projection<span class="op">=</span><span class="st">"3d"</span>)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>gx, gy <span class="op">=</span> np.meshgrid(np.linspace(<span class="dv">0</span>, <span class="dv">4</span>, <span class="dv">2</span>), np.linspace(<span class="dv">0</span>, <span class="dv">4</span>, <span class="dv">2</span>))</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>ax.plot_surface(gx, gy, np.zeros_like(gx), alpha<span class="op">=</span><span class="fl">0.18</span>, color<span class="op">=</span>BLUE)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>ax.plot([<span class="dv">0</span>, <span class="dv">0</span>], [<span class="dv">0</span>, <span class="dv">0</span>], [<span class="dv">0</span>, <span class="dv">6</span>], color<span class="op">=</span>GREEN, lw<span class="op">=</span><span class="fl">2.5</span>)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>ax.quiver(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">0</span>, color<span class="op">=</span>BLUE, lw<span class="op">=</span><span class="fl">2.4</span>, arrow_length_ratio<span class="op">=</span><span class="fl">0.1</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>ax.quiver(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">5</span>, color<span class="op">=</span>ORANGE, lw<span class="op">=</span><span class="fl">2.4</span>, arrow_length_ratio<span class="op">=</span><span class="fl">0.1</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>ax.plot([<span class="dv">2</span>, <span class="dv">2</span>], [<span class="dv">3</span>, <span class="dv">3</span>], [<span class="dv">0</span>, <span class="dv">5</span>], color<span class="op">=</span>GREY, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="fl">1.4</span>)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">2.1</span>, <span class="fl">3.2</span>, <span class="op">-</span><span class="fl">0.3</span>, <span class="st">"A"</span>, color<span class="op">=</span>BLUE, fontsize<span class="op">=</span><span class="dv">11</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">2.1</span>, <span class="fl">3.2</span>, <span class="fl">5.2</span>, <span class="st">"B"</span>, color<span class="op">=</span>ORANGE, fontsize<span class="op">=</span><span class="dv">11</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">0.2</span>, <span class="dv">0</span>, <span class="fl">6.2</span>, <span class="st">"syntax line L"</span>, color<span class="op">=</span>GREEN, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">3.3</span>, <span class="fl">0.2</span>, <span class="fl">0.2</span>, <span class="st">"tone plane P"</span>, color<span class="op">=</span>BLUE, fontsize<span class="op">=</span><span class="dv">9</span>)</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"formal"</span>)<span class="op">;</span> ax.set_ylabel(<span class="st">"urgent"</span>)<span class="op">;</span> ax.set_zlabel(<span class="st">"code"</span>)</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="dv">0</span>, <span class="dv">4</span>)<span class="op">;</span> ax.set_ylim(<span class="dv">0</span>, <span class="dv">4</span>)<span class="op">;</span> ax.set_zlim(<span class="dv">0</span>, <span class="fl">6.5</span>)</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
 <div id="fig-subspace" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A 3D plot with a shaded horizontal plane, a vertical line through the origin, an arrow A lying in the plane and an arrow B rising above the plane, with a dashed line from B down to A.">
@@ -775,7 +685,7 @@ vector B: tone coordinates [2. 3.], code coordinate 5.0</code></pre>
 <img src="index_files/figure-html/fig-subspace-output-1.svg" class="img-fluid figure-img" alt="A 3D plot with a shaded horizontal plane, a vertical line through the origin, an arrow A lying in the plane and an arrow B rising above the plane, with a dashed line from B down to A.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-subspace-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;4: A 3D activation space split into a tone plane (shaded) and a syntax line (vertical). Vector B has the same tone part as A, plus a component along the syntax line.
+Figure&nbsp;2: A 3D activation space split into a tone plane (shaded) and a syntax line (vertical). Vector B has the same tone part as A, plus a component along the syntax line.
 </figcaption>
 </figure>
 </div>
@@ -792,38 +702,38 @@ Figure&nbsp;4: A 3D activation space split into a tone plane (shaded) and a synt
 <section id="sec-superposition" class="level2" data-number="5">
 <h2 data-number="5" class="anchored" data-anchor-id="sec-superposition"><span class="header-section-number">5</span> Superposition, Polysemanticity and Cross-Talk</h2>
 <p>So far every direction had its own perpendicular axis. A layer with <span class="math inline">d</span> neurons has room for only <span class="math inline">d</span> mutually perpendicular directions. Models seem to want to store more features than that.</p>
-<p><strong>Superposition</strong> is a way to represent more features than there are dimensions, by letting feature directions overlap instead of staying perpendicular <span class="citation" data-cites="elhage2022">(<a href="#ref-elhage2022" role="doc-biblioref"><span class="nocase">Elhage et al.</span> 2022</a>)</span>.</p>
+<p><strong>Superposition</strong> is a way to represent more features than there are dimensions, by letting feature directions overlap instead of staying perpendicular.</p>
 <p>It becomes more manageable when features are <strong>sparse</strong>, meaning only a small fraction are active at a time. This makes it less likely that many features interfere at once. The amount of interference also depends on the geometry of the directions and on how strongly each feature is active.</p>
 <p><strong>Example: three features, two neurons</strong></p>
 <p>This example uses <code>d1</code>, <code>d2</code> and <code>d3</code> at 0, 90 and 45 degrees.</p>
-<div id="superposition-readouts" class="cell" data-execution_count="9">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>d1 <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="fl">0.0</span>])</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>d2 <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">1.0</span>])</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>d3 <span class="op">=</span> np.array([np.sqrt(<span class="fl">0.5</span>), np.sqrt(<span class="fl">0.5</span>)])      <span class="co"># [0.707, 0.707]</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, d <span class="kw">in</span> [(<span class="st">"d1"</span>, d1), (<span class="st">"d2"</span>, d2), (<span class="st">"d3"</span>, d3)]:</span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    vals <span class="op">=</span> [<span class="bu">float</span>(v) <span class="cf">for</span> v <span class="kw">in</span> np.<span class="bu">round</span>(d, <span class="dv">3</span>)]</span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss"> at strength 1 -&gt; [n1, n2] = </span><span class="sc">{</span>vals<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="superposition-readouts" class="cell" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>d1 <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="fl">0.0</span>])</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>d2 <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">1.0</span>])</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>d3 <span class="op">=</span> np.array([np.sqrt(<span class="fl">0.5</span>), np.sqrt(<span class="fl">0.5</span>)])      <span class="co"># [0.707, 0.707]</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, d <span class="kw">in</span> [(<span class="st">"d1"</span>, d1), (<span class="st">"d2"</span>, d2), (<span class="st">"d3"</span>, d3)]:</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    vals <span class="op">=</span> [<span class="bu">float</span>(v) <span class="cf">for</span> v <span class="kw">in</span> np.<span class="bu">round</span>(d, <span class="dv">3</span>)]</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss"> at strength 1 -&gt; [n1, n2] = </span><span class="sc">{</span>vals<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>d1 at strength 1 -&gt; [n1, n2] = [1.0, 0.0]
 d2 at strength 1 -&gt; [n1, n2] = [0.0, 1.0]
 d3 at strength 1 -&gt; [n1, n2] = [0.707, 0.707]</code></pre>
 </div>
 </div>
-<p><a href="#fig-superposition" class="quarto-xref">Figure&nbsp;5</a> shows the layout. Now look at neuron 1. It lights up at 1.0 when <code>d1</code> is active, and at 0.707 when <code>d3</code> is active. One neuron responds to two unrelated features, which makes it <strong>polysemantic</strong>. A <strong>monosemantic</strong> neuron would respond to one concept only.</p>
-<div id="cell-fig-superposition" class="cell" data-fig-height="4.6" data-fig-width="4.8" data-execution_count="11">
+<p><a href="#fig-superposition" class="quarto-xref">Figure&nbsp;3</a> shows the layout. Now look at neuron 1. It lights up at 1.0 when <code>d1</code> is active, and at 0.707 when <code>d3</code> is active. One neuron responds to two unrelated features, which makes it <strong>polysemantic</strong>. A <strong>monosemantic</strong> neuron would respond to one concept only.</p>
+<div id="cell-fig-superposition" class="cell" data-fig-height="4.6" data-fig-width="4.8" data-execution_count="8">
 <details class="code-fold">
 <summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">4.8</span>, <span class="fl">4.6</span>))</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="op">-</span><span class="fl">0.3</span>, <span class="fl">1.5</span>)<span class="op">;</span> ax.set_ylim(<span class="op">-</span><span class="fl">0.3</span>, <span class="fl">1.5</span>)<span class="op">;</span> ax.set_aspect(<span class="st">"equal"</span>)</span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>ax.axhline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"#E5E7EB"</span>, lw<span class="op">=</span><span class="dv">1</span>, zorder<span class="op">=</span><span class="dv">0</span>)<span class="op">;</span> ax.axvline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"#E5E7EB"</span>, lw<span class="op">=</span><span class="dv">1</span>, zorder<span class="op">=</span><span class="dv">0</span>)</span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, d, col, off <span class="kw">in</span> [(<span class="st">"d1"</span>, d1, BLUE, (<span class="fl">0.05</span>, <span class="op">-</span><span class="fl">0.12</span>)), (<span class="st">"d2"</span>, d2, ORANGE, (<span class="fl">0.05</span>, <span class="fl">0.02</span>)),</span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>                          (<span class="st">"d3"</span>, d3, GREEN, (<span class="fl">0.04</span>, <span class="fl">0.03</span>))]:</span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    arrow(ax, (<span class="dv">0</span>, <span class="dv">0</span>), d, col)</span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    ax.text(d[<span class="dv">0</span>] <span class="op">+</span> off[<span class="dv">0</span>], d[<span class="dv">1</span>] <span class="op">+</span> off[<span class="dv">1</span>], name, color<span class="op">=</span>col, fontsize<span class="op">=</span><span class="dv">11</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"neuron 1"</span>)<span class="op">;</span> ax.set_ylabel(<span class="st">"neuron 2"</span>)</span>
-<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>hide_frame(ax)</span>
-<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">4.8</span>, <span class="fl">4.6</span>))</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="op">-</span><span class="fl">0.3</span>, <span class="fl">1.5</span>)<span class="op">;</span> ax.set_ylim(<span class="op">-</span><span class="fl">0.3</span>, <span class="fl">1.5</span>)<span class="op">;</span> ax.set_aspect(<span class="st">"equal"</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>ax.axhline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"#E5E7EB"</span>, lw<span class="op">=</span><span class="dv">1</span>, zorder<span class="op">=</span><span class="dv">0</span>)<span class="op">;</span> ax.axvline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"#E5E7EB"</span>, lw<span class="op">=</span><span class="dv">1</span>, zorder<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, d, col, off <span class="kw">in</span> [(<span class="st">"d1"</span>, d1, BLUE, (<span class="fl">0.05</span>, <span class="op">-</span><span class="fl">0.12</span>)), (<span class="st">"d2"</span>, d2, ORANGE, (<span class="fl">0.05</span>, <span class="fl">0.02</span>)),</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>                          (<span class="st">"d3"</span>, d3, GREEN, (<span class="fl">0.04</span>, <span class="fl">0.03</span>))]:</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    arrow(ax, (<span class="dv">0</span>, <span class="dv">0</span>), d, col)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    ax.text(d[<span class="dv">0</span>] <span class="op">+</span> off[<span class="dv">0</span>], d[<span class="dv">1</span>] <span class="op">+</span> off[<span class="dv">1</span>], name, color<span class="op">=</span>col, fontsize<span class="op">=</span><span class="dv">11</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"neuron 1"</span>)<span class="op">;</span> ax.set_ylabel(<span class="st">"neuron 2"</span>)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>hide_frame(ax)</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
 <div id="fig-superposition" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A 2D plot with a blue arrow along the horizontal axis labelled d1, an orange arrow along the vertical axis labelled d2, and a green arrow at 45 degrees labelled d3. The axes are labelled neuron 1 and neuron 2.">
@@ -832,7 +742,7 @@ d3 at strength 1 -&gt; [n1, n2] = [0.707, 0.707]</code></pre>
 <img src="index_files/figure-html/fig-superposition-output-1.svg" class="img-fluid figure-img" alt="A 2D plot with a blue arrow along the horizontal axis labelled d1, an orange arrow along the vertical axis labelled d2, and a green arrow at 45 degrees labelled d3. The axes are labelled neuron 1 and neuron 2.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-superposition-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;5: Three features in two dimensions. Feature d3 points between the two neuron axes, so it activates both neurons at once.
+Figure&nbsp;3: Three features in two dimensions. Feature d3 points between the two neuron axes, so it activates both neurons at once.
 </figcaption>
 </figure>
 </div>
@@ -855,24 +765,24 @@ Figure&nbsp;5: Three features in two dimensions. Feature d3 points between the t
 <section id="the-price-cross-talk" class="level3" data-number="5.1">
 <h3 data-number="5.1" class="anchored" data-anchor-id="the-price-cross-talk"><span class="header-section-number">5.1</span> The price: cross-talk</h3>
 <p>Directions that aren’t perpendicular have a non-zero dot product, so reading one feature picks up energy from another. This is <strong>cross-talk</strong>. Take <code>d1 = [1, 0]</code> and <code>d2 = [0.6, 0.8]</code>, with dot product 0.6. If <code>d2</code> has strength 5, the state is <code>[3, 4]</code>, and a raw readout along <code>d1</code> gives 3.0, even though <code>d1</code> itself is off.</p>
-<div id="cell-fig-crosstalk" class="cell" data-fig-height="4.4" data-fig-width="5.4" data-execution_count="12">
+<div id="cell-fig-crosstalk" class="cell" data-fig-height="4.4" data-fig-width="5.4" data-execution_count="9">
 <details class="code-fold">
 <summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>c1 <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="fl">0.0</span>])<span class="op">;</span> c2 <span class="op">=</span> np.array([<span class="fl">0.6</span>, <span class="fl">0.8</span>])</span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>state <span class="op">=</span> <span class="fl">5.0</span> <span class="op">*</span> c2</span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>reading <span class="op">=</span> state <span class="op">@</span> c1</span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">5.4</span>, <span class="fl">4.4</span>))</span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="op">-</span><span class="fl">0.5</span>, <span class="dv">5</span>)<span class="op">;</span> ax.set_ylim(<span class="op">-</span><span class="fl">0.7</span>, <span class="fl">4.8</span>)<span class="op">;</span> ax.set_aspect(<span class="st">"equal"</span>)</span>
-<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>arrow(ax, (<span class="dv">0</span>, <span class="dv">0</span>), (<span class="dv">1</span>, <span class="dv">0</span>), BLUE, lw<span class="op">=</span><span class="dv">3</span>)</span>
-<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">1.1</span>, <span class="fl">0.12</span>, <span class="st">"d1"</span>, color<span class="op">=</span>BLUE, fontsize<span class="op">=</span><span class="dv">11</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
-<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>arrow(ax, (<span class="dv">0</span>, <span class="dv">0</span>), state, ORANGE)</span>
-<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>ax.text(state[<span class="dv">0</span>] <span class="op">+</span> <span class="fl">0.1</span>, state[<span class="dv">1</span>], <span class="st">"5 × d2 = [3, 4]"</span>, color<span class="op">=</span>ORANGE, fontsize<span class="op">=</span><span class="dv">10</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
-<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>ax.plot([state[<span class="dv">0</span>], reading], [state[<span class="dv">1</span>], <span class="dv">0</span>], color<span class="op">=</span>GREY, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="fl">1.4</span>)</span>
-<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>ax.plot([<span class="dv">0</span>, reading], [<span class="dv">0</span>, <span class="dv">0</span>], color<span class="op">=</span>RED, lw<span class="op">=</span><span class="dv">5</span>, alpha<span class="op">=</span><span class="fl">0.6</span>, solid_capstyle<span class="op">=</span><span class="st">"butt"</span>)</span>
-<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>ax.text(reading <span class="op">/</span> <span class="dv">2</span>, <span class="op">-</span><span class="fl">0.5</span>, <span class="st">"false reading of d1: 3.0"</span>, color<span class="op">=</span>RED, fontsize<span class="op">=</span><span class="fl">9.5</span>, ha<span class="op">=</span><span class="st">"center"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
-<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>hide_frame(ax)</span>
-<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>c1 <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="fl">0.0</span>])<span class="op">;</span> c2 <span class="op">=</span> np.array([<span class="fl">0.6</span>, <span class="fl">0.8</span>])</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>state <span class="op">=</span> <span class="fl">5.0</span> <span class="op">*</span> c2</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>reading <span class="op">=</span> state <span class="op">@</span> c1</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">5.4</span>, <span class="fl">4.4</span>))</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="op">-</span><span class="fl">0.5</span>, <span class="dv">5</span>)<span class="op">;</span> ax.set_ylim(<span class="op">-</span><span class="fl">0.7</span>, <span class="fl">4.8</span>)<span class="op">;</span> ax.set_aspect(<span class="st">"equal"</span>)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>arrow(ax, (<span class="dv">0</span>, <span class="dv">0</span>), (<span class="dv">1</span>, <span class="dv">0</span>), BLUE, lw<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">1.1</span>, <span class="fl">0.12</span>, <span class="st">"d1"</span>, color<span class="op">=</span>BLUE, fontsize<span class="op">=</span><span class="dv">11</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>arrow(ax, (<span class="dv">0</span>, <span class="dv">0</span>), state, ORANGE)</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>ax.text(state[<span class="dv">0</span>] <span class="op">+</span> <span class="fl">0.1</span>, state[<span class="dv">1</span>], <span class="st">"5 × d2 = [3, 4]"</span>, color<span class="op">=</span>ORANGE, fontsize<span class="op">=</span><span class="dv">10</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>ax.plot([state[<span class="dv">0</span>], reading], [state[<span class="dv">1</span>], <span class="dv">0</span>], color<span class="op">=</span>GREY, ls<span class="op">=</span><span class="st">"--"</span>, lw<span class="op">=</span><span class="fl">1.4</span>)</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>ax.plot([<span class="dv">0</span>, reading], [<span class="dv">0</span>, <span class="dv">0</span>], color<span class="op">=</span>RED, lw<span class="op">=</span><span class="dv">5</span>, alpha<span class="op">=</span><span class="fl">0.6</span>, solid_capstyle<span class="op">=</span><span class="st">"butt"</span>)</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>ax.text(reading <span class="op">/</span> <span class="dv">2</span>, <span class="op">-</span><span class="fl">0.5</span>, <span class="st">"false reading of d1: 3.0"</span>, color<span class="op">=</span>RED, fontsize<span class="op">=</span><span class="fl">9.5</span>, ha<span class="op">=</span><span class="st">"center"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>hide_frame(ax)</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
 <div id="fig-crosstalk" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A 2D plot with a blue d1 arrow along the horizontal axis, an orange arrow to the point 3, 4, and a dashed vertical line from that point down to 3 on the horizontal axis, marked as the false reading.">
@@ -881,7 +791,7 @@ Figure&nbsp;5: Three features in two dimensions. Feature d3 points between the t
 <img src="index_files/figure-html/fig-crosstalk-output-1.svg" class="img-fluid figure-img" alt="A 2D plot with a blue d1 arrow along the horizontal axis, an orange arrow to the point 3, 4, and a dashed vertical line from that point down to 3 on the horizontal axis, marked as the false reading.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-crosstalk-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;6: The state [3, 4] comes entirely from d2, but projecting it onto d1 gives a reading of 3.0 for a feature that is off.
+Figure&nbsp;4: The state [3, 4] comes entirely from d2, but projecting it onto d1 gives a reading of 3.0 for a feature that is off.
 </figcaption>
 </figure>
 </div>
@@ -903,7 +813,7 @@ Figure&nbsp;6: The state [3, 4] comes entirely from d2, but projecting it onto d
 </div>
 </div>
 </div>
-<p>Polysemanticity and cross-talk are the side effects of superposition. A few other things can also make a single neuron look polysemantic. One is that concept directions don’t have to line up with neuron axes at all <span class="citation" data-cites="elhage2021">(<a href="#ref-elhage2021" role="doc-biblioref"><span class="nocase">Elhage et al.</span> 2021</a>)</span>.</p>
+<p>Polysemanticity and cross-talk are the side effects of superposition. A few other things can also make a single neuron look polysemantic. One is that concept directions don’t have to line up with neuron axes at all.</p>
 </section>
 </section>
 <section id="sec-bias" class="level2" data-number="6">
@@ -917,26 +827,26 @@ a = \sigma(Wx + b)
 <li><strong>Bias shifts the origin.</strong> A linear subspace must pass through zero, but adding <span class="math inline">b</span> moves everything, so a plane through the origin becomes an offset plane. A negative bias acts like a <strong>threshold</strong>: a feature has to clear a hurdle before it counts.</li>
 <li><strong>Non-linearity clips and bends.</strong> ReLU clamps negative coordinates to zero, trapping vectors in the positive quadrant (the positive orthant in higher dimensions). It also makes the layer piecewise-linear: different regions of the input follow different linear rules, which changes how features combine and interfere.</li>
 </ul>
-<p><a href="#fig-relu" class="quarto-xref">Figure&nbsp;7</a> shows both steps on a cloud of points.</p>
-<div id="cell-fig-relu" class="cell" data-fig-height="3.2" data-fig-width="9" data-execution_count="14">
+<p><a href="#fig-relu" class="quarto-xref">Figure&nbsp;5</a> shows both steps on a cloud of points.</p>
+<div id="cell-fig-relu" class="cell" data-fig-height="3.2" data-fig-width="9" data-execution_count="11">
 <details class="code-fold">
 <summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">3</span>)</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>cloud <span class="op">=</span> rng.normal([<span class="fl">1.0</span>, <span class="fl">0.8</span>], <span class="fl">0.6</span>, (<span class="dv">60</span>, <span class="dv">2</span>))</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>bias <span class="op">=</span> np.array([<span class="op">-</span><span class="fl">1.0</span>, <span class="op">-</span><span class="fl">0.6</span>])</span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>shifted <span class="op">=</span> cloud <span class="op">+</span> bias</span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>clipped <span class="op">=</span> np.maximum(shifted, <span class="dv">0</span>)</span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="fl">9.0</span>, <span class="fl">3.2</span>), sharex<span class="op">=</span><span class="va">True</span>, sharey<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, pts, title <span class="kw">in</span> <span class="bu">zip</span>(axes, [cloud, shifted, clipped], [<span class="st">"Wx"</span>, <span class="st">"Wx + b"</span>, <span class="st">"ReLU(Wx + b)"</span>]):</span>
-<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    ax.axhline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"#9CA3AF"</span>, lw<span class="op">=</span><span class="dv">1</span>)<span class="op">;</span> ax.axvline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"#9CA3AF"</span>, lw<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>    ax.scatter(<span class="op">*</span>pts.T, s<span class="op">=</span><span class="dv">14</span>, color<span class="op">=</span>BLUE, alpha<span class="op">=</span><span class="fl">0.8</span>)</span>
-<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>    ax.set_title(title, fontsize<span class="op">=</span><span class="dv">11</span>)<span class="op">;</span> ax.set_aspect(<span class="st">"equal"</span>)</span>
-<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>    ax.set_xlim(<span class="op">-</span><span class="fl">1.8</span>, <span class="fl">2.6</span>)<span class="op">;</span> ax.set_ylim(<span class="op">-</span><span class="fl">1.8</span>, <span class="fl">2.6</span>)</span>
-<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>    hide_frame(ax)</span>
-<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">2</span>].axvspan(<span class="dv">0</span>, <span class="fl">2.6</span>, ymin<span class="op">=</span>(<span class="dv">0</span> <span class="op">+</span> <span class="fl">1.8</span>) <span class="op">/</span> <span class="fl">4.4</span>, color<span class="op">=</span>GREEN, alpha<span class="op">=</span><span class="fl">0.08</span>)</span>
-<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
-<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">3</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>cloud <span class="op">=</span> rng.normal([<span class="fl">1.0</span>, <span class="fl">0.8</span>], <span class="fl">0.6</span>, (<span class="dv">60</span>, <span class="dv">2</span>))</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>bias <span class="op">=</span> np.array([<span class="op">-</span><span class="fl">1.0</span>, <span class="op">-</span><span class="fl">0.6</span>])</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>shifted <span class="op">=</span> cloud <span class="op">+</span> bias</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>clipped <span class="op">=</span> np.maximum(shifted, <span class="dv">0</span>)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="fl">9.0</span>, <span class="fl">3.2</span>), sharex<span class="op">=</span><span class="va">True</span>, sharey<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, pts, title <span class="kw">in</span> <span class="bu">zip</span>(axes, [cloud, shifted, clipped], [<span class="st">"Wx"</span>, <span class="st">"Wx + b"</span>, <span class="st">"ReLU(Wx + b)"</span>]):</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>    ax.axhline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"#9CA3AF"</span>, lw<span class="op">=</span><span class="dv">1</span>)<span class="op">;</span> ax.axvline(<span class="dv">0</span>, color<span class="op">=</span><span class="st">"#9CA3AF"</span>, lw<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    ax.scatter(<span class="op">*</span>pts.T, s<span class="op">=</span><span class="dv">14</span>, color<span class="op">=</span>BLUE, alpha<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    ax.set_title(title, fontsize<span class="op">=</span><span class="dv">11</span>)<span class="op">;</span> ax.set_aspect(<span class="st">"equal"</span>)</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>    ax.set_xlim(<span class="op">-</span><span class="fl">1.8</span>, <span class="fl">2.6</span>)<span class="op">;</span> ax.set_ylim(<span class="op">-</span><span class="fl">1.8</span>, <span class="fl">2.6</span>)</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>    hide_frame(ax)</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">2</span>].axvspan(<span class="dv">0</span>, <span class="fl">2.6</span>, ymin<span class="op">=</span>(<span class="dv">0</span> <span class="op">+</span> <span class="fl">1.8</span>) <span class="op">/</span> <span class="fl">4.4</span>, color<span class="op">=</span>GREEN, alpha<span class="op">=</span><span class="fl">0.08</span>)</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
 <div id="fig-relu" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Three panels of the same scattered points. The first is centred near the origin, the second is shifted left and down, and the third has all points in the top-right quadrant with several lying on the axes.">
@@ -945,7 +855,7 @@ a = \sigma(Wx + b)
 <img src="index_files/figure-html/fig-relu-output-1.svg" class="img-fluid figure-img" alt="Three panels of the same scattered points. The first is centred near the origin, the second is shifted left and down, and the third has all points in the top-right quadrant with several lying on the axes.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-relu-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;7: A cloud of points, shifted by a bias, then clipped by a ReLU. Points that went negative land on the axes.
+Figure&nbsp;5: A cloud of points, shifted by a bias, then clipped by a ReLU. Points that went negative land on the axes.
 </figcaption>
 </figure>
 </div>
@@ -954,12 +864,12 @@ Figure&nbsp;7: A cloud of points, shifted by a bias, then clipped by a ReLU. Poi
 <p>This changes the earlier rules in three ways.</p>
 <p><strong>Additivity breaks.</strong> With a bias of -1, two features at strength 1 give <code>ReLU(1 + 1 - 1) = 1</code>, but adding the outputs of each alone gives <code>ReLU(1 - 1) + ReLU(1 - 1) = 0</code>.</p>
 <p><strong>A neuron can compute “both”.</strong> This is the seed of a circuit. With <code>out = ReLU(f1 + f2 - 1)</code>, the neuron fires only when both features are on:</p>
-<div id="and-neuron" class="cell" data-execution_count="15">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"f1 f2 | linear | with ReLU"</span>)</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> f1 <span class="kw">in</span> (<span class="dv">0</span>, <span class="dv">1</span>):</span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> f2 <span class="kw">in</span> (<span class="dv">0</span>, <span class="dv">1</span>):</span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>        lin <span class="op">=</span> f1 <span class="op">+</span> f2 <span class="op">-</span> <span class="dv">1</span></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f" </span><span class="sc">{</span>f1<span class="sc">}</span><span class="ss">  </span><span class="sc">{</span>f2<span class="sc">}</span><span class="ss"> |  </span><span class="sc">{</span>lin<span class="sc">:+d}</span><span class="ss">    |   </span><span class="sc">{</span><span class="bu">max</span>(<span class="dv">0</span>, lin)<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="and-neuron" class="cell" data-execution_count="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"f1 f2 | linear | with ReLU"</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> f1 <span class="kw">in</span> (<span class="dv">0</span>, <span class="dv">1</span>):</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> f2 <span class="kw">in</span> (<span class="dv">0</span>, <span class="dv">1</span>):</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>        lin <span class="op">=</span> f1 <span class="op">+</span> f2 <span class="op">-</span> <span class="dv">1</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f" </span><span class="sc">{</span>f1<span class="sc">}</span><span class="ss">  </span><span class="sc">{</span>f2<span class="sc">}</span><span class="ss"> |  </span><span class="sc">{</span>lin<span class="sc">:+d}</span><span class="ss">    |   </span><span class="sc">{</span><span class="bu">max</span>(<span class="dv">0</span>, lin)<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>f1 f2 | linear | with ReLU
  0  0 |  -1    |   0
@@ -980,23 +890,23 @@ Figure&nbsp;7: A cloud of points, shifted by a bias, then clipped by a ReLU. Poi
 x \leftarrow x + \text{Layer}(x)
 \tag{2}</span></span></p>
 <p>The vector <span class="math inline">x</span> starts as the token embedding and flows through the whole model. Every attention head and MLP layer <strong>reads</strong> from it, computes, and <strong>writes</strong> its result back by adding a new vector. Nothing is overwritten, so earlier information stays available to later layers. For a very large model, this vector can have around 12,000 coordinates, and there can be around 100 layers.</p>
-<div id="cell-fig-belt" class="cell" data-fig-height="3.2" data-fig-width="9" data-execution_count="16">
+<div id="cell-fig-belt" class="cell" data-fig-height="3.2" data-fig-width="9" data-execution_count="13">
 <details class="code-fold">
 <summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">9.0</span>, <span class="fl">3.2</span>))</span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="dv">0</span>, <span class="dv">10</span>)<span class="op">;</span> ax.set_ylim(<span class="dv">0</span>, <span class="dv">4</span>)<span class="op">;</span> ax.axis(<span class="st">"off"</span>)</span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>arrow(ax, (<span class="fl">0.2</span>, <span class="fl">0.6</span>), (<span class="fl">9.8</span>, <span class="fl">0.6</span>), GREY, lw<span class="op">=</span><span class="dv">5</span>)</span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">0.2</span>, <span class="fl">0.15</span>, <span class="st">"token embedding"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, color<span class="op">=</span>GREY, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
-<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">9.8</span>, <span class="fl">0.15</span>, <span class="st">"to the output"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, color<span class="op">=</span>GREY, fontweight<span class="op">=</span><span class="st">"bold"</span>, ha<span class="op">=</span><span class="st">"right"</span>)</span>
-<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> x, label, col <span class="kw">in</span> [(<span class="fl">2.8</span>, <span class="st">"Attention"</span>, BLUE), (<span class="fl">6.2</span>, <span class="st">"MLP"</span>, ORANGE)]:</span>
-<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    ax.add_patch(FancyBboxPatch((x <span class="op">-</span> <span class="fl">0.9</span>, <span class="fl">2.3</span>), <span class="fl">1.8</span>, <span class="fl">0.9</span>, boxstyle<span class="op">=</span><span class="st">"round,pad=0.02,rounding_size=0.15"</span>,</span>
-<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>                                fc<span class="op">=</span><span class="st">"none"</span>, ec<span class="op">=</span>col, lw<span class="op">=</span><span class="fl">2.2</span>))</span>
-<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>    ax.text(x, <span class="fl">2.75</span>, label, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">12</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>, color<span class="op">=</span>col)</span>
-<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>    arrow(ax, (x <span class="op">-</span> <span class="fl">0.4</span>, <span class="fl">0.7</span>), (x <span class="op">-</span> <span class="fl">0.4</span>, <span class="fl">2.25</span>), col, lw<span class="op">=</span><span class="fl">1.8</span>)</span>
-<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>    arrow(ax, (x <span class="op">+</span> <span class="fl">0.4</span>, <span class="fl">2.25</span>), (x <span class="op">+</span> <span class="fl">0.4</span>, <span class="fl">0.7</span>), col, lw<span class="op">=</span><span class="fl">1.8</span>)</span>
-<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>    ax.text(x <span class="op">-</span> <span class="fl">0.55</span>, <span class="fl">1.5</span>, <span class="st">"read"</span>, ha<span class="op">=</span><span class="st">"right"</span>, fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>col, style<span class="op">=</span><span class="st">"italic"</span>)</span>
-<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>    ax.text(x <span class="op">+</span> <span class="fl">0.55</span>, <span class="fl">1.5</span>, <span class="st">"write (add)"</span>, ha<span class="op">=</span><span class="st">"left"</span>, fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>col, style<span class="op">=</span><span class="st">"italic"</span>)</span>
-<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">9.0</span>, <span class="fl">3.2</span>))</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="dv">0</span>, <span class="dv">10</span>)<span class="op">;</span> ax.set_ylim(<span class="dv">0</span>, <span class="dv">4</span>)<span class="op">;</span> ax.axis(<span class="st">"off"</span>)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>arrow(ax, (<span class="fl">0.2</span>, <span class="fl">0.6</span>), (<span class="fl">9.8</span>, <span class="fl">0.6</span>), GREY, lw<span class="op">=</span><span class="dv">5</span>)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">0.2</span>, <span class="fl">0.15</span>, <span class="st">"token embedding"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, color<span class="op">=</span>GREY, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">9.8</span>, <span class="fl">0.15</span>, <span class="st">"to the output"</span>, fontsize<span class="op">=</span><span class="dv">10</span>, color<span class="op">=</span>GREY, fontweight<span class="op">=</span><span class="st">"bold"</span>, ha<span class="op">=</span><span class="st">"right"</span>)</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> x, label, col <span class="kw">in</span> [(<span class="fl">2.8</span>, <span class="st">"Attention"</span>, BLUE), (<span class="fl">6.2</span>, <span class="st">"MLP"</span>, ORANGE)]:</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    ax.add_patch(FancyBboxPatch((x <span class="op">-</span> <span class="fl">0.9</span>, <span class="fl">2.3</span>), <span class="fl">1.8</span>, <span class="fl">0.9</span>, boxstyle<span class="op">=</span><span class="st">"round,pad=0.02,rounding_size=0.15"</span>,</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>                                fc<span class="op">=</span><span class="st">"none"</span>, ec<span class="op">=</span>col, lw<span class="op">=</span><span class="fl">2.2</span>))</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    ax.text(x, <span class="fl">2.75</span>, label, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>, fontsize<span class="op">=</span><span class="dv">12</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>, color<span class="op">=</span>col)</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>    arrow(ax, (x <span class="op">-</span> <span class="fl">0.4</span>, <span class="fl">0.7</span>), (x <span class="op">-</span> <span class="fl">0.4</span>, <span class="fl">2.25</span>), col, lw<span class="op">=</span><span class="fl">1.8</span>)</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>    arrow(ax, (x <span class="op">+</span> <span class="fl">0.4</span>, <span class="fl">2.25</span>), (x <span class="op">+</span> <span class="fl">0.4</span>, <span class="fl">0.7</span>), col, lw<span class="op">=</span><span class="fl">1.8</span>)</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>    ax.text(x <span class="op">-</span> <span class="fl">0.55</span>, <span class="fl">1.5</span>, <span class="st">"read"</span>, ha<span class="op">=</span><span class="st">"right"</span>, fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>col, style<span class="op">=</span><span class="st">"italic"</span>)</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>    ax.text(x <span class="op">+</span> <span class="fl">0.55</span>, <span class="fl">1.5</span>, <span class="st">"write (add)"</span>, ha<span class="op">=</span><span class="st">"left"</span>, fontsize<span class="op">=</span><span class="dv">9</span>, color<span class="op">=</span>col, style<span class="op">=</span><span class="st">"italic"</span>)</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
 <div id="fig-belt" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A horizontal arrow labelled residual stream runs left to right. Boxes for attention and MLP sit above it, each with a downward arrow reading from the belt and an upward arrow writing to it.">
@@ -1005,61 +915,76 @@ x \leftarrow x + \text{Layer}(x)
 <img src="index_files/figure-html/fig-belt-output-1.svg" class="img-fluid figure-img" alt="A horizontal arrow labelled residual stream runs left to right. Boxes for attention and MLP sit above it, each with a downward arrow reading from the belt and an upward arrow writing to it.">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-belt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;8: The residual stream as a conveyor belt. Each component reads the current vector and adds its output back onto it.
+Figure&nbsp;6: The residual stream as a conveyor belt. Each component reads the current vector and adds its output back onto it.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
 <p>Here is the idea with four coordinates:</p>
-<div id="residual-toy" class="cell" data-execution_count="17">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>x0 <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="fl">0.0</span>, <span class="fl">0.0</span>, <span class="fl">0.0</span>])        <span class="co"># token embedding</span></span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>attn_write <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">2.0</span>, <span class="fl">0.0</span>, <span class="fl">0.0</span>])  <span class="co"># what attention adds</span></span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>mlp_write <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">0.0</span>, <span class="fl">0.5</span>, <span class="fl">1.0</span>])   <span class="co"># what the MLP adds</span></span>
-<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>after_attn <span class="op">=</span> x0 <span class="op">+</span> attn_write</span>
-<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>after_mlp <span class="op">=</span> after_attn <span class="op">+</span> mlp_write</span>
-<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"after attention:"</span>, after_attn)</span>
-<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"after MLP:      "</span>, after_mlp)      <span class="co"># the original [1, 0, 0, 0] is still in there</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="residual-toy" class="cell" data-execution_count="14">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>x0 <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="fl">0.0</span>, <span class="fl">0.0</span>, <span class="fl">0.0</span>])        <span class="co"># token embedding</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>attn_write <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">2.0</span>, <span class="fl">0.0</span>, <span class="fl">0.0</span>])  <span class="co"># what attention adds</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>mlp_write <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">0.0</span>, <span class="fl">0.5</span>, <span class="fl">1.0</span>])   <span class="co"># what the MLP adds</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>after_attn <span class="op">=</span> x0 <span class="op">+</span> attn_write</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>after_mlp <span class="op">=</span> after_attn <span class="op">+</span> mlp_write</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>fmt <span class="op">=</span> <span class="kw">lambda</span> a: np.array2string(</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    np.asarray(a),</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>    separator<span class="op">=</span><span class="st">", "</span>,</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>    formatter<span class="op">=</span>{<span class="st">"float"</span>: <span class="kw">lambda</span> v: <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:.1f}</span><span class="ss">"</span>},</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"after attention:"</span>, fmt(after_attn))</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"after MLP:      "</span>, fmt(after_mlp))  <span class="co"># the original [1.0, 0.0, 0.0, 0.0] is still in there</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>after attention: [1. 2. 0. 0.]
-after MLP:       [1.  2.  0.5 1. ]</code></pre>
+<pre><code>after attention: [1.0, 2.0, 0.0, 0.0]
+after MLP:       [1.0, 2.0, 0.5, 1.0]</code></pre>
 </div>
 </div>
 <p>Two consequences matter for interpretability:</p>
 <ul>
 <li><strong>Components communicate through the stream.</strong> What one component writes, a later one can read.</li>
-<li><strong>The residual stream has no privileged basis.</strong> Nothing in the architecture makes coordinate #42 special, so on its own it usually means little. Concepts show up as <em>directions</em>, which are combinations of many coordinates <span class="citation" data-cites="elhage2021">(<a href="#ref-elhage2021" role="doc-biblioref"><span class="nocase">Elhage et al.</span> 2021</a>)</span>. Operations such as LayerNorm limit how freely the space can be rotated, but individual coordinates are still not the natural unit of analysis.</li>
+<li><strong>The residual stream has no privileged basis.</strong> Nothing in the architecture makes coordinate #42 special, so on its own it usually means little. Concepts show up as <em>directions</em>, which are combinations of many coordinates. Operations such as LayerNorm limit how freely the space can be rotated, but individual coordinates are still not the natural unit of analysis.</li>
 </ul>
 </section>
 <section id="mlp-neurons-a-place-where-neurons-do-matter" class="level3" data-number="7.2">
 <h3 data-number="7.2" class="anchored" data-anchor-id="mlp-neurons-a-place-where-neurons-do-matter"><span class="header-section-number">7.2</span> MLP neurons: a place where neurons do matter</h3>
 <p>An MLP layer takes the stream vector, expands it to a much wider layer (often 4 times wider, such as 12,288 to 49,152), applies a non-linearity such as GELU, and compresses it back down. The activation function acts on each of the wide layer’s units separately, so the space can’t be freely rotated there. This <strong>privileged basis</strong> encourages individual units to line up with specific patterns, which is why researchers often analyse them as neurons.</p>
-<p>A useful picture treats each unit as a <strong>key–value memory</strong> <span class="citation" data-cites="geva2021">(<a href="#ref-geva2021" role="doc-biblioref">Geva et al. 2021</a>)</span>:</p>
+<p>A useful picture treats each unit as a <strong>key–value memory</strong></p>
 <ul>
 <li>The <strong>input weights</strong> (the key) check whether a pattern is present in the stream.</li>
 <li>The <strong>activation</strong> says how strongly the pattern matched.</li>
 <li>The <strong>output weights</strong> (the value) write something back into the stream.</li>
 </ul>
-<div id="key-value-toy" class="cell" data-execution_count="19">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># residual coordinates: [mentions Paris, Python context, pushes "France", pushes "def"]</span></span>
-<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>keys <span class="op">=</span> np.array([[<span class="fl">1.0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>],      <span class="co"># neuron 0 looks for "Paris"</span></span>
-<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>                 [<span class="dv">0</span>, <span class="fl">1.0</span>, <span class="dv">0</span>, <span class="dv">0</span>]])     <span class="co"># neuron 1 looks for "Python"</span></span>
-<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>values <span class="op">=</span> np.array([[<span class="dv">0</span>, <span class="dv">0</span>, <span class="fl">1.0</span>, <span class="dv">0</span>],    <span class="co"># neuron 0 writes toward "France"</span></span>
-<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>                   [<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="fl">1.0</span>]])   <span class="co"># neuron 1 writes toward "def"</span></span>
-<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mlp_toy(x, bias<span class="op">=-</span><span class="fl">0.5</span>):</span>
-<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>    hidden <span class="op">=</span> np.maximum(<span class="dv">0</span>, keys <span class="op">@</span> x <span class="op">+</span> bias)   <span class="co"># does the pattern clear the threshold?</span></span>
-<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> hidden, hidden <span class="op">@</span> values            <span class="co"># what gets written back</span></span>
-<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, x <span class="kw">in</span> [(<span class="st">"Paris sentence"</span>, [<span class="fl">1.0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>]), (<span class="st">"Python code"</span>, [<span class="dv">0</span>, <span class="fl">1.0</span>, <span class="dv">0</span>, <span class="dv">0</span>]),</span>
-<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>                (<span class="st">"weak Paris hint"</span>, [<span class="fl">0.3</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>])]:</span>
-<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>    hidden, written <span class="op">=</span> mlp_toy(np.array(x))</span>
-<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">:16}</span><span class="ss"> neurons fire: </span><span class="sc">{</span>hidden<span class="sc">}</span><span class="ss">  writes: </span><span class="sc">{</span>written<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="key-value-toy" class="cell" data-execution_count="16">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># residual coordinates: [mentions Paris, Python context, pushes "France", pushes "def"]</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>keys <span class="op">=</span> np.array([[<span class="fl">1.0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>],      <span class="co"># neuron 0 looks for "Paris"</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>                 [<span class="dv">0</span>, <span class="fl">1.0</span>, <span class="dv">0</span>, <span class="dv">0</span>]])     <span class="co"># neuron 1 looks for "Python"</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>values <span class="op">=</span> np.array([[<span class="dv">0</span>, <span class="dv">0</span>, <span class="fl">1.0</span>, <span class="dv">0</span>],    <span class="co"># neuron 0 writes toward "France"</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>                   [<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="fl">1.0</span>]])   <span class="co"># neuron 1 writes toward "def"</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mlp_toy(x, bias<span class="op">=-</span><span class="fl">0.5</span>):</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>    hidden <span class="op">=</span> np.maximum(<span class="dv">0</span>, keys <span class="op">@</span> x <span class="op">+</span> bias)   <span class="co"># does the pattern clear the threshold?</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> hidden, hidden <span class="op">@</span> values            <span class="co"># what gets written back</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>fmt <span class="op">=</span> <span class="kw">lambda</span> a: np.array2string(</span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>    np.asarray(a),</span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>    separator<span class="op">=</span><span class="st">", "</span>,</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>    formatter<span class="op">=</span>{<span class="st">"float"</span>: <span class="kw">lambda</span> v: <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:.1f}</span><span class="ss">"</span>},</span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, x <span class="kw">in</span> [</span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Paris sentence"</span>, [<span class="fl">1.0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>]),</span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Python code"</span>, [<span class="dv">0</span>, <span class="fl">1.0</span>, <span class="dv">0</span>, <span class="dv">0</span>]),</span>
+<span id="cb17-20"><a href="#cb17-20" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"weak Paris hint"</span>, [<span class="fl">0.3</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>]),</span>
+<span id="cb17-21"><a href="#cb17-21" aria-hidden="true" tabindex="-1"></a>]:</span>
+<span id="cb17-22"><a href="#cb17-22" aria-hidden="true" tabindex="-1"></a>    hidden, written <span class="op">=</span> mlp_toy(np.array(x))</span>
+<span id="cb17-23"><a href="#cb17-23" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">:16}</span><span class="ss"> neurons fire: </span><span class="sc">{</span>fmt(hidden)<span class="sc">}</span><span class="ss">  writes: </span><span class="sc">{</span>fmt(written)<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>Paris sentence   neurons fire: [0.5 0. ]  writes: [0.  0.  0.5 0. ]
-Python code      neurons fire: [0.  0.5]  writes: [0.  0.  0.  0.5]
-weak Paris hint  neurons fire: [0. 0.]  writes: [0. 0. 0. 0.]</code></pre>
+<pre><code>Paris sentence   neurons fire: [0.5, 0.0]  writes: [0.0, 0.0, 0.5, 0.0]
+Python code      neurons fire: [0.0, 0.5]  writes: [0.0, 0.0, 0.0, 0.5]
+weak Paris hint  neurons fire: [0.0, 0.0]  writes: [0.0, 0.0, 0.0, 0.0]</code></pre>
 </div>
 </div>
 <p>The weak hint stays below the threshold, so nothing is written. This is the bias-as-threshold idea from the previous section, now doing a job.</p>
@@ -1080,78 +1005,94 @@ weak Paris hint  neurons fire: [0. 0.]  writes: [0. 0. 0. 0.]</code></pre>
 </section>
 <section id="sec-sae" class="level2" data-number="8">
 <h2 data-number="8" class="anchored" data-anchor-id="sec-sae"><span class="header-section-number">8</span> Sparse Autoencoders: Untangling Overlapping Directions</h2>
-<p>If a model hides features in superposition, can we pull them back out? A <strong>sparse autoencoder (SAE)</strong> is trained on a layer’s activations to do exactly that <span class="citation" data-cites="bricken2023 cunningham2024">(<a href="#ref-bricken2023" role="doc-biblioref"><span class="nocase">Bricken et al.</span> 2023</a>; <a href="#ref-cunningham2024" role="doc-biblioref">Cunningham et al. 2024</a>)</span>. It encodes an activation <span class="math inline">x</span> into a wider set of feature strengths <span class="math inline">z</span>, where most entries are zero, then rebuilds <span class="math inline">x</span> from a dictionary of learned directions.</p>
-<p>Using the numbers from the cross-talk example, let <span class="math inline">x = [6, 4]</span>, which was built from <code>3 × [1, 0] + 5 × [0.6, 0.8]</code>.</p>
-<div id="sae-readout" class="cell" data-execution_count="21">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>D <span class="op">=</span> np.column_stack([[<span class="fl">1.0</span>, <span class="fl">0.0</span>], [<span class="fl">0.6</span>, <span class="fl">0.8</span>]])    <span class="co"># dictionary: one direction per column</span></span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.array([<span class="fl">6.0</span>, <span class="fl">4.0</span>])</span>
-<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> label, arr <span class="kw">in</span> [</span>
-<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"raw dot products:       "</span>, D.T <span class="op">@</span> x),</span>
-<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"dictionary coefficients:"</span>, np.linalg.solve(D, x)),</span>
-<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"reconstruction x_hat:   "</span>, D <span class="op">@</span> np.linalg.solve(D, x)),</span>
-<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>]:</span>
-<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>    fmt <span class="op">=</span> np.array2string(arr, separator<span class="op">=</span><span class="st">", "</span>, formatter<span class="op">=</span>{<span class="st">"float_kind"</span>: <span class="kw">lambda</span> v: <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:.1f}</span><span class="ss">"</span>})</span>
-<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(label, fmt)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>If a model hides features in superposition, can we pull them back out? A <strong>sparse autoencoder (SAE)</strong> is trained on a layer’s activations to do exactly that. It encodes an activation <span class="math inline">x</span> into a wider set of feature strengths <span class="math inline">z</span>, where most entries are zero, then rebuilds <span class="math inline">x</span> from a dictionary of learned directions.</p>
+<p>Using the numbers from the cross-talk example, let <span class="math inline">x = [6.0, 4.0]</span>, built from <code>3 * d1 + 5 * d3</code> where <code>d1 = [1.0, 0.0]</code> and <code>d3 = [0.6, 0.8]</code>. Here D has 3 columns and 2 rows (overcomplete), so no exact matrix inverse exists; the loop below runs a tiny L1-penalised sparse-coding step (ISTA) to pick a sparse code z.</p>
+<div id="sae-readout" class="cell" data-execution_count="18">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>D <span class="op">=</span> np.column_stack([</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>    [<span class="fl">1.0</span>, <span class="fl">0.0</span>],</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>    [<span class="fl">0.0</span>, <span class="fl">1.0</span>],</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>    [<span class="fl">0.6</span>, <span class="fl">0.8</span>],</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>])                                <span class="co"># 2 x 3 overcomplete dictionary</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.array([<span class="fl">6.0</span>, <span class="fl">4.0</span>])          <span class="co"># 3 * d1 + 5 * d3 = [6.0, 4.0]</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Raw dot products have cross-talk</span></span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>raw <span class="op">=</span> D.T <span class="op">@</span> x</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Tiny sparse coding step (ISTA): minimise 0.5 ||D @ z - x||^2 + lam * ||z||_1</span></span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>z <span class="op">=</span> np.zeros(D.shape[<span class="dv">1</span>])</span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>lr, lam <span class="op">=</span> <span class="fl">0.05</span>, <span class="fl">0.2</span></span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">400</span>):</span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>    grad <span class="op">=</span> D.T <span class="op">@</span> (D <span class="op">@</span> z <span class="op">-</span> x)</span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>    u <span class="op">=</span> z <span class="op">-</span> lr <span class="op">*</span> grad</span>
+<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a>    z <span class="op">=</span> np.sign(u) <span class="op">*</span> np.maximum(np.<span class="bu">abs</span>(u) <span class="op">-</span> lr <span class="op">*</span> lam, <span class="fl">0.0</span>)</span>
+<span id="cb19-18"><a href="#cb19-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-19"><a href="#cb19-19" aria-hidden="true" tabindex="-1"></a>fmt <span class="op">=</span> <span class="kw">lambda</span> a: np.array2string(</span>
+<span id="cb19-20"><a href="#cb19-20" aria-hidden="true" tabindex="-1"></a>    np.asarray(a),</span>
+<span id="cb19-21"><a href="#cb19-21" aria-hidden="true" tabindex="-1"></a>    separator<span class="op">=</span><span class="st">", "</span>,</span>
+<span id="cb19-22"><a href="#cb19-22" aria-hidden="true" tabindex="-1"></a>    formatter<span class="op">=</span>{<span class="st">"float"</span>: <span class="kw">lambda</span> v: <span class="ss">f"</span><span class="sc">{</span>v<span class="sc">:.2f}</span><span class="ss">"</span>},</span>
+<span id="cb19-23"><a href="#cb19-23" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb19-24"><a href="#cb19-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-25"><a href="#cb19-25" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"raw dot products: "</span>, fmt(raw))</span>
+<span id="cb19-26"><a href="#cb19-26" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"sparse codes z:   "</span>, fmt(z))</span>
+<span id="cb19-27"><a href="#cb19-27" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"reconstruction:   "</span>, fmt(D <span class="op">@</span> z))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>raw dot products:        [6.0, 6.8]
-dictionary coefficients: [3.0, 5.0]
-reconstruction x_hat:    [6.0, 4.0]</code></pre>
+<pre><code>raw dot products:  [6.00, 4.00, 6.80]
+sparse codes z:    [3.38, 0.57, 4.08]
+reconstruction:    [5.82, 3.83]</code></pre>
 </div>
 </div>
-<p>Raw dot products say 6.0 and 6.8, which are inflated by cross-talk. In this toy example, the dictionary directions are already known. Solving the linear system recovers the coefficients 3.0 and 5.0, which reconstruct the activation vector exactly. <a href="#fig-sae" class="quarto-xref">Figure&nbsp;9</a> shows the rebuild.</p>
-<p>This illustrates how a known dictionary can separate overlapping directions. It is not a trained SAE. A real sparse autoencoder must <em>learn</em> its dictionary from model activations, and its feature strengths may not match the original coefficients exactly because of reconstruction error, sparsity constraints and ambiguity in the learned representation.</p>
-<div id="cell-fig-sae" class="cell" data-fig-height="4" data-fig-width="5.6" data-execution_count="23">
+<p>Raw dot products give 6.0, 4.0, and 6.8, inflated by cross-talk across the dictionary. With a fixed dictionary, ISTA finds a sparse z that keeps d2 near zero and reconstructs x approximately. L1 penalties also introduce shrinkage bias (pulling active coefficients down slightly), which is why practitioners sometimes add a debiasing or fine-tuning step. In a real SAE, D is learned end-to-end alongside an encoder rather than solved by ISTA on a fixed matrix. <a href="#fig-sae" class="quarto-xref">Figure&nbsp;7</a> shows the rebuild.</p>
+<div id="cell-fig-sae" class="cell" data-fig-height="4" data-fig-width="5.6" data-execution_count="20">
 <details class="code-fold">
 <summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">5.6</span>, <span class="fl">4.0</span>))</span>
-<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="op">-</span><span class="fl">0.5</span>, <span class="fl">7.5</span>)<span class="op">;</span> ax.set_ylim(<span class="op">-</span><span class="fl">0.7</span>, <span class="dv">5</span>)<span class="op">;</span> ax.set_aspect(<span class="st">"equal"</span>)</span>
-<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>arrow(ax, (<span class="dv">0</span>, <span class="dv">0</span>), (<span class="dv">3</span>, <span class="dv">0</span>), BLUE)</span>
-<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>arrow(ax, (<span class="dv">3</span>, <span class="dv">0</span>), (<span class="dv">6</span>, <span class="dv">4</span>), ORANGE)</span>
-<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>arrow(ax, (<span class="dv">0</span>, <span class="dv">0</span>), (<span class="dv">6</span>, <span class="dv">4</span>), GREY, lw<span class="op">=</span><span class="dv">2</span>, ls<span class="op">=</span><span class="st">"--"</span>)</span>
-<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">1.4</span>, <span class="op">-</span><span class="fl">0.5</span>, <span class="st">"3 × d1"</span>, color<span class="op">=</span>BLUE, fontsize<span class="op">=</span><span class="dv">10</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
-<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">5.0</span>, <span class="fl">1.3</span>, <span class="st">"5 × d2"</span>, color<span class="op">=</span>ORANGE, fontsize<span class="op">=</span><span class="dv">10</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
-<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">2.4</span>, <span class="fl">2.3</span>, <span class="st">"x = [6, 4]"</span>, color<span class="op">=</span>GREY, fontsize<span class="op">=</span><span class="dv">10</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>, rotation<span class="op">=</span><span class="dv">33</span>)</span>
-<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>hide_frame(ax)</span>
-<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">5.6</span>, <span class="fl">4.0</span>))</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="op">-</span><span class="fl">0.5</span>, <span class="fl">7.5</span>)<span class="op">;</span> ax.set_ylim(<span class="op">-</span><span class="fl">0.7</span>, <span class="dv">5</span>)<span class="op">;</span> ax.set_aspect(<span class="st">"equal"</span>)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>arrow(ax, (<span class="dv">0</span>, <span class="dv">0</span>), (<span class="dv">3</span>, <span class="dv">0</span>), BLUE)</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>arrow(ax, (<span class="dv">3</span>, <span class="dv">0</span>), (<span class="dv">6</span>, <span class="dv">4</span>), ORANGE)</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>arrow(ax, (<span class="dv">0</span>, <span class="dv">0</span>), (<span class="dv">6</span>, <span class="dv">4</span>), GREY, lw<span class="op">=</span><span class="dv">2</span>, ls<span class="op">=</span><span class="st">"--"</span>)</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">1.4</span>, <span class="op">-</span><span class="fl">0.5</span>, <span class="st">"3 * d1"</span>, color<span class="op">=</span>BLUE, fontsize<span class="op">=</span><span class="dv">10</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">5.0</span>, <span class="fl">1.3</span>, <span class="st">"5 * d3"</span>, color<span class="op">=</span>ORANGE, fontsize<span class="op">=</span><span class="dv">10</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>ax.text(<span class="fl">2.4</span>, <span class="fl">2.3</span>, <span class="st">"x = [6, 4]"</span>, color<span class="op">=</span>GREY, fontsize<span class="op">=</span><span class="dv">10</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>, rotation<span class="op">=</span><span class="dv">33</span>)</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>hide_frame(ax)</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display">
-<div id="fig-sae" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A 2D plot with a blue arrow of length 3 along the horizontal axis, an orange arrow of length 5 continuing from its tip, and a dark arrow from the origin to the point 6, 4.">
+<div id="fig-sae" class="quarto-float quarto-figure quarto-figure-center anchored" alt="A 2D plot with a blue arrow of length 3 along the horizontal axis, an orange arrow from (3, 0) to (6, 4) representing 5 * d3, and a dashed grey arrow from the origin to (6, 4).">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-sae-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<img src="index_files/figure-html/fig-sae-output-1.svg" class="img-fluid figure-img" alt="A 2D plot with a blue arrow of length 3 along the horizontal axis, an orange arrow of length 5 continuing from its tip, and a dark arrow from the origin to the point 6, 4.">
+<img src="index_files/figure-html/fig-sae-output-1.svg" class="img-fluid figure-img" alt="A 2D plot with a blue arrow of length 3 along the horizontal axis, an orange arrow from (3, 0) to (6, 4) representing 5 * d3, and a dashed grey arrow from the origin to (6, 4).">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sae-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;9: The activation [6, 4] rebuilt from two dictionary directions: 3 steps of d1, then 5 steps of d2.
+Figure&nbsp;7: Target decomposition of [6, 4]: 3 steps of d1 (blue) plus 5 steps of d3 (orange), rather than the shrinkage-biased ISTA output.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p>To see an SAE actually learn its dictionary, with a penalty on the number of active features pushing it toward sparse solutions, read the <a href="../../posts/sparse-autoencoder/index.html">sparse autoencoder post</a>, which trains one from scratch.</p>
+<p>To see an SAE actually learn its dictionary, with a penalty on the number of active features pushing it toward sparse solutions.</p>
 </section>
 <section id="sec-causal" class="level2" data-number="9">
 <h2 data-number="9" class="anchored" data-anchor-id="sec-causal"><span class="header-section-number">9</span> Causal Tests: Patching and Ablation</h2>
-<p>Finding a direction that correlates with a concept doesn’t show that the model uses it. Researchers test this with interventions <span class="citation" data-cites="meng2022 zhang2024">(<a href="#ref-meng2022" role="doc-biblioref">Meng et al. 2022</a>; <a href="#ref-zhang2024" role="doc-biblioref">Zhang and Nanda 2024</a>)</span>:</p>
+<p>Finding a direction that correlates with a concept doesn’t show that the model uses it. Researchers test this with interventions:</p>
 <ul>
 <li><strong>Activation patching:</strong> run the model on two inputs and copy part of the activations from one run into the other. If the output changes, that part mattered.</li>
 <li><strong>Ablation:</strong> zero out a component or subspace and see what breaks.</li>
 </ul>
 <p>Here is a toy version using the tone and syntax subspaces. Run A has no code, and run B does. Two downstream “readouts” look at the hidden vector.</p>
-<div id="patching" class="cell" data-execution_count="24">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>u_formal <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="dv">0</span>, <span class="dv">0</span>])<span class="op">;</span> u_code <span class="op">=</span> np.array([<span class="dv">0</span>, <span class="dv">0</span>, <span class="fl">1.0</span>])</span>
-<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>h_A <span class="op">=</span> np.array([<span class="fl">2.0</span>, <span class="fl">3.0</span>, <span class="fl">0.0</span>])         <span class="co"># no code</span></span>
-<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>h_B <span class="op">=</span> np.array([<span class="fl">2.0</span>, <span class="fl">3.0</span>, <span class="fl">5.0</span>])         <span class="co"># code</span></span>
-<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> readouts(h):</span>
-<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"formal"</span>: <span class="bu">float</span>(h <span class="op">@</span> u_formal), <span class="st">"code"</span>: <span class="bu">float</span>(h <span class="op">@</span> u_code)}</span>
-<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>patched <span class="op">=</span> h_A.copy()<span class="op">;</span> patched[<span class="dv">2</span>] <span class="op">=</span> h_B[<span class="dv">2</span>]         <span class="co"># patch only the syntax line from B into A</span></span>
-<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>ablated <span class="op">=</span> h_B.copy()<span class="op">;</span> ablated[:<span class="dv">2</span>] <span class="op">=</span> <span class="fl">0.0</span>           <span class="co"># zero the tone plane in B</span></span>
-<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"run A:               "</span>, readouts(h_A))</span>
-<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"A + syntax from B:   "</span>, readouts(patched))</span>
-<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"B with tone zeroed:  "</span>, readouts(ablated))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div id="patching" class="cell" data-execution_count="21">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>u_formal <span class="op">=</span> np.array([<span class="fl">1.0</span>, <span class="dv">0</span>, <span class="dv">0</span>])<span class="op">;</span> u_code <span class="op">=</span> np.array([<span class="dv">0</span>, <span class="dv">0</span>, <span class="fl">1.0</span>])</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>h_A <span class="op">=</span> np.array([<span class="fl">2.0</span>, <span class="fl">3.0</span>, <span class="fl">0.0</span>])         <span class="co"># no code</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>h_B <span class="op">=</span> np.array([<span class="fl">2.0</span>, <span class="fl">3.0</span>, <span class="fl">5.0</span>])         <span class="co"># code</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> readouts(h):</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">"formal"</span>: <span class="bu">float</span>(h <span class="op">@</span> u_formal), <span class="st">"code"</span>: <span class="bu">float</span>(h <span class="op">@</span> u_code)}</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>patched <span class="op">=</span> h_A.copy()<span class="op">;</span> patched[<span class="dv">2</span>] <span class="op">=</span> h_B[<span class="dv">2</span>]         <span class="co"># patch only the syntax line from B into A</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>ablated <span class="op">=</span> h_B.copy()<span class="op">;</span> ablated[:<span class="dv">2</span>] <span class="op">=</span> <span class="fl">0.0</span>           <span class="co"># zero the tone plane in B</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"run A:               "</span>, readouts(h_A))</span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"A + syntax from B:   "</span>, readouts(patched))</span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"B with tone zeroed:  "</span>, readouts(ablated))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>run A:                {'formal': 2.0, 'code': 0.0}
 A + syntax from B:    {'formal': 2.0, 'code': 5.0}
@@ -1184,18 +1125,8 @@ B with tone zeroed:   {'formal': 0.0, 'code': 5.0}</code></pre>
 <li><strong>SAEs</strong> try to separate superposed features, and <strong>patching and ablation</strong> check whether they matter.</li>
 </ol>
 <p>Mechanistic interpretability is not just about finding patterns inside a neural network. It is about forming hypotheses about how those patterns contribute to computation, then testing them.</p>
-</section>
-<section id="sec-next" class="level2" data-number="11">
-<h2 data-number="11" class="anchored" data-anchor-id="sec-next"><span class="header-section-number">11</span> What’s Next</h2>
-<ul>
-<li><strong>Superposition in depth:</strong> <a href="../../posts/polysemantic-neurons-superposition/index.html">Why Does One Neuron Respond to So Many Things?</a></li>
-<li><strong>Training a sparse autoencoder:</strong> <a href="../../posts/sparse-autoencoder/index.html">Sparse Autoencoders</a>.</li>
-<li><strong>Features that aren’t lines:</strong> circles and other shapes <span class="citation" data-cites="engels2025">(<a href="#ref-engels2025" role="doc-biblioref">Engels et al. 2025</a>)</span>.</li>
-<li><strong>Circuits in practice:</strong> tracing a real behaviour through attention heads and MLPs <span class="citation" data-cites="wang2023">(<a href="#ref-wang2023" role="doc-biblioref">Wang et al. 2023</a>)</span>.</li>
-<li><strong>Attention and the residual stream:</strong> see the self-attention series on this blog.</li>
-</ul>
 <div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="true" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -1204,7 +1135,7 @@ B with tone zeroed:   {'formal': 0.0, 'code': 5.0}</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-7" class="callout-7-contents callout-collapse collapse">
+<div id="callout-7" class="callout-7-contents callout-collapse collapse show">
 <div class="callout-body-container callout-body">
 <table class="caption-top table">
 <colgroup>
@@ -1286,41 +1217,17 @@ B with tone zeroed:   {'formal': 0.0, 'code': 5.0}</code></pre>
 <div id="ref-bricken2023" class="csl-entry" role="listitem">
 <span class="nocase">Bricken, Trenton et al.</span> 2023. <span>‘Towards Monosemanticity: Decomposing Language Models with Dictionary Learning’</span>. <em>Transformer Circuits Thread</em>. <a href="https://transformer-circuits.pub/2023/monosemantic-features/index.html">https://transformer-circuits.pub/2023/monosemantic-features/index.html</a>.
 </div>
-<div id="ref-cunningham2024" class="csl-entry" role="listitem">
-Cunningham, Hoagy, Aidan Ewart, Logan Riggs, Robert Huben, and Lee Sharkey. 2024. <span>‘Sparse Autoencoders Find Highly Interpretable Features in Language Models’</span>. <em>International Conference on Learning Representations</em>. <a href="https://openreview.net/pdf?id=F76bwRSLeK">https://openreview.net/pdf?id=F76bwRSLeK</a>.
-</div>
 <div id="ref-elhage2021" class="csl-entry" role="listitem">
 <span class="nocase">Elhage, Nelson et al.</span> 2021. <span>‘A Mathematical Framework for Transformer Circuits’</span>. <em>Transformer Circuits Thread</em>. <a href="https://transformer-circuits.pub/2021/framework/index.html">https://transformer-circuits.pub/2021/framework/index.html</a>.
 </div>
 <div id="ref-elhage2022" class="csl-entry" role="listitem">
 <span class="nocase">Elhage, Nelson et al.</span> 2022. <span>‘Toy Models of Superposition’</span>. <em>Transformer Circuits Thread</em>. <a href="https://transformer-circuits.pub/2022/toy_model/index.html">https://transformer-circuits.pub/2022/toy_model/index.html</a>.
 </div>
-<div id="ref-engels2025" class="csl-entry" role="listitem">
-Engels, Joshua, Eric J. Michaud, Isaac Liao, Wes Gurnee, and Max Tegmark. 2025. <span>‘Not All Language Model Features Are One-Dimensionally Linear’</span>. <em>International Conference on Learning Representations</em>. <a href="https://proceedings.iclr.cc/paper_files/paper/2025/file/d3221cdb27e49d9c1cd35ad254feccfe-Paper-Conference.pdf">https://proceedings.iclr.cc/paper_files/paper/2025/file/d3221cdb27e49d9c1cd35ad254feccfe-Paper-Conference.pdf</a>.
-</div>
-<div id="ref-geva2021" class="csl-entry" role="listitem">
-Geva, Mor, Roei Schuster, Jonathan Berant, and Omer Levy. 2021. <span>‘Transformer Feed-Forward Layers Are Key-Value Memories’</span>. <em>Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing</em>. <a href="https://arxiv.org/abs/2012.14913">https://arxiv.org/abs/2012.14913</a>.
-</div>
-<div id="ref-meng2022" class="csl-entry" role="listitem">
-Meng, Kevin, David Bau, Alex Andonian, and Yonatan Belinkov. 2022. <span>‘Locating and Editing Factual Associations in <span>GPT</span>’</span>. <em>Advances in Neural Information Processing Systems</em>. <a href="https://proceedings.neurips.cc/paper_files/paper/2022/file/6f1d43d5a82a37e89b0665b33bf3a182-Paper-Conference.pdf">https://proceedings.neurips.cc/paper_files/paper/2022/file/6f1d43d5a82a37e89b0665b33bf3a182-Paper-Conference.pdf</a>.
-</div>
 <div id="ref-nanda2025talk" class="csl-entry" role="listitem">
 Nanda, Neel. 2025. <em>Introduction to Mechanistic Interpretability</em>. <a href="https://www.youtube.com/watch?v=0704iLc55Fs">https://www.youtube.com/watch?v=0704iLc55Fs</a>.
 </div>
 <div id="ref-olah2020" class="csl-entry" role="listitem">
 Olah, Chris, Nick Cammarata, Ludwig Schubert, Gabriel Goh, Michael Petrov, and Shan Carter. 2020. <span>‘Zoom in: An Introduction to Circuits’</span>. <em>Distill</em> 5 (3). <a href="https://doi.org/10.23915/distill.00024.001">https://doi.org/10.23915/distill.00024.001</a>.
-</div>
-<div id="ref-park2024" class="csl-entry" role="listitem">
-Park, Kiho, Yo Joong Choe, and Victor Veitch. 2024. <span>‘The Linear Representation Hypothesis and the Geometry of Large Language Models’</span>. <em>Proceedings of the 41st International Conference on Machine Learning</em>. <a href="https://openreview.net/pdf?id=T0PoOJg8cK">https://openreview.net/pdf?id=T0PoOJg8cK</a>.
-</div>
-<div id="ref-turpin2023" class="csl-entry" role="listitem">
-Turpin, Miles, Julian Michael, Ethan Perez, and Samuel R. Bowman. 2023. <span>‘Language Models Don’t Always Say What They Think: Unfaithful Explanations in Chain-of-Thought Prompting’</span>. <em>Advances in Neural Information Processing Systems</em>. <a href="https://dl.acm.org/doi/10.5555/3666122.3669397">https://dl.acm.org/doi/10.5555/3666122.3669397</a>.
-</div>
-<div id="ref-wang2023" class="csl-entry" role="listitem">
-Wang, Kevin, Alexandre Variengien, Arthur Conmy, Buck Shlegeris, and Jacob Steinhardt. 2023. <span>‘Interpretability in the Wild: A Circuit for Indirect Object Identification in <span>GPT-2</span> Small’</span>. <em>International Conference on Learning Representations</em>. <a href="https://openreview.net/forum?id=NpsVSN6o4ul">https://openreview.net/forum?id=NpsVSN6o4ul</a>.
-</div>
-<div id="ref-zhang2024" class="csl-entry" role="listitem">
-Zhang, Fred, and Neel Nanda. 2024. <span>‘Towards Best Practices of Activation Patching in Language Models: Metrics and Methods’</span>. <em>International Conference on Learning Representations</em>. <a href="https://proceedings.iclr.cc/paper_files/paper/2024/file/06a52a54c8ee03cd86771136bc91eb1f-Paper-Conference.pdf">https://proceedings.iclr.cc/paper_files/paper/2024/file/06a52a54c8ee03cd86771136bc91eb1f-Paper-Conference.pdf</a>.
 </div>
 </div>
 

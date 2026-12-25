@@ -2,7 +2,6 @@
   {
     "listing": "/index.html",
     "items": [
-      "/posts/sparse-autoencoder/index.html",
       "/posts/polysemantic-neurons-superposition/index.html",
       "/posts/mech-interp-map/index.html",
       "/posts/detector-metrics-3/index.html",
